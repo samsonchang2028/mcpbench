@@ -23,6 +23,9 @@ All authored changes are restricted to this directory. Root owns production
 repairs, final integration, independent review/testing and runtime gates.
 
 Actual baseline full command result: **27 tests, 5 PASS, 4 FAIL, 18 ERROR**.
+After adding the explicit unknown-relevance-gold case at `ef5cbe5`, actual full
+command result: **28 tests, 5 PASS, 4 FAIL, 19 ERROR** (18 API absence errors plus
+the fractional publication error). Production candidate bytes are unchanged.
 The unittest process exits 1. Errors are 17 missing approved metrics-module API
 checks and one schema-valid fractional-metric publication error. A separate
 fixture validation command confirms campaign factory variants and three source
