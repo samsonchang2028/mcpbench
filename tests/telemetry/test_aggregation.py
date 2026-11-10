@@ -17,6 +17,11 @@ def stream_fixture(prompt=11, output=3):
     for index, event in enumerate(tools, 1):
         event.update(source='mcp', sequence=index, elapsed_ms=90000+index)
     agent = model_pair(tools[0], 1, prompt, output, start=1000, duration=17)
+    client = deepcopy(tools)
+    for index, event in enumerate(client, 1):
+        event.update(source='agent', sequence=2+index, elapsed_ms=1019+index,
+                     event_id=f'client-{index}')
+    agent.extend(client)
     verifier = deepcopy(tools)
     for event in verifier:
         event.update(source='agent', phase='verification', elapsed_ms=event['sequence']-1)
@@ -157,6 +162,100 @@ class CampaignDenominatorAcceptance(unittest.TestCase):
         self.assertEqual(result['attempted_tasks'], 0)
         self.assertEqual(result['successful_tasks'], 0)
         self.assertIsNone(result['task_success_rate'])
+
+    def test_invalid_comparison_keeps_original_success_and_attempt_denominator(self):
+        result = self.api.aggregate_campaign([evaluation('attempt-valid'),
+                    evaluation('attempt-invalid', valid=False)])
+        self.assertEqual(result['attempted_tasks'], 2)
+        self.assertEqual(result['successful_tasks'], 2)
+        self.assertEqual(result['invalid_comparison_attempts'], 1)
+        self.assertEqual(result['task_success_rate'], 1)
+
+    def test_admission_blocked_requests_have_separate_denominator(self):
+        blocked = evaluation('attempt-blocked', success=False)
+        blocked.update(agent_status='not_started', setup_pass=False, agent_budget_pass=False,
+                       comparison_valid=False, overall_status='blocked', original_assertions=[
+                           dict(name='db-oracle', **{'pass': None}, reason='Not started'),
+                           dict(name='answer', **{'pass': None}, reason='Not started')],
+                       verification_assertions=[])
+        flags = ('agent_settlement_pass', 'verifier_settlement_pass', 'db_oracle_pass',
+                 'answer_pass', 'replay_pass', 'cleanup_pass', 'final_state_unchanged')
+        blocked.update({key: None for key in flags})
+        blocked['null_reasons'] = {key: 'not_started' for key in flags}
+        blocked['metrics'].update(task_latency_ms=None, post_agent_ms=None)
+        validate('EvaluationResult', blocked)
+        result = self.api.aggregate_campaign([evaluation('attempt-pass'), blocked])
+        self.assertEqual(result['admission_blocked'], 1)
+        self.assertEqual(result['attempted_tasks'], 1)
+        self.assertEqual(result['successful_tasks'], 1)
+        self.assertEqual(result['task_success_rate'], 1)
+
+
+class AttributionAcceptance(unittest.TestCase):
+    def setUp(self):
+        self.api = import_module('eval.runner.metrics')
+
+    def test_separate_client_server_and_verifier_costs_without_double_counting_calls(self):
+        streams = stream_fixture()
+        result = self.api.attempt_details(streams)
+        self.assertEqual(result['schema_version'], 1)
+        execution, verification = result['execution'], result['verification']
+        self.assertEqual(execution['model_calls'], 1)
+        self.assertEqual(execution['tool_calls'], 1)
+        self.assertEqual(execution['retries'], 0)
+        self.assertEqual(execution['inference_ms'], 17)
+        self.assertEqual(execution['tool_client_ms'], 1)
+        self.assertEqual(execution['mcp_ms'], 1)
+        self.assertEqual(verification['model_calls'], 0)
+        self.assertEqual(verification['tool_calls'], 1)
+        self.assertEqual(verification['tool_client_ms'], 1)
+
+    def test_overlapping_same_producer_model_spans_use_union_duration(self):
+        streams = stream_fixture()
+        first = model_pair(streams['agent'][0], 1, 11, 3, start=1000, duration=17)
+        second = model_pair(streams['agent'][0], 2, 19, 5, start=1005, duration=17)
+        events = sorted(first + second, key=lambda event: event['elapsed_ms'])
+        for index, event in enumerate(events, 1):
+            event['sequence'] = index
+        streams['agent'] = events
+        validate_event_stream(events)
+        details = self.api.attempt_details(streams)
+        self.assertEqual(details['execution']['model_calls'], 2)
+        self.assertEqual(details['execution']['inference_ms'], 22)
+
+    def test_retry_index_is_charged_once_per_client_call_not_server_copy(self):
+        streams = stream_fixture()
+        streams['agent'][2]['data']['retry_index'] = 1
+        streams['mcp'][0]['data']['retry_index'] = 1
+        details = self.api.attempt_details(streams)
+        self.assertEqual(details['execution']['retries'], 1)
+
+    def test_nested_db_span_is_reported_separately_from_mcp_and_client(self):
+        streams = stream_fixture()
+        start, end = streams['mcp']
+        end['elapsed_ms'] = start['elapsed_ms'] + 10
+        end['data']['duration_ms'] = 10
+        common = {key: start[key] for key in ('schema_version', 'run_id', 'attempt_id',
+                  'source', 'timestamp', 'phase', 'status')}
+        common.update(call_id='db-one', parent_call_id=start['call_id'])
+        db_start = dict(common, event_id='db-start', sequence=2, event_type='db.started',
+                       elapsed_ms=start['elapsed_ms']+2,
+                       data=dict(operation='read_tool', transaction_id='tx-known'))
+        db_end = dict(common, event_id='db-end', sequence=3, event_type='db.completed',
+                     elapsed_ms=start['elapsed_ms']+6,
+                     data=dict(operation='read_tool', transaction_id='tx-known', duration_ms=4, rows_affected=1))
+        end['sequence'] = 4
+        streams['mcp'] = [start, db_start, db_end, end]
+        client_start, client_end = streams['agent'][-2:]
+        client_end['elapsed_ms'] = client_start['elapsed_ms']+14
+        client_end['data']['duration_ms'] = 14
+        for stream in streams.values():
+            validate_event_stream(stream)
+        result = self.api.attempt_details(streams)['execution']
+        self.assertEqual(result['mcp_ms'], 10)
+        self.assertEqual(result['db_ms'], 4)
+        self.assertEqual(result['tool_client_ms'], 14)
+        self.assertEqual(result['tool_calls'], 1)
 
 
 if __name__ == '__main__':
