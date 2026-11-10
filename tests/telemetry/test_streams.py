@@ -1,5 +1,4 @@
 """Separate producer clocks and immutable raw evidence acceptance."""
-from copy import deepcopy
 import unittest
 
 from contracts.validate import ContractError, validate_event_stream

@@ -1,6 +1,6 @@
 """Synthetic public evidence only: no DB, process launch, model, or network."""
-from copy import deepcopy
 import unittest
+from unittest.mock import patch
 
 from contracts.validate import ContractError, canonical_bytes, validate, validate_event_stream
 from eval.runner import test_lifecycle as harness
@@ -57,7 +57,17 @@ class LifecycleMetricAcceptance(unittest.TestCase):
 
         h.invoice_trace = synthetic_trace
         prepared = h.prepare(backend)
-        graded = h.grade(backend, prepared, bad_answer=bad_answer)
+        original_example = harness.example
+
+        def consistent_example(name):
+            value = original_example(name)
+            if name == 'agent-result':
+                value['counts'].update(model_calls=len(token_pairs),
+                                       retries=max(0, len(token_pairs)-1))
+            return value
+
+        with patch.object(harness, 'example', side_effect=consistent_example):
+            graded = h.grade(backend, prepared, bad_answer=bad_answer)
         h.finish(backend, graded)
         return h.files.load('evidence/evaluation.json', 'EvaluationResult')
 
