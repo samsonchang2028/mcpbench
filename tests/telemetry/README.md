@@ -59,7 +59,7 @@ Do not change contracts or round away a measured ratio to satisfy this test.
 ## Frozen API expectations
 
 `aggregate_attempt(streams, *, task_latency_ms, lifecycle_latency_ms,
-post_agent_ms, cpu_ms=None, required_tool_ids=None)` returns the existing closed
+post_agent_ms, cpu_ms=None, required_tool_ids=None, relevant_tool_ids=None)` returns the existing closed
 Metrics object. Named streams represent invocations, not one concatenated event
 array. Agent and verifier can reuse source, sequence, event and call IDs. Validate
 each stream; reject a missing terminal, clock regression or sequence gap. Retain
@@ -67,6 +67,9 @@ raw input unchanged. Sum reported model/routing/retry token components; one
 missing component nulls totals while preserving known subtotals. Source clocks
 90001ms,1000ms and0ms do not affect authoritative launcher250ms task/400ms
 lifecycle/100ms post-agent intervals. Verifier calls stay outside agent tokens.
+Private required IDs supply recall; separate private relevant IDs supply
+precision. Authorized exposure never substitutes for relevance gold. Missing
+relevance gold leaves precision null even when every exposed tool is authorized.
 
 `attempt_details(streams)` returns a version1 sidecar with execution/verification
 buckets. Tests assert model_calls/tool_calls/retries/inference_ms/tool_client_ms/

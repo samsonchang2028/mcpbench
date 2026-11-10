@@ -118,8 +118,24 @@ class AttemptAggregationAcceptance(unittest.TestCase):
             event['sequence'] += 1
         streams['agent'].insert(0, selection)
         validate_event_stream(streams['agent'])
-        result = self.aggregate(streams, required_tool_ids=['billing_create_draft_invoice'])
+        result = self.aggregate(streams, required_tool_ids=['billing_create_draft_invoice'],
+                                relevant_tool_ids=exposed)
         self.assertEqual(result['retrieval_precision'], 1)
+        self.assertEqual(result['required_tool_recall'], 1)
+
+    def test_authorized_exposure_does_not_imply_relevance_without_private_gold(self):
+        streams = stream_fixture()
+        template = streams['agent'][0]
+        selection = dict(schema_version=1, run_id=template['run_id'], attempt_id=template['attempt_id'],
+            event_id='selection-unknown', source='agent', sequence=1, timestamp=template['timestamp'],
+            event_type='retrieval.completed', phase='retrieval', status='ok', elapsed_ms=0,
+            data=dict(exposed_tool_ids=['billing_list_customers'], authorized_tool_ids=['billing_list_customers'],
+                      catalog_hash='a'*64, query_hash='b'*64, schema_hash='c'*64, duration_ms=0))
+        for event in streams['agent']:
+            event['sequence'] += 1
+        streams['agent'].insert(0, selection)
+        result = self.aggregate(streams, required_tool_ids=['billing_list_customers'])
+        self.assertIsNone(result['retrieval_precision'])
         self.assertEqual(result['required_tool_recall'], 1)
 
     def test_declared_cpu_zero_is_measured_zero(self):
