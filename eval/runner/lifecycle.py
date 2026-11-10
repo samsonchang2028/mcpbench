@@ -16,6 +16,7 @@ from eval.grading import RunScope, grade_state, grade_answer, grade_read_trace, 
 from eval.grading.oracle import arguments, bind_snapshot, fingerprint, registration, require
 from eval.reset import check_seed, reset_and_check
 from observability.jsonl import redact
+from eval.runner.metrics import aggregate_attempt, attempt_details
 
 
 class LifecycleBackend(Protocol):
@@ -330,6 +331,11 @@ class Evaluator:
                           db_pass=db.passed, answer_pass=answer.passed, budget_pass=budget_ok,
                           agent=agent, exit=record, failures=failures, trace_ok=trace_ok,
                           unauthorized=unauthorized)
+        # Invocation names retain source-local sequence/clock identity. The MCP
+        # stream is replaced by its complete final snapshot after verification.
+        self.state['metric_streams'] = {
+            source: [event for event in events if event['source'] == source]
+            for source in {event['source'] for event in events}}
         self.files.write('evidence/original.json', {k: self.state[k] for k in
                          ('original_pass', 'db_pass', 'answer_pass', 'budget_pass', 'failures', 'trace_ok')})
         self.event('grading.completed', 'grading', {'workflow_kind': self.request['workflow_kind'], 'task_success': original, 'original_assertions':
@@ -390,6 +396,22 @@ class Evaluator:
         if not unchanged:
             self.state['failures'].append(failure('verification', 'unexpected_write'))
         artifact_complete = self.state['trace_ok']
+        if verification and self.config['trace_paths'] == ['events/agent.jsonl', 'events/mcp.jsonl']:
+            try:
+                streams = self.state['metric_streams']
+                verifier = self.files.read_jsonl('events/verifier.jsonl')
+                mcp = self.files.read_jsonl('events/mcp-final.jsonl')
+                for rows in (verifier, mcp):
+                    validate_event_stream(rows)
+                    require(all((event['run_id'], event['attempt_id']) ==
+                                (self.scope.run_id, self.scope.attempt_id) for event in rows), 'metric_scope')
+                require(all(event['source'] == 'agent' and event['phase'] == 'verification'
+                            for event in verifier), 'verifier_trace_authority')
+                require(all(event['source'] == 'mcp' for event in mcp), 'mcp_trace_authority')
+                require(mcp[:len(streams.get('mcp', []))] == streams.get('mcp', []), 'mcp_trace_prefix')
+                streams.update(verifier=verifier, mcp=mcp)
+            except Exception:
+                artifact_complete = False
         if not artifact_complete:
             self.state['failures'].append(failure('operations', 'artifact_incomplete'))
         # Preserve settled state, original and verification before any reset.
@@ -417,11 +439,16 @@ class Evaluator:
         evaluation = self.evaluation(original, True, verifier_settled, replay, cleaned, unchanged,
                                      artifact_complete, comparison, not cleaned, calls, verification_assertions)
         eref = self.files.write('evidence/evaluation.json', evaluation, contract='EvaluationResult')
+        metrics = evaluation['metrics']
         self.files.write('evidence/metrics-availability.json', {
-            'cpu_ms': 'not_measured', 'lifecycle_latency_ms': 'launcher_measurement_unavailable',
+            'schema_version': 1, 'trace_complete': artifact_complete,
+            'cpu_ms': 'not_measured', 'lifecycle_latency_ms': 'host_summary_separate_scope',
             'cost_usd': 'no_declared_rate', 'energy_joules': 'not_metered',
-            'retrieval_precision': 'not_derived', 'required_tool_recall': 'not_derived',
-            'prompt_tokens': 'trace_aggregation_unavailable', 'output_tokens': 'trace_aggregation_unavailable'})
+            'retrieval_precision': 'measured' if metrics['retrieval_precision'] is not None else 'selection_or_gold_unavailable',
+            'required_tool_recall': 'measured' if metrics['required_tool_recall'] is not None else 'selection_or_required_set_unavailable',
+            'prompt_tokens': 'partial_or_unavailable' if metrics['missing_token_components'] else 'reported',
+            'output_tokens': 'partial_or_unavailable' if metrics['missing_token_components'] else 'reported'})
+        self.files.write('evidence/metrics-details.json', attempt_details(self.state.get('metric_streams', {})))
         # Final result publication is part of evidence; the final manifest is saved
         # after the result and excludes only its own bytes, avoiding self hashing.
         row = self.result('complete' if cleaned else 'quarantine', original=original, receipt=receipt,
@@ -450,13 +477,14 @@ class Evaluator:
                                 (not original or self.request['workflow_kind'] == 'read_only') else
                                 'not_started' if not record else 'settlement_unknown')
         post = self.budget.observation()['elapsed_ms'] if self.budget else None
-        metrics = dict(task_latency_ms=record['duration_ms'] if record else None,
-                       lifecycle_latency_ms=None, post_agent_ms=post, cpu_ms=None,
-                       prompt_tokens=None, output_tokens=None, known_prompt_tokens=0,
-                       known_output_tokens=0, missing_token_components=2,
-                       retrieval_precision=None, required_tool_recall=None,
-                       unauthorized_executions=self.state.get('unauthorized', 0), verifier_calls=calls,
-                       cost_usd=None, energy_joules=None, cost_basis=None, energy_basis=None)
+        metrics = aggregate_attempt(self.state.get('metric_streams', {}),
+                       task_latency_ms=record['duration_ms'] if record else None,
+                       lifecycle_latency_ms=None, post_agent_ms=post,
+                       required_tool_ids=self.task.get('required_tool_ids'),
+                       relevant_tool_ids=self.task.get('relevant_tool_ids'))
+        # Frozen verifier result is authoritative even for legacy in-memory
+        # harnesses without a separate verifier JSONL. Costs use JSONL when present.
+        metrics.update(unauthorized_executions=self.state.get('unauthorized', 0), verifier_calls=calls)
         row = {k: self.request[k] for k in ('schema_version', 'run_id', 'attempt_id', 'task_id', 'task_hash', 'config_hash', 'workflow_kind')}
         row.update(fixture_hash=canonical_hash(self.fixture),
                    catalog_hash=canonical_hash(CATALOG),

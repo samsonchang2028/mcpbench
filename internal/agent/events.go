@@ -20,6 +20,16 @@ func ValidateEvent(e map[string]any) error {
 	d := e["data"].(map[string]any)
 	kind := e["event_type"].(string)
 	switch kind {
+	case "retrieval.completed":
+		authorized := map[string]bool{}
+		for _, id := range d["authorized_tool_ids"].([]any) {
+			authorized[id.(string)] = true
+		}
+		for _, id := range d["exposed_tool_ids"].([]any) {
+			if !authorized[id.(string)] {
+				return invalid
+			}
+		}
 	case "model.started":
 	case "model.completed", "model.failed":
 		if (d["prompt_tokens"] == nil || d["output_tokens"] == nil) != (d["counts_unavailable_reason"] != nil) {

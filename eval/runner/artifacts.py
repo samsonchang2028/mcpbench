@@ -1,5 +1,6 @@
 """Private, immutable run artifacts. No subprocesses or network access."""
 import hashlib
+import json
 import os
 import secrets
 import stat
@@ -11,6 +12,22 @@ from observability.jsonl import LogError, redact
 
 class ArtifactError(ValueError):
     """Sanitized artifact boundary failure."""
+
+
+def wire_bytes(value):
+    """Finite JSON wire data, separate from integer-only financial hash inputs.
+
+    Strict round-trip parsing rejects unsupported trees/non-finite numbers and
+    retains the existing sorted integer fixture bytes exactly.
+    """
+    try:
+        raw = json.dumps(value, sort_keys=True, separators=(',', ':'),
+                         ensure_ascii=False, allow_nan=False).encode('utf-8')
+        if load_bytes(raw) != value:
+            raise ArtifactError('artifact_json')
+        return raw
+    except (TypeError, ValueError, UnicodeError, RecursionError):
+        raise ArtifactError('artifact_json') from None
 
 
 class Artifacts:
@@ -78,7 +95,7 @@ class Artifacts:
                 raise ArtifactError('artifact_redaction') from None
         if contract:
             validate(contract, value)
-        return self.write_bytes(path, canonical_bytes(value) + b'\n')
+        return self.write_bytes(path, wire_bytes(value) + b'\n')
 
     def write_bytes(self, path, raw):
         if len(raw) > 1024**2 or not raw or self.size() + len(raw) > self.max_bytes:

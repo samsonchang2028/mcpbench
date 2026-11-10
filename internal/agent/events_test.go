@@ -63,6 +63,13 @@ func TestEventSemanticParity(t *testing.T) {
 		d["output_tokens"] = 2
 		d["counts_unavailable_reason"] = "unsupported"
 	})
+	mutate("retrieval.completed", func(v, d map[string]any) {
+		d["authorized_tool_ids"] = []any{}
+	})
+	exposure := events["retrieval.completed"]["data"].(map[string]any)
+	if len(exposure["exposed_tool_ids"].([]any)) != 3 || exposure["duration_ms"].(float64) != 0 {
+		t.Fatal("full-context exposure not recorded")
+	}
 	mutate("model.completed", func(v, d map[string]any) { d["counts_unavailable_reason"] = nil })
 	mutate("tool.started", func(v, d map[string]any) { d["arguments"] = map[string]any{"unexpected": true} })
 	mutate("tool.completed", func(v, d map[string]any) { d["tool_id"] = CreateTool })

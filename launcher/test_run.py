@@ -125,6 +125,12 @@ class LauncherTests(unittest.TestCase):
         journal=Artifacts(self.launcher.root)
         chain=journal.load('journal/control-chain.json','ControlChain')
         self.assertEqual(len(chain['exits']),5)
+        summary=journal.load('evidence/host-metrics.json')
+        self.assertEqual(summary['lifecycle_latency_ms'], self.clock.now*1000)
+        self.assertEqual(summary['evaluation_ref']['sha256'], result['outputs']['evaluation']['sha256'])
+        self.assertEqual(summary['config_hash'], result['config_hash'])
+        self.assertEqual(summary['campaign']['attempted_tasks'], 1)
+        self.assertIsNone(evaluation['metrics']['lifecycle_latency_ms'])
         self.assertEqual((self.launcher.paths['control']/'result.json').read_bytes(),
                          (files.root/'control/finalize-result.json').read_bytes())
         self.assertEqual([x[:2] for x in self.transport.calls],[('evaluator','prepare'),('agent','run'),('evaluator','settle-grade'),('verifier','verify'),('evaluator','finalize')])

@@ -12,6 +12,7 @@ import time
 
 from contracts.validate import canonical_bytes, canonical_hash, load_bytes, validate, validate_event_stream
 from eval.runner.artifacts import Artifacts
+from eval.runner.metrics import aggregate_campaign
 
 LIMIT = 100 * 1024**2
 
@@ -251,6 +252,7 @@ class Launcher:
         finally: os.close(fd)
 
     def run(self, task, fixture, config, control_files):
+        lifecycle_start = self.mono()
         mapping = config['mapping']
         self.run_id,self.attempt = mapping['run_id'],mapping['attempt_id']
         validate('Identifier',self.run_id);validate('Identifier',self.attempt)
@@ -330,9 +332,28 @@ class Launcher:
             if final['action'] != 'complete': raise ValueError('final_decision')
             validate('ControlChain',self.chain)
             self.host.write('journal/control-chain.json',self.chain,contract='ControlChain')
+            shutdown_start = self.mono()
             if hasattr(self.transport,'close'):self.transport.close(self.paths,self.remaining(5))
             self.quota()
             self.remaining(30)
+            measured_end = self.mono()
+            evaluation = self.files.read(final['outputs']['evaluation'], 'EvaluationResult')
+            # The evaluator finishes before its own process and launcher cleanup
+            # finish. Keep that immutable result and report the parent's actual
+            # measured scope separately, without changing frozen control messages.
+            summary = dict(**self.identity, fixture_hash=canonical_hash(fixture),
+                model=config['model'], images=dict(getattr(self.transport, 'images', {})),
+                evaluation_ref={**final['outputs']['evaluation'],
+                                'path': 'evaluator/' + final['outputs']['evaluation']['path']},
+                lifecycle_latency_ms=max(0, measured_end-lifecycle_start)*1000,
+                shutdown_ms=max(0, measured_end-shutdown_start)*1000,
+                scope='run entry through child shutdown; excludes summary and completion publication',
+                prepare_ms=next(row['duration_ms'] for row in self.chain['exits']
+                                if row['child'] == 'evaluator' and row['phase'] == 'prepare'),
+                task_latency_ms=evaluation['metrics']['task_latency_ms'],
+                post_agent_ms=max(0, measured_end-self.anchor)*1000,
+                campaign=aggregate_campaign([evaluation]))
+            self.host.write('evidence/host-metrics.json', summary)
             self.host.write('journal/complete.json',{'schema_version':1,'result':final},private=True)
             return final
         except BaseException:
