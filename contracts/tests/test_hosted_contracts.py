@@ -1,6 +1,7 @@
 """Synthetic contract checks; no network, credential or runtime admission proof."""
 from copy import deepcopy
 import hashlib
+import json
 import unittest
 
 from contracts import validate as c
@@ -107,6 +108,121 @@ class HostedContracts(unittest.TestCase):
     def test_missing_prefunding_rejected(self):
         b = deepcopy(self.bundle)
         b['ledger_reserved']['grants'] = []
+        self.reject(b)
+
+    def invalid_attempt(self, issues, token_lexemes=None):
+        b = deepcopy(self.bundle)
+        b['result']['comparison_valid'] = False
+        b['result']['agent_result']['status'] = 'failed'
+        usage = b['result']['usage'][0]
+        usage.update(status='invalid_response', error_kind='invalid_response', invalid_response={
+            'issues': issues, 'sanitized_response_hash': 'a' * 64, 'reported_token_lexemes': token_lexemes or {}})
+        if set(issues) & {'token_usage_invalid', 'malformed_response'}:
+            for field in h.TOKEN_FIELDS:
+                usage[field] = None
+                usage[field + '_missing_reason'] = 'invalid_response'
+        return b
+
+    def test_terminal_observed_route_drift_retains_known_charge(self):
+        for field, reported in [('model_id', 'other/model'), ('provider_slug', 'other/endpoint')]:
+            b = self.invalid_attempt(['route_drift'])
+            b['result']['usage'][0][field] = reported
+            self.check(b)
+            self.assertEqual(b['ledger_after']['grants'][0]['settled_nano_usd'], 220)
+            b['result']['comparison_valid'] = True
+            self.reject(b)
+
+    def test_invalid_response_unknown_charge_remains_reserved(self):
+        b = self.invalid_attempt(['route_drift'])
+        u = b['result']['usage'][0]
+        u.update(provider_slug='other/endpoint', cost_decimal_usd=None, cost_nano_usd=None, cost_missing_reason='response_lost')
+        b['trace']['records'][-1]['phase'] = 'unknown'
+        g = b['ledger_after']['grants'][0]
+        g.update(state='unknown', settled_nano_usd=0, outstanding_nano_usd=g['granted_nano_usd'])
+        self.check(b)
+        g.update(state='settled', outstanding_nano_usd=0)
+        self.reject(b)
+
+    def test_terminal_observed_upstream_version_drift(self):
+        b = self.invalid_attempt(['version_drift'])
+        b['config'].update(upstream_version='expected-version', version_missing_reason=None)
+        u = b['result']['usage'][0]
+        u.update(upstream_version='actual-other-version', version_missing_reason=None)
+        def bind(value, field, replacement):
+            if isinstance(value, dict):
+                for key, child in value.items():
+                    if key == field: value[key] = replacement
+                    else: bind(child, field, replacement)
+            elif isinstance(value, list):
+                for child in value: bind(child, field, replacement)
+        bind(b, 'config_hash', c.canonical_hash(b['config']))
+        bind(b, 'admission_hash', c.canonical_hash(b['admission']))
+        b['ledger_after']['previous_hash'] = c.canonical_hash(b['ledger_reserved'])
+        self.check(b)
+        u['invalid_response'] = None
+        u.update(status='failure', error_kind='permanent')
+        self.reject(b)
+
+    def test_malformed_token_observations_are_not_validated_metrics(self):
+        original = self.bundle['result']['usage'][0]
+        lexemes = {k: json.dumps(original[k]) for k in h.TOKEN_FIELDS}
+        lexemes['total_tokens'] = '120'
+        b = self.invalid_attempt(['token_usage_invalid'], lexemes)
+        self.check(b)
+        u = b['result']['usage'][0]
+        u['prompt_tokens'] = 100; u['prompt_tokens_missing_reason'] = None
+        self.reject(b)
+        u['prompt_tokens'] = None; u['prompt_tokens_missing_reason'] = 'invalid_response'
+        for bad in ['[1,2]', '{"nested":1}', 'NaN', 'x' * 129]:
+            u['invalid_response']['reported_token_lexemes']['prompt_tokens'] = bad
+            self.reject(b)
+        u['invalid_response']['reported_token_lexemes']['prompt_tokens'] = 'true'
+        self.check(b)
+
+    def recovered_retry(self):
+        b = deepcopy(self.bundle)
+        first = b['result']['usage'][0]
+        first.update(status='failure', error_kind='transient')
+        call = deepcopy(b['calls'][0])
+        call.update(index=2, call_id='model-002', request_id='request-002', retry_of='request-001',
+                    transient_retry=True, reserved_at_ms=10, dispatch_at_ms=11)
+        b['calls'].append(call)
+        usage = deepcopy(self.bundle['result']['usage'][0])
+        usage.update(call_id='model-002', request_id='request-002', generation_id='fictional-generation-002')
+        b['result']['usage'].append(usage)
+        for index, (phase, elapsed) in enumerate([('reserved',10),('dispatched',11),('settled',20)],4):
+            row = deepcopy(b['trace']['records'][0])
+            row.update(sequence=index, phase=phase, elapsed_ms=elapsed, call_id='model-002', request_id='request-002')
+            b['trace']['records'].append(row)
+        b['result']['task_elapsed_ms'] = 30
+        b['result']['agent_result']['counts'].update(model_calls=2, retries=1)
+        b['ledger_after']['grants'][0].update(settled_nano_usd=440, request_ids=['request-001','request-002'],
+                                             generation_ids=['fictional-generation-001','fictional-generation-002'])
+        return b
+
+    def test_completed_after_charged_transient_retry(self):
+        b = self.recovered_retry()
+        self.check(b)
+        self.assertEqual(b['result']['agent_result']['status'], 'completed')
+        self.assertEqual(b['ledger_after']['grants'][0]['settled_nano_usd'], 440)
+        for error_kind in ['permanent', 'transport_unknown']:
+            bad = deepcopy(b)
+            bad['result']['usage'][0]['error_kind'] = error_kind
+            self.reject(bad)
+        b['calls'][1]['retry_of'] = None
+        b['calls'][1]['transient_retry'] = False
+        b['result']['agent_result']['counts']['retries'] = 0
+        self.reject(b)
+
+    def test_invalid_response_cannot_continue_to_another_call(self):
+        b = self.recovered_retry()
+        u = b['result']['usage'][0]
+        u.update(status='invalid_response', error_kind='invalid_response', provider_slug='other/endpoint',
+                 invalid_response={'issues':['route_drift'], 'sanitized_response_hash':'a' * 64, 'reported_token_lexemes':{}})
+        b['result']['comparison_valid'] = False
+        b['result']['agent_result']['status'] = 'failed'
+        b['calls'][1].update(retry_of=None, transient_retry=False)
+        b['result']['agent_result']['counts']['retries'] = 0
         self.reject(b)
 
     def test_strict_numeric_cost_and_units(self):

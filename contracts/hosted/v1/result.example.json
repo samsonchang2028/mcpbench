@@ -56,7 +56,8 @@
       "total_tokens_missing_reason": null,
       "reasoning_tokens_missing_reason": null,
       "cache_read_tokens_missing_reason": null,
-      "cache_write_tokens_missing_reason": null
+      "cache_write_tokens_missing_reason": null,
+      "invalid_response": null
     }
   ],
   "comparison_valid": true,

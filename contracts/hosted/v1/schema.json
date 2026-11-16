@@ -951,7 +951,8 @@
             "none",
             "transient",
             "permanent",
-            "transport_unknown"
+            "transport_unknown",
+            "invalid_response"
           ]
         },
         "request_id": {
@@ -970,7 +971,8 @@
           "enum": [
             "success",
             "failure",
-            "unknown"
+            "unknown",
+            "invalid_response"
           ]
         },
         "generation_id": {
@@ -993,7 +995,8 @@
                 "not_reported",
                 "response_lost",
                 "not_applicable",
-                "identity_unavailable"
+                "identity_unavailable",
+                "invalid_response"
               ]
             },
             {
@@ -1020,7 +1023,8 @@
                 "not_reported",
                 "response_lost",
                 "not_applicable",
-                "identity_unavailable"
+                "identity_unavailable",
+                "invalid_response"
               ]
             },
             {
@@ -1047,7 +1051,8 @@
                 "not_reported",
                 "response_lost",
                 "not_applicable",
-                "identity_unavailable"
+                "identity_unavailable",
+                "invalid_response"
               ]
             },
             {
@@ -1074,7 +1079,8 @@
                 "not_reported",
                 "response_lost",
                 "not_applicable",
-                "identity_unavailable"
+                "identity_unavailable",
+                "invalid_response"
               ]
             },
             {
@@ -1102,7 +1108,8 @@
                 "not_reported",
                 "response_lost",
                 "not_applicable",
-                "identity_unavailable"
+                "identity_unavailable",
+                "invalid_response"
               ]
             },
             {
@@ -1129,7 +1136,8 @@
                 "not_reported",
                 "response_lost",
                 "not_applicable",
-                "identity_unavailable"
+                "identity_unavailable",
+                "invalid_response"
               ]
             },
             {
@@ -1156,7 +1164,8 @@
                 "not_reported",
                 "response_lost",
                 "not_applicable",
-                "identity_unavailable"
+                "identity_unavailable",
+                "invalid_response"
               ]
             },
             {
@@ -1183,7 +1192,8 @@
                 "not_reported",
                 "response_lost",
                 "not_applicable",
-                "identity_unavailable"
+                "identity_unavailable",
+                "invalid_response"
               ]
             },
             {
@@ -1210,7 +1220,8 @@
                 "not_reported",
                 "response_lost",
                 "not_applicable",
-                "identity_unavailable"
+                "identity_unavailable",
+                "invalid_response"
               ]
             },
             {
@@ -1237,7 +1248,8 @@
                 "not_reported",
                 "response_lost",
                 "not_applicable",
-                "identity_unavailable"
+                "identity_unavailable",
+                "invalid_response"
               ]
             },
             {
@@ -1264,7 +1276,8 @@
                 "not_reported",
                 "response_lost",
                 "not_applicable",
-                "identity_unavailable"
+                "identity_unavailable",
+                "invalid_response"
               ]
             },
             {
@@ -1304,7 +1317,8 @@
                 "not_reported",
                 "response_lost",
                 "not_applicable",
-                "identity_unavailable"
+                "identity_unavailable",
+                "invalid_response"
               ]
             },
             {
@@ -1332,8 +1346,19 @@
                 "not_reported",
                 "response_lost",
                 "not_applicable",
-                "identity_unavailable"
+                "identity_unavailable",
+                "invalid_response"
               ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "invalid_response": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InvalidResponse"
             },
             {
               "type": "null"
@@ -1375,7 +1400,8 @@
         "cost_nano_usd",
         "cost_missing_reason",
         "usage_evidence_hash",
-        "usage_missing_reason"
+        "usage_missing_reason",
+        "invalid_response"
       ],
       "additionalProperties": false
     },
@@ -1778,6 +1804,71 @@
         "ledger_before",
         "ledger_reserved",
         "ledger_after"
+      ],
+      "additionalProperties": false
+    },
+    "InvalidResponse": {
+      "type": "object",
+      "properties": {
+        "issues": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "route_drift",
+              "version_drift",
+              "token_usage_invalid",
+              "malformed_response"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true
+        },
+        "sanitized_response_hash": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "reported_token_lexemes": {
+          "type": "object",
+          "properties": {
+            "prompt_tokens": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "completion_tokens": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "total_tokens": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "reasoning_tokens": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "cache_read_tokens": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "cache_write_tokens": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "issues",
+        "sanitized_response_hash",
+        "reported_token_lexemes"
       ],
       "additionalProperties": false
     }

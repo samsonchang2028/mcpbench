@@ -78,7 +78,22 @@ def _usage(value):
         exact = _decimal_nano(value['cost_decimal_usd'], upward=True)
         require(exact == value['cost_nano_usd'], 'hosted cost not rounded upward')
         require(value['usage_evidence_hash'] is not None, 'hosted charge lacks evidence')
-    require(value['error_kind'] in ({'none'} if value['status'] == 'success' else {'transport_unknown'} if value['status'] == 'unknown' else {'transient', 'permanent'}), 'hosted error classification mismatch')
+    invalid = value['status'] == 'invalid_response'
+    require(invalid == (value['invalid_response'] is not None), 'hosted invalid response evidence mismatch')
+    require(invalid or not any(v == 'invalid_response' for k, v in value.items() if k.endswith('_missing_reason')), 'hosted untyped invalid observation')
+    kinds = {'success': {'none'}, 'unknown': {'transport_unknown'}, 'failure': {'transient', 'permanent'}, 'invalid_response': {'invalid_response'}}
+    require(value['error_kind'] in kinds[value['status']], 'hosted error classification mismatch')
+    if invalid:
+        evidence = value['invalid_response']
+        for lexeme in evidence['reported_token_lexemes'].values():
+            observed = c.load_bytes(lexeme.encode('utf-8'))
+            require(not isinstance(observed, (dict, list)), 'hosted invalid token evidence must be scalar')
+        if set(evidence['issues']) & {'token_usage_invalid', 'malformed_response'}:
+            require(all(value[k] is None and value[k + '_missing_reason'] == 'invalid_response' for k in TOKEN_FIELDS), 'hosted invalid tokens exposed as validated metrics')
+        else:
+            require(not evidence['reported_token_lexemes'], 'hosted invalid tokens lack usage issue')
+        if 'token_usage_invalid' in evidence['issues']:
+            require(bool(evidence['reported_token_lexemes']), 'hosted invalid token facts missing')
     p, o, total = (value[k] for k in ('prompt_tokens', 'completion_tokens', 'total_tokens'))
     if None not in (p, o, total):
         require(p + o == total, 'hosted total token mismatch')
@@ -166,7 +181,7 @@ def _local(name, value):
         _unique([u['request_id'] for u in value['usage']])
         _unique([u['generation_id'] for u in value['usage'] if u['generation_id'] is not None])
         if value['comparison_valid']:
-            require(value['trace_complete'] and value['task_elapsed_ms'] <= 300000 and all(u['status'] != 'unknown' and u['cost_nano_usd'] is not None for u in value['usage']), 'hosted incomplete result claims comparison')
+            require(value['trace_complete'] and value['task_elapsed_ms'] <= 300000 and all(u['status'] not in {'unknown', 'invalid_response'} and u['cost_nano_usd'] is not None for u in value['usage']), 'hosted incomplete result claims comparison')
 
 
 def validate(name, value):
@@ -251,10 +266,15 @@ def _bundle(b):
         else:
             known_cost += usage['cost_nano_usd']
             require(usage['cost_nano_usd'] <= call['reserved_nano_usd'], 'hosted charge exceeds reservation')
-        if config['upstream_version'] is not None:
-            require(usage['upstream_version'] == config['upstream_version'], 'hosted upstream version drift')
-        for field, expected in [('model_id', config['model_id']), ('provider_slug', config['provider_slug'])]:
-            if usage[field] is not None: require(usage[field] == expected, 'hosted reported identity drift')
+        issues = set(usage['invalid_response']['issues']) if usage['invalid_response'] is not None else set()
+        route_drift = any(usage[field] is not None and usage[field] != config[field] for field in ('model_id', 'provider_slug'))
+        version_drift = config['upstream_version'] is not None and usage['upstream_version'] != config['upstream_version']
+        require(not route_drift or 'route_drift' in issues, 'hosted untyped reported route drift')
+        require(not version_drift or 'version_drift' in issues, 'hosted untyped upstream version drift')
+        require('route_drift' not in issues or route_drift, 'hosted route drift has no observed mismatch')
+        require('version_drift' not in issues or version_drift, 'hosted version drift has no observed mismatch')
+        if usage['status'] == 'invalid_response':
+            require(index == len(calls) and not result['comparison_valid'] and result['agent_result']['status'] != 'completed', 'hosted invalid response continued or claims completion')
         if usage['prompt_tokens'] is not None: require(usage['prompt_tokens'] <= call['input_tokens_upper_bound'], 'hosted reported prompt exceeds total context')
         if usage['completion_tokens'] is not None: require(usage['completion_tokens'] <= 1024, 'hosted reported completion exceeds cap')
         terminal = None
@@ -286,6 +306,13 @@ def _bundle(b):
     if uncertain:
         require(not result['comparison_valid'] and result['agent_result']['status'] != 'completed', 'hosted uncertain attempt claims success')
     if result['agent_result']['status'] == 'completed':
-        require(result['trace_complete'] and calls and all(u['status'] == 'success' for u in usages.values()), 'hosted completed attempt lacks complete calls')
+        require(result['trace_complete'] and calls and usages[calls[-1]['request_id']]['status'] == 'success', 'hosted completed attempt lacks final successful call')
+        for index, call in enumerate(calls):
+            usage = usages[call['request_id']]
+            if usage['status'] == 'success':
+                continue
+            require(usage['status'] == 'failure' and usage['error_kind'] == 'transient' and index + 1 < len(calls)
+                    and calls[index + 1]['retry_of'] == call['request_id'] and usages[calls[index + 1]['request_id']]['status'] == 'success',
+                    'hosted completed attempt retains unrecovered failure')
     if result['comparison_valid']:
         require(result['trace_complete'] and not uncertain, 'hosted incomplete comparison')

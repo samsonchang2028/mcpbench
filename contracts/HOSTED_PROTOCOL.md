@@ -180,6 +180,32 @@ charged failures remain in totals. Version/reasoning/cache can be unavailable;
 never infer zeros. Provider tokens must fit their proven prompt/completion caps.
 No success or valid comparison can hide an unknown cost or route.
 
+A terminal `invalid_response` status/error class preserves observed route/version
+drift and malformed responses without making them operationally eligible. Its
+required evidence names typed issues (`route_drift`, `version_drift`,
+`token_usage_invalid`, `malformed_response`) and a sanitized response hash. Actual
+reported model/provider/version fields remain unchanged; never null a known
+mismatch to fit the requested route. Well-formed tokens may remain for drift-only
+records. Invalid or malformed token facts go into a closed map containing only
+the six token field names and exact sanitized JSON scalar lexemes, each at most
+128 characters. All six validated token fields then become null with explicit
+`invalid_response` reasons: aggregators cannot count those raw facts as verified
+token metrics. No nested JSON response/prompt/body dump is admitted. T043 must
+redact all registered secret values BEFORE forming lexemes or sanitized evidence
+hashes; never echo malformed body text into diagnostics. Non-scalar, oversized or
+unparseable observations use `malformed_response` plus the sanitized response hash,
+without truncating them into plausible token values. A hash does not prove an
+invalid usage total was correct.
+
+An invalid-response record requires comparison_valid=false and no subsequent
+call. Independently validated known charged cost remains settled, including when
+route or usage facts are invalid; unknown cost retains the remaining grant. Typed
+invalid evidence is neither success nor a retryable transient failure. Agent
+completion may follow a genuine charged transient failure only when its immediate
+same-payload retry succeeds within the single retry and total request budgets;
+all failed calls, generations and charges remain recorded. A final success cannot
+rescue any prior permanent/unknown/invalid or unrecovered failure.
+
 HostedTrace is a NEW separate `hosted-events.jsonl` artifact, with array-form
 examples only for offline validation. T043 must teach collection/aggregation this
 format explicitly; existing EventStream never accepts it. Each hosted writer uses
