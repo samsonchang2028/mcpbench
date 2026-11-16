@@ -5,15 +5,20 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
+	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"mcpbench/internal/agent"
 	"mcpbench/internal/billing"
@@ -21,6 +26,37 @@ import (
 )
 
 const create = `{"customer_id":"CUST-001","invoice_date":"2026-11-07","due_date":"2026-11-21","lines":[{"item_id":"SVC-CONSULT","quantity":2}]}`
+
+// Only the pinned SDK's unknown-tool protocol rejection proves denial. Transport
+// failures (including timeouts) cannot establish that the server rejected a call.
+func invalidParamsRejection(err error) bool {
+	var rpcErr *jsonrpc.Error
+	return errors.As(err, &rpcErr) && rpcErr != nil && rpcErr.Code == jsonrpc.CodeInvalidParams
+}
+
+func TestInvalidParamsRejection(t *testing.T) {
+	rejection := &jsonrpc.Error{Code: jsonrpc.CodeInvalidParams, Message: "unknown tool"}
+	for _, tc := range []struct {
+		name string
+		err  error
+		want bool
+	}{
+		{"expected-rpc", rejection, true},
+		{"wrapped-expected-rpc", fmt.Errorf("call failed: %w", rejection), true},
+		{"nil", nil, false},
+		{"typed-nil", (*jsonrpc.Error)(nil), false},
+		{"timeout", context.DeadlineExceeded, false},
+		{"connection-error", &net.OpError{Op: "dial", Net: "tcp", Err: syscall.ECONNREFUSED}, false},
+		{"wrong-rpc-code", &jsonrpc.Error{Code: jsonrpc.CodeMethodNotFound, Message: "unknown tool"}, false},
+		{"message-only", errors.New("JSON-RPC error -32602: unknown tool"), false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := invalidParamsRejection(tc.err); got != tc.want {
+				t.Fatalf("accepted rejection = %t; expected %t", got, tc.want)
+			}
+		})
+	}
+}
 
 // Requests rejected by gateway validation must never need an upstream connection.
 // ServeHTTP uses an owned httptest request; it opens no listener and makes no DNS call.
@@ -163,26 +199,36 @@ func TestLiveAuthenticationFailsClosed(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			// Exercise each authenticated MCP surface directly, bypassing model/agent filtering.
-			for _, method := range []string{"initialize", "tools/list", "tools/call"} {
-				p := map[string]any{"jsonrpc": "2.0", "id": 1, "method": method, "params": map[string]any{"name": billing.CreateDraft, "arguments": json.RawMessage(create)}}
-				raw, _ := json.Marshal(p)
-				r, _ := http.NewRequest("POST", agent.MCPEndpoint, bytes.NewReader(raw))
-				r.Header.Set("Content-Type", "application/json")
-				r.Header.Set("Accept", "application/json, text/event-stream")
-				res, e := httpClient(tc.h).Do(r)
-				if e != nil {
-					t.Fatal("transport failed; denial not proven")
-				}
-				body, e := io.ReadAll(io.LimitReader(res.Body, 4097))
-				res.Body.Close()
-				if e != nil || res.StatusCode != 401 || len(body) > 4096 {
-					t.Fatal("expected bounded HTTP 401")
-				}
-				for _, secret := range []string{a.Capability, peer.Capability, "CUST-001", "Example Studio"} {
-					if bytes.Contains(body, []byte(secret)) {
-						t.Fatal("denial disclosed private/business data")
+			for _, surface := range []struct {
+				method, version, params string
+			}{
+				{"server/discover", "2026-07-28", `{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"mcpbench-security","version":"1"},"io.modelcontextprotocol/clientCapabilities":{}}}`},
+				{"initialize", "2025-11-25", `{"protocolVersion":"2025-11-25","clientInfo":{"name":"mcpbench-security","version":"1"},"capabilities":{}}`},
+				{"tools/list", "2025-11-25", `{}`},
+				{"tools/call", "2025-11-25", `{"name":"` + billing.CreateDraft + `","arguments":` + create + `}`},
+			} {
+				t.Run(surface.method, func(t *testing.T) {
+					p := map[string]any{"jsonrpc": "2.0", "id": 1, "method": surface.method, "params": json.RawMessage(surface.params)}
+					raw, _ := json.Marshal(p)
+					r, _ := http.NewRequest("POST", agent.MCPEndpoint, bytes.NewReader(raw))
+					r.Header.Set("Content-Type", "application/json")
+					r.Header.Set("Accept", "application/json, text/event-stream")
+					r.Header.Set("MCP-Protocol-Version", surface.version)
+					res, e := httpClient(tc.h).Do(r)
+					if e != nil {
+						t.Fatal("transport failed; denial not proven")
 					}
-				}
+					body, e := io.ReadAll(io.LimitReader(res.Body, 4097))
+					res.Body.Close()
+					if e != nil || res.StatusCode != 401 || len(body) > 4096 {
+						t.Fatal("expected bounded HTTP 401")
+					}
+					for _, secret := range []string{a.Capability, peer.Capability, "CUST-001", "Example Studio"} {
+						if bytes.Contains(body, []byte(secret)) {
+							t.Fatal("denial disclosed private/business data")
+						}
+					}
+				})
 			}
 		})
 	}
@@ -220,8 +266,8 @@ func TestLiveUnauthorizedToolsAndRoutingArguments(t *testing.T) {
 			}
 			r, e := s.CallTool(ctx, &sdk.CallToolParams{Name: tc.tool, Arguments: json.RawMessage(tc.args)})
 			if tc.code == "" {
-				if e == nil {
-					t.Fatal("unknown/control tool must be rejected by SDK")
+				if !invalidParamsRejection(e) {
+					t.Fatal("unknown/control tool requires SDK JSON-RPC InvalidParams (-32602); denial not proven")
 				}
 				return
 			}

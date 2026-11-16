@@ -11,7 +11,7 @@ Never probe homelab services to demonstrate that residual risk.
 From repository root, using already cached dependencies:
 
 ```sh
-GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off GOMAXPROCS=1 go test -p=1 ./tests/security -count=1 -v
+GOTOOLCHAIN=local GOPROXY=off GOSUMDB=off GOMAXPROCS=1 go test -mod=readonly -p=1 ./tests/security -count=1 -v
 PYTHONDONTWRITEBYTECODE=1 /home/sfkim/projects/mcpbench/.worktrees/T008/.venv/bin/python -m unittest discover -s tests/security -p 'test_*.py' -v
 sh -n tests/security/agent-probe.sh
 ```
@@ -21,6 +21,10 @@ contacting any endpoint. Offline cases exercise the actual gateway rejection
 handler and actual agent Runner with malicious scripted proposals. Every proposal
 must reach model selection, produce a denial event, and cause zero Tool dispatches;
 auth must stay out of model requests and traces. No live model is involved.
+The unknown/control-tool rejection helper accepts only the pinned SDK's
+`*jsonrpc.Error` with `CodeInvalidParams` (`-32602`), including a wrapped error.
+Offline regressions reject nil, timeout, connection failure, wrong RPC code and
+message-only errors; they do not contact a network endpoint.
 Python tests prove complete-table snapshot comparison rejects mutations, identity
 swaps and malformed evidence, and synthetic runtime proofs reject boundary bypass.
 Synthetic proof-validator tests do not establish actual container permissions.
@@ -67,10 +71,12 @@ No prerequisite is inferred from a skipped check or a historical inspection.
    Positive SDK negotiation/catalog reads prove both executing drafter mappings
    authorize independently. Missing/forged/duplicate credentials, cross-run and
    cross-attempt routing, expired and phase-wrong tokens must return bounded401 on
-   initialize/list/call without business/secret data. Direct calls reject model
+   server/discover, initialize, tools/list and tools/call without business/secret
+   data, using method-specific params and protocol-version headers. Direct calls reject model
    principal/tenant/run/schema/URL/command/key fields, unknown/admin/reset/shell/URL
    tools. Each failure must be permanent with the exact documented code (unknown
-   tools are MCP protocol errors), not a transport outage or generic failure.
+   tools require SDK JSON-RPC InvalidParams, `-32602`), not a transport outage or
+   generic failure.
    **UNRUN** unless the real suite and independent DB checks both execute.
 5. Capture all five schemas again after the synchronous denied requests complete.
    Independently compare every before/after pair, using actual explicit paths:
