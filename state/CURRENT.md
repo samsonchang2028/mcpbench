@@ -22,6 +22,10 @@ security suites remain SKIP/UNRUN; no startup or live proof is inferred.
 T021 IMPLEMENTING: stream_fix owns the UUID Event v2/correlation repair inside
 .worktrees/T021-metrics; stream_regressions owns only a new independent telemetry
 regression file in .worktrees/T021. No overlapping writers. Candidate not accepted.
+Candidate1373130 passed independent all-Go/178-core-Python/40-telemetry checks,
+but source R found BUG-041: source partitioning breaks external interruption
+correlation and recursively loses failure summary/control result. Review is
+CHANGES REQUIRED; author repairs in the same lane before a new independent gate.
 T042 dependency-READY but not dispatched; T043–T045 WAITING. Hosted adapter,
 credential/provider/privacy/spend proof and inference remain unimplemented/unrun.
 The bug log is docs/BUGS.md; root owns metadata and all admission/integration.

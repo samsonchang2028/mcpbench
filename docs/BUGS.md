@@ -24,6 +24,7 @@ Missing implementation or an unrun test is listed separately from an observed bu
 | BUG-003 | T021 / **Open** | The same trace supplied under two input names is counted twice. A synthetic reproduction changes prompt/output totals from 11/3 to 22/6. | Assign a stable UUID `stream_id` when each producer invocation starts; preserve it on copies. Validate stream/sequence identity before aggregation, reject duplicated inputs and conflicting events, accept distinct agent/verifier streams and count genuine retries. This contract/producer change is proposed, not implemented. |
 | BUG-004 | T021 / **Candidate, not integrated** | Earlier evaluator summaries reported zero prompt/output tokens despite trace evidence containing 30/8; known-zero versus unknown values and missing-component counts were also wrong. | Candidate `0084f4a` derives metrics from events, preserves known zero values and reports missing components. Independent telemetry tests passed against that candidate, but BUG-003 and remaining acceptance work prevent completion. |
 | BUG-005 | T021 / **Candidate, not integrated** | The integer-only canonical artifact encoder rejects schema-valid fractional metrics such as `0.5`. | Candidate `0084f4a` separates finite JSON artifact serialization from strict financial/hash canonicalization. Require fraction round-trips, NaN/Infinity rejection and unchanged integer financial/hash behavior before acceptance. |
+| BUG-041 | T021 / **Open, P1 in unintegrated candidate** | Evaluator partitions a valid combined trace by source, separating an external interruption marker from the operation it closes. Metrics validation then fails, and failure-summary recovery repeats the same exception, losing the terminal summary/control result. | Preserve correlation-complete metric inputs while retaining the exact-prefix check for final MCP trace replacement. Invalid metrics must produce explicit incomplete evidence and invalid comparison without recursive validation failure or fabricated success. Require actual lifecycle interrupted-trace and malformed-input recovery regressions. [Independent finding](../state/reviews/T021-stream-review.md) at frozen `1373130`; repair/review pending. |
 
 Evidence for BUG-001/002: [T020 task](../state/task-context/T020.md),
 [current DAG acceptance](TASK_GRAPH.md), and the saved candidate
@@ -32,6 +33,10 @@ Evidence for BUG-003/004/005: [T021 task and reproduced gaps](../state/task-cont
 [metrics candidate](../.worktrees/T021-metrics/eval/runner/metrics.py), and
 [independent telemetry tests](../.worktrees/T021/tests/telemetry/).
 Worktree links are local development evidence and may move after integration.
+
+UUID candidate `1373130` passed 40 independent telemetry tests and 178 core Python
+tests, plus all Go packages. Source review still found BUG-041; passing those
+checks does not clear the failure path or authorize integration.
 
 At the last offline security execution, 11 malicious Runner proposals, eight
 error-classification cases, seven gateway rejections and five Python evidence tests
