@@ -20,6 +20,7 @@ user owns Altair charts; planned T045 exports repeated invoice results as CSV/JS
 
 Read [project context](docs/PROJECT_CONTEXT.md), [architecture](docs/ARCHITECTURE.md),
 [admission and stop rules](docs/IMPLEMENTATION_PLAN.md), and the [host audit](docs/NODE1_AUDIT.md).
+See the [bug log](docs/BUGS.md) for fixed bugs, open findings and validation evidence.
 Fresh resource/connectivity admission is required before dependency downloads or
 compilation. Container startup and live inference have separate DAG gates.
 
