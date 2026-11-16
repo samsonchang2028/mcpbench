@@ -50,7 +50,7 @@ class HostedIndependent(unittest.TestCase):
         self.assertEqual(c.ROOT.resolve(), (Path.cwd() / "contracts").resolve(),
                          "Run from production candidate CWD, not tester worktree")
         with patch.object(socket, "socket", side_effect=AssertionError("network forbidden")):
-            for name in ("config", "admission", "launch", "request", "call", "usage",
+            for name in ("config", "admission", "launch", "request", "call", "usage", "invocation",
                          "result", "trace", "ledger", "bundle"):
                 with self.subTest(name=name):
                     c.validate("Hosted" + name.title(), self.fixture(name))
@@ -212,7 +212,7 @@ class HostedIndependent(unittest.TestCase):
                 self.reject("HostedBundle", changed)
 
     def test_closed_top_level_contracts_and_sanitized_errors(self):
-        for name in ("config", "admission", "launch", "request", "call", "usage", "result",
+        for name in ("config", "admission", "launch", "request", "call", "usage", "result", "invocation",
                      "trace", "ledger", "bundle"):
             changed = self.fixture(name)
             changed["api_key"] = "synthetic-private-marker-DO-NOT-ECHO"
@@ -269,6 +269,7 @@ class HostedIndependent(unittest.TestCase):
         bundle["ledger_reserved"]["grants"][-1]["granted_nano_usd"] -= 1
         bundle["ledger_reserved"]["grants"][-1]["outstanding_nano_usd"] -= 1
         bundle["ledger_after"]["previous_hash"] = c.canonical_hash(bundle["ledger_reserved"])
+        self.sync_invocation(bundle)
         self.reject("HostedBundle", bundle)
 
     def repeated_calls(self, count):
@@ -339,6 +340,7 @@ class HostedIndependent(unittest.TestCase):
                     + bundle["ledger_reserved"]["grants"][-1:]):
             row["admission_hash"] = admission_hash
         bundle["ledger_after"]["previous_hash"] = c.canonical_hash(bundle["ledger_reserved"])
+        self.sync_invocation(bundle)
         return bundle
 
     def test_aggregate_lifetime_survives_prior_attempt_and_pending_charge(self):
@@ -415,6 +417,17 @@ class HostedIndependent(unittest.TestCase):
                       + bundle["ledger_after"]["grants"][-1:]):
             value.update(config_hash=config_hash, admission_hash=admission_hash)
         bundle["ledger_after"]["previous_hash"] = c.canonical_hash(bundle["ledger_reserved"])
+        self.sync_invocation(bundle)
+
+    def sync_invocation(self, bundle):
+        for key in ("config", "request", "admission"):
+            bundle["invocation"][key] = deepcopy(bundle[key])
+        bundle["invocation"]["reserved_grant"] = deepcopy(bundle["ledger_reserved"]["grants"][-1])
+        bundle["invocation"]["reserved_ledger_hash"] = c.canonical_hash(bundle["ledger_reserved"])
+        bundle["launch"]["invocation_hash"] = c.canonical_hash(bundle["invocation"])
+        request_mount = next(row for row in bundle["launch"]["mounts"]
+                             if row["target"] == "/run/mcpbench/request.json")
+        request_mount["size_bytes"] = len(c.canonical_bytes(bundle["invocation"]))
 
     def test_terminal_charged_identity_drift_is_retained_as_failed_evidence(self):
         for field, actual in (("provider_slug", "fictional-provider/observed-wrong-route"),
@@ -501,6 +514,75 @@ class HostedIndependent(unittest.TestCase):
                 continued["result"].update(comparison_valid=False)
                 continued["result"]["agent_result"]["status"] = "failed"
                 self.reject("HostedBundle", continued)
+
+    def test_invocation_is_complete_and_valid_before_any_output_exists(self):
+        invocation = self.fixture("invocation")
+        self.assertEqual(set(invocation), {"schema_version", "kind", "request", "config", "admission",
+                                          "reserved_grant", "reserved_ledger_hash"})
+        for key in ("request", "config", "admission", "reserved_grant"):
+            self.assertIsInstance(invocation[key], dict)
+        with patch.object(socket, "socket", side_effect=AssertionError("network forbidden")):
+            c.validate_hosted_invocation(invocation)
+            c.validate("HostedInvocation", invocation)
+        for key in invocation:
+            with self.subTest(missing=key):
+                missing = deepcopy(invocation)
+                missing.pop(key)
+                self.reject("HostedInvocation", missing)
+        self.mutants("HostedInvocation", invocation, {
+            "kind": [None, "ollama", "mcpbench.hosted-invocation-v2", 1, ""],
+            "request": [invocation["request"]["config_hash"]],
+            "config": [invocation["request"]["config_hash"]],
+            "admission": [invocation["request"]["admission_hash"]],
+            "reserved_grant": [invocation["request"]["grant_id"]],
+            "reserved_ledger_hash": [invocation["admission"]["ledger_hash"], None],
+            "oracle": [{}], "expected_state": [{}], "api_key": ["synthetic-marker-only"],
+            "ledger_before": [{}], "ledger_after": [{}], "ledger_reserved": [{}],
+            "calls": [[]], "result": [{}], "trace": [{}],
+        })
+
+    def test_invocation_config_admission_grant_identity_and_amounts_bind(self):
+        invocation = self.fixture("invocation")
+        for section, fields in {
+            "request": ("run_id", "attempt_id", "config_hash", "admission_hash", "grant_id"),
+            "admission": ("run_id", "attempt_id", "config_hash", "grant_id", "grant_nano_usd"),
+            "reserved_grant": ("run_id", "attempt_id", "config_hash", "admission_hash", "grant_id",
+                               "granted_nano_usd", "outstanding_nano_usd", "settled_nano_usd"),
+        }.items():
+            for field in fields:
+                with self.subTest(section=section, field=field):
+                    changed = deepcopy(invocation)
+                    old = changed[section][field]
+                    changed[section][field] = old + 1 if type(old) is int else "f" * 64 if field.endswith("hash") else "other-id"
+                    self.reject("HostedInvocation", changed)
+        for field, value in (("state", "settled"), ("request_ids", ["prior-request"]),
+                             ("generation_ids", ["prior-generation"]), ("api_key", "synthetic-marker-only")):
+            changed = deepcopy(invocation)
+            changed["reserved_grant"][field] = value
+            self.reject("HostedInvocation", changed)
+        changed = deepcopy(invocation)
+        changed["config"]["request_fee_nano_usd"] += 1
+        self.reject("HostedInvocation", changed)
+
+    def test_bundle_binds_invocation_and_existing_request_mount(self):
+        bundle = self.fixture("bundle")
+        c.validate("HostedBundle", bundle)
+        for mutate in (
+            lambda b: b.pop("invocation"),
+            lambda b: b["invocation"]["request"].update(prompt="Different synthetic task"),
+            lambda b: b["invocation"].update(reserved_ledger_hash="f" * 64),
+            lambda b: b["launch"].update(invocation_hash="f" * 64),
+            lambda b: b["invocation"]["reserved_grant"].update(granted_nano_usd=1),
+        ):
+            changed = deepcopy(bundle)
+            mutate(changed)
+            self.reject("HostedBundle", changed)
+        request_mount = next(row for row in bundle["launch"]["mounts"]
+                             if row["target"] == "/run/mcpbench/request.json")
+        self.assertEqual(request_mount["size_bytes"], len(c.canonical_bytes(bundle["invocation"])))
+        self.assertEqual(len(bundle["launch"]["mounts"]), 4)
+        request_mount["size_bytes"] -= 1
+        self.reject("HostedBundle", bundle)
 
 
 if __name__ == "__main__":
