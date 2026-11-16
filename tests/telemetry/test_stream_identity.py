@@ -92,20 +92,36 @@ class StreamIdentityAcceptance(unittest.TestCase):
             aggregate({'first-fragment': first, 'second-fragment': second})
 
     def test_distinct_uuids_allow_reused_local_ids_and_independent_clocks(self):
-        agent = model_pair()
-        verifier = model_pair(stream_id=VERIFIER, start=0, prompt=19, output=5,
-                              phase='verification')
+        def tool_pair(stream_id, phase, start):
+            events = model_pair(stream_id=stream_id, phase=phase, start=start)
+            for event in events:
+                event['event_type'] = event['event_type'].replace('model.', 'tool.')
+            events[0]['data'] = dict(tool_id='billing_list_customers', arguments={}, retry_index=0)
+            events[1]['data'] = dict(tool_id='billing_list_customers', duration_ms=17,
+                tool_result=dict(tool_id='billing_list_customers', is_error=False,
+                                 result=dict(customers=[])))
+            return events
+
+        agent = tool_pair(AGENT, 'agent', 1000)
+        verifier = tool_pair(VERIFIER, 'verification', 0)
         streams = {'agent': agent, 'verifier': verifier}
         before = deepcopy(streams)
         validate_event_stream(agent + verifier)
         result = aggregate(streams)
-        self.assertEqual((result['prompt_tokens'], result['output_tokens']), (30, 8))
+        self.assertEqual(result['verifier_calls'], 1)
         self.assertEqual(result['task_latency_ms'], 250)
         details = attempt_details(streams)
         for phase in ('execution', 'verification'):
-            self.assertEqual(details[phase]['model_calls'], 1)
-            self.assertEqual(details[phase]['inference_ms'], 17)
+            self.assertEqual(details[phase]['model_calls'], 0)
+            self.assertEqual(details[phase]['tool_calls'], 1)
+            self.assertEqual(details[phase]['tool_client_ms'], 17)
         self.assertEqual(streams, before)
+
+    def test_verification_inference_is_forbidden_by_frozen_architecture(self):
+        for event in model_pair(stream_id=VERIFIER, phase='verification'):
+            with self.subTest(event_type=event['event_type']):
+                with self.assertRaises(ContractError):
+                    validate('Event', event)
 
     def test_restarted_execution_streams_charge_separate_clock_durations(self):
         first, second = model_pair(), model_pair(stream_id=VERIFIER)
