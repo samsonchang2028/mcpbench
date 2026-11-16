@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "records": [
+    {
+      "run_id": "run-example-001",
+      "attempt_id": "attempt-example-001",
+      "config_hash": "8c4b43c00433ec8cd20a5b1747409323d9afe173bcd4019302e61872a00a9dca",
+      "grant_id": "grant-offline-001",
+      "admission_hash": "a0d4eb59e031626adf0f0db3fab9caffc2900bb463019e2f68093aaba9b82f0b",
+      "stream_id": "00000000-0000-4000-8000-000000000001",
+      "agent_stream_id": "00000000-0000-4000-8000-000000000002",
+      "sequence": 1,
+      "call_id": "model-001",
+      "request_id": "request-001",
+      "phase": "reserved",
+      "elapsed_ms": 0
+    },
+    {
+      "run_id": "run-example-001",
+      "attempt_id": "attempt-example-001",
+      "config_hash": "8c4b43c00433ec8cd20a5b1747409323d9afe173bcd4019302e61872a00a9dca",
+      "grant_id": "grant-offline-001",
+      "admission_hash": "a0d4eb59e031626adf0f0db3fab9caffc2900bb463019e2f68093aaba9b82f0b",
+      "stream_id": "00000000-0000-4000-8000-000000000001",
+      "agent_stream_id": "00000000-0000-4000-8000-000000000002",
+      "sequence": 2,
+      "call_id": "model-001",
+      "request_id": "request-001",
+      "phase": "dispatched",
+      "elapsed_ms": 1
+    },
+    {
+      "run_id": "run-example-001",
+      "attempt_id": "attempt-example-001",
+      "config_hash": "8c4b43c00433ec8cd20a5b1747409323d9afe173bcd4019302e61872a00a9dca",
+      "grant_id": "grant-offline-001",
+      "admission_hash": "a0d4eb59e031626adf0f0db3fab9caffc2900bb463019e2f68093aaba9b82f0b",
+      "stream_id": "00000000-0000-4000-8000-000000000001",
+      "agent_stream_id": "00000000-0000-4000-8000-000000000002",
+      "sequence": 3,
+      "call_id": "model-001",
+      "request_id": "request-001",
+      "phase": "settled",
+      "elapsed_ms": 10
+    }
+  ]
+}

@@ -124,3 +124,18 @@ under two input names (including partial copies), and rejects reused/conflicting
 event IDs or sequences. Independently named legacy inputs with identical JSON
 content are rejected as copies; v1 cannot prove identity for arbitrary altered or
 partial copies. No UUIDs are manufactured while reading historical records.
+
+## Hosted protocol v1
+
+[Hosted protocol](HOSTED_PROTOCOL.md) freezes the separate hosted config,
+admission/launch/request/call/result/usage/trace and aggregate-ledger contracts.
+Its closed [schema](hosted/v1/schema.json) and fictional examples are registered
+under `manifest.hosted_v1`. Historical v1 and Event v2 remain unchanged. Use
+`validate('HostedBundle', value)` or `validate_hosted_bundle(value)` to check
+cross-object bindings, freshness, prefunding, crash holds and settlement;
+standalone shape checks alone do not establish those invariants.
+
+The focused checks are `python -m unittest contracts.tests.test_hosted_contracts`
+and the HostedBundle CLI example documented in the hosted protocol. Actual
+adapter, secret mounting, durable host ledger and provider/key/privacy/spend proof
+remain T043/T044 work; offline schema validity is not live readiness evidence.

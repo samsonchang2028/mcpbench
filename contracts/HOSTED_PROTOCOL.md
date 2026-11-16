@@ -1,0 +1,213 @@
+# Hosted protocol v1 (T042)
+
+This is an offline contract candidate for T043, not an implemented adapter or a
+live provider/key/privacy/spend attestation. All example identities, evidence
+hashes, endpoints beneath the provider slug, and prices are fictional. Historical
+v1 and Event v2 retain their exact bytes and meaning. Business rows, invoice
+arithmetic, oracle, auth capabilities, and the model-free verifier are unchanged.
+
+## Entry points and trust
+
+`hosted/v1/schema.json` is a separate closed Draft 2020-12 schema. Every hosted
+object has `schema_version: 1`; the name and schema ID distinguish it from legacy
+v1. `HostedConfig`, `HostedAdmission`, `HostedLaunch`, `HostedRequest`,
+`HostedCall`, `HostedUsage`, `HostedResult`, `HostedTrace`, `HostedLedger` and
+`HostedBundle` are registered in `manifest.json` under `hosted_v1`. Its example
+registry is separate so historical registry consumers retain their meaning.
+
+Use the bounded loader and `contracts.validate.validate(name, value)`;
+`validate_hosted_bundle(bundle)` is exported by both `contracts.validate` and
+`contracts.hosted_validate`. Shape validation alone is insufficient. Standalone
+checks cover local invariants; only HostedBundle establishes correlations,
+reservations, sequences, receipt ages and settlement transitions across objects.
+Errors contain bounded categories and never echo field values. Existing loading
+rules reject duplicate keys, invalid UTF-8, nonfinite numbers, excess nesting,
+over-1MiB documents and noninteger numeric lexemes in integer fields. Resolution
+uses only locally registered schemas; validation performs no network, clock,
+credential, mount, SQL, runtime or storage operations.
+
+HostedRequest is the actual public agent invocation: task ID, fictional prompt,
+strategy, catalog ID/hash, principal and finite budgets, plus config/admission
+hashes and grant ID. It excludes the legacy local-model object entirely; it
+neither inserts a fabricated weight digest nor sends evaluator data to the model.
+It references the separate immutable HostedConfig and keeps AuthInput private
+and separate. No expected-state, private oracle, held-out answers or API key field
+is admitted. HostedResult wraps the existing model-independent AgentResult and
+adds hosted usage, trace completeness and hosted telemetry eligibility (the
+`comparison_valid` field). T043 must join that field as a necessary conjunct of
+the evaluator's final comparison validity; it cannot assert database correctness
+or override an independently observed business outcome. An ordinary fully
+observed failed-agent run can remain an eligible measured failure. Missing hosted
+evidence makes eligibility false while preserving the authoritative business
+outcome. AgentResult.completed is not invoice/task success. Task success still
+requires the existing independent database/answer/verification lifecycle.
+
+## Route, settings and admission
+
+Only explicit `openrouter` at exactly
+`https://openrouter.ai/api/v1/chat/completions` and `openai/gpt-oss-20b` is allowed.
+T043 maps the exact `provider_slug` to the upstream provider allowlist, uses
+allow_fallbacks=false, require_parameters=true, zdr=true, data_collection=deny,
+and rejects redirects, proxies, BYOK, optional logging and native tools/plugins.
+A display name is descriptive; it is never evidence for an endpoint slug. There
+is no automatic Ollama/model/provider fallback. The fictional example slug
+cannot authorize a real route. T044 must choose and prove an exact eligible slug.
+
+Hosted settings are context 8192 total tokens, completion 1024 including
+reasoning, reasoning effort low and temperature 0, with 8 model requests including
+retries, 12 tools, at most 1 transient retry, 120000ms model request and 300000ms
+task ceilings. No seed, keep_alive or think field is supported. Unsupported
+settings block compatibility; T043 must not silently omit them. Each call proves
+an input upper bound at most 7168 tokens using a pinned tokenizer/framing proof or
+a conservative byte bound; the evidence hash binds that proof to its payload.
+No schema can verify the actual prompt bytes or tokenizer implementation.
+
+Config pins endpoint/privacy/compatibility evidence hashes and upstream version
+when available. Unavailable version stays null with an explicit reason. The
+requested and reported model/endpoint must agree; a known pinned upstream version
+must agree too. Reported endpoint needs generation/provider metadata evidence,
+never inference from a display name. Identity unavailable remains explicit and
+cannot support comparison. There is no hosted `model_digest` field.
+
+HostedAdmission binds config hash, run/attempt, key reference, grant and previous
+ledger hash. Evidence freshness is relative to its trusted `admitted_at` anchor:
+endpoint/price, strict privacy and parameter compatibility <=3600 seconds; private
+key capacity <=60 seconds; no future receipts. T043 must obtain admitted_at from
+a trusted host clock immediately before durable admission, recheck ages and hash
+bindings before launch, and start a new admission if evidence/settings/routes
+change. Static validation intentionally does not compare with today's wall clock,
+authenticate evidence, or establish any external setting's current truth.
+
+Strict ZDR also requires separate evidence excluding Safety Retention and optional
+logging. This classification does not eliminate provider legal/safety exceptions
+or permitted in-memory processing. The dedicated, non-management key must have
+verified lifetime limit <=10USD with no reset, no other consumer, and sufficient
+effective remaining capacity under all applicable account/guardrail limits. A
+resetting workspace/member allowance is not a lifetime-key limit. Key evidence
+hashes are references to sanitized host evidence; never embed the response or key.
+
+## Credential and launch boundary
+
+HostedLaunch is for `agent run` only. It fixes UID/GID1000, exact argv, empty
+additional environment, redaction registration before output admission, and four
+mount targets: read-only request and separate AuthInput (mode0600), writable
+output directory (0700), and read-only regular key file
+`/run/secrets/openrouter-api-key` (0400). Every parent is private0700, owner1000:1000;
+no symlinks, link count exactly1, key size1..4096 bytes. Sources are distinct opaque
+host references, not paths, credential values or a mount instruction from a model.
+T043 resolves them through trusted fixed host configuration and verifies actual
+open-file/device/inode/ownership/mode/size and parent containment before reading;
+avoid TOCTOU/symlink races. Host must not allow caller-controlled source references.
+
+No key in environment, argv, prompts, AuthInput, traces or results; never mount it
+into evaluator/MCP/gateway/verifier. No host ledger mount, Docker socket, parent
+artifact directory or additional mount is allowed. The key stays agent-process
+private, registers with the redactor before any untrusted output is admitted and
+is discarded on process exit; the launcher owns file lifetime and scoped cleanup.
+T044 proves effective mounts/process isolation/redaction. These static descriptions
+do not update the existing historical three-mount proof. Existing host-network
+residual risk remains; endpoint validation is not OS egress confinement.
+
+## Exact accounting and durable reservation
+
+USD API spend uses integer nanoUSD (1USD=1000000000nanoUSD), never invoice cents,
+JSON float, or binary floating point. The single lifetime tranche is
+10000000000nanoUSD. No extra tranche, key rotation or reset is implied. Retain raw
+provider cost as a bounded plain nonnegative decimal string (<=11 integer digits,
+<=18 fractional digits, no sign/exponent). Debit conversion rounds upward; the
+paired integer must agree exactly. Provider key limit/effective remaining raw
+decimal strings convert downward to capacity integers. All arithmetic is exact
+integer arithmetic with finite bounds. T043 must capture numeric JSON lexemes
+without float round trips; safely normalize exact exponents into this bounded
+plain format or fail closed if unsupported. Unsupported precision never means 0.
+
+`token_rates_nano_usd_per_million` contains prompt/completion/reasoning/cache_read/
+cache_write rates; `request_fee_nano_usd` is separately nanoUSD per request. All
+fee classes must be accounted for by evidence, or admission blocks. A conservative
+per-call upper bound is:
+
+```
+ceil((endpoint_context * (prompt + cache_read + cache_write)
+    + endpoint_completion * (completion + reasoning)) / 1000000)
++ request_fee_nano_usd
+```
+
+The endpoint ceilings conservatively cover token/framing uncertainty; actual
+requests still obey the smaller frozen settings and input-bound proof. Adding
+cache/reasoning to the reservation is conservative; observed token accounting
+never adds those subsets to totals again. Prefund at least8 such bounds for an
+entire attempt, including retries, before the agent starts. Each serial call
+journals its subreservation BEFORE dispatch, with total subreservations <= grant.
+No further spending after an unknown/lost charge, even inside a funded grant.
+Only a known charged transient failure permits the single same-payload retry;
+it gets a new request ID, reservation and model-request budget slot.
+
+HostedBundle includes before, reserved and after ledger snapshots. The trusted
+host checks settled + outstanding + new grant <=10USD and the effective key
+capacity, atomically persists and syncs `ledger_reserved` before launch, then
+supplies the bounded grant. Reserved adds exactly one bound grant with zero
+settled/full outstanding; after advances one more sequence, preserves all earlier
+grants and settles only that grant. Hash predecessors bind both transitions;
+canonical hashes use the existing integer JSON canonicalization. An admission
+references the before hash; its canonical hash is then recorded in the reserved
+grant, avoiding self-referential hashes. T043 implements locking/transaction,
+fsync/crash recovery and cross-process exclusion in host-owned storage (SQLite or
+equivalent); no agent-writable aggregate ledger or new budget service is implied.
+
+Every prior grant must be settled before another attempt. Unknown/lost charges,
+missing terminal evidence and crashes before any call journal retain the ENTIRE
+remaining grant (grant minus authenticated known charges), not just the last
+call bound. Timeout is never free. No metadata-only replay can release that hold.
+Authenticated reconciliation is a later host operation requiring a new validated
+ledger chain; this bundle does not implement a reconciliation service. Settled
+known costs accumulate forever and old grants/request/generation identities cannot
+be rewritten or reused. A real ledger cannot rely on a caller fabricating a new
+empty sequence0 snapshot; T043 must pin its durable identity and detect rollback.
+
+## Usage and trace collection
+
+Each HostedCall binds run/attempt/config/admission/grant, request ID, prompt and
+payload hashes, input-bound evidence, retry parent, hosted stream UUID, core agent
+stream UUID and core call ID. T043 checks actual bytes, response/generation
+correlation and pinned route, not only matching strings. HostedUsage records
+success/failure/unknown, error class, provider/model/version/generation and evidence
+hashes, prompt/completion/total tokens, reasoning/cache subsets and charged cost.
+All unavailable observations stay null with an explicit typed reason. Successful
+provider calls require actual cost, tokens and proven endpoint identity; known
+charged failures remain in totals. Version/reasoning/cache can be unavailable;
+never infer zeros. Provider tokens must fit their proven prompt/completion caps.
+No success or valid comparison can hide an unknown cost or route.
+
+HostedTrace is a NEW separate `hosted-events.jsonl` artifact, with array-form
+examples only for offline validation. T043 must teach collection/aggregation this
+format explicitly; existing EventStream never accepts it. Each hosted writer uses
+a fresh UUIDv4 `stream_id` distinct from the continuously running core agent's
+`agent_stream_id`. Sequences/time are local and monotonic; each call records
+reserved -> dispatched -> settled/unknown. A crash may preserve a final prefix
+with trace_complete=false and a retained grant. Restart uses new writer/core
+UUIDs and a new host-reconciled attempt; it cannot reset spend by replaying IDs.
+
+T043 joins hosted model calls to core tool/DB Event v2 by run/attempt,
+agent_stream_id and core call_id/request linkage, checks named-input UUID reuse
+and sequence duplicates before aggregation, and counts each request once from
+HostedUsage. It must suppress legacy local `model.*` telemetry for hosted calls;
+core tool/DB events remain Event v2. Hosted latency is client request wall time,
+not decoding speed. Missing usage/identity remains missing; failed/retried requests
+stay counted. Provider TTFT, decoding speed, cloud GPU/energy/wattage are absent,
+never synthesized from local measurements. A valid comparison does not itself
+prove successful billing, a correct invoice or live adapter enforcement.
+
+## Validation evidence and remaining gates
+
+Run offline from a worktree root with cached pinned dependencies:
+
+```
+PYTHONDONTWRITEBYTECODE=1 .worktrees/T008/.venv/bin/python -m unittest contracts.tests.test_contracts contracts.tests.test_hosted_contracts -q
+PYTHONDONTWRITEBYTECODE=1 .worktrees/T008/.venv/bin/python -m contracts.validate HostedBundle contracts/hosted/v1/bundle.example.json
+```
+
+In a nested worktree use the root checkout's absolute cached Python path.
+`hosted/v1/negative-cases.json` contains synthetic mutations exercised by the new
+test module. Independent adversarial tests are owned under tests/hosted_contracts.
+Real credential/mount isolation, durable reservation/concurrent-crash enforcement,
+provider/key/retention/compatibility truth and paid usage remain UNRUN T043/T044.

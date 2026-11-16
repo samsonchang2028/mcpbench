@@ -163,5 +163,64 @@
       "Event",
       "EventStream"
     ]
+  },
+  "hosted_v1": {
+    "schema_file": "hosted/v1/schema.json",
+    "schema_id": "https://mcpbench.local/contracts/hosted/v1/schema.json",
+    "schema_sha256": "7dfed1cf7e6b5f95e7e6c5bc499541087171ec486c9d047b7ec37db9ef36c67a",
+    "entrypoints": [
+      "HostedConfig",
+      "HostedAdmission",
+      "HostedLaunch",
+      "HostedRequest",
+      "HostedCall",
+      "HostedUsage",
+      "HostedTrace",
+      "HostedResult",
+      "HostedLedger",
+      "HostedBundle"
+    ],
+    "examples": [
+      {
+        "contract": "HostedConfig",
+        "file": "hosted/v1/config.example.json"
+      },
+      {
+        "contract": "HostedAdmission",
+        "file": "hosted/v1/admission.example.json"
+      },
+      {
+        "contract": "HostedLaunch",
+        "file": "hosted/v1/launch.example.json"
+      },
+      {
+        "contract": "HostedRequest",
+        "file": "hosted/v1/request.example.json"
+      },
+      {
+        "contract": "HostedCall",
+        "file": "hosted/v1/call.example.json"
+      },
+      {
+        "contract": "HostedUsage",
+        "file": "hosted/v1/usage.example.json"
+      },
+      {
+        "contract": "HostedTrace",
+        "file": "hosted/v1/trace.example.json"
+      },
+      {
+        "contract": "HostedResult",
+        "file": "hosted/v1/result.example.json"
+      },
+      {
+        "contract": "HostedLedger",
+        "file": "hosted/v1/ledger.example.json"
+      },
+      {
+        "contract": "HostedBundle",
+        "file": "hosted/v1/bundle.example.json"
+      }
+    ]
   }
 }

@@ -666,6 +666,10 @@ def validate_control_chain(requests: list[dict[str, Any]], results: list[dict[st
 
 
 def validate(name: str, value: Any) -> None:
+    if name.startswith("Hosted"):
+        from .hosted_validate import validate as validate_hosted
+        validate_hosted(name, value)
+        return
     _require(name in SCHEMA["$defs"], "unknown contract")
     _walk(value)
     if name == "EventStream":
@@ -731,14 +735,21 @@ def validate_run_bundle(task: dict[str, Any], fixture: dict[str, Any], mapping: 
         _require(agent["final_answer"]["invoice_id"] is None and set(agent["final_answer"]["record_ids"]) == set(task["expected_state"]["required_record_ids"]), "read answer does not match exact expected record IDs")
 
 
+def validate_hosted_bundle(bundle: dict[str, Any]) -> None:
+    """Validate the new hosted evidence bundle without runtime side effects."""
+    validate("HostedBundle", bundle)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("contract", choices=sorted(SCHEMA["$defs"]))
+    from .hosted_validate import ENTRYPOINTS
+    from . import validate as contracts_api
+    parser.add_argument("contract", choices=sorted(set(SCHEMA["$defs"]) | ENTRYPOINTS))
     parser.add_argument("file")
     args = parser.parse_args()
     try:
-        validate(args.contract, load_file(args.file))
-    except (ContractError, OSError) as exc:
+        contracts_api.validate(args.contract, contracts_api.load_file(args.file))
+    except (contracts_api.ContractError, OSError) as exc:
         parser.exit(1, "INVALID: " + str(exc) + "\n")
     print("VALID: " + args.contract)
 

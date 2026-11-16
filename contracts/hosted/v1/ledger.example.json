@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "tranche_id": "mcpbench-hosted-initial-10usd",
+  "currency": "USD",
+  "unit": "nanoUSD",
+  "limit_nano_usd": 10000000000,
+  "sequence": 0,
+  "previous_hash": null,
+  "grants": []
+}

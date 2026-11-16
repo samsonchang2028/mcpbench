@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "run_id": "run-example-001",
+  "attempt_id": "attempt-example-001",
+  "config_hash": "8c4b43c00433ec8cd20a5b1747409323d9afe173bcd4019302e61872a00a9dca",
+  "grant_id": "grant-offline-001",
+  "admission_hash": "a0d4eb59e031626adf0f0db3fab9caffc2900bb463019e2f68093aaba9b82f0b",
+  "agent_result": {
+    "schema_version": 1,
+    "run_id": "run-example-001",
+    "attempt_id": "attempt-example-001",
+    "status": "completed",
+    "final_answer": {
+      "text": "Created draft INV-EXAMPLE-001.",
+      "invoice_id": "INV-EXAMPLE-001",
+      "record_ids": []
+    },
+    "counts": {
+      "model_calls": 1,
+      "tool_calls": 1,
+      "retries": 0
+    }
+  },
+  "usage": [
+    {
+      "schema_version": 1,
+      "currency": "USD",
+      "cost_unit": "nanoUSD",
+      "error_kind": "none",
+      "request_id": "request-001",
+      "call_id": "model-001",
+      "status": "success",
+      "generation_id": "fictional-generation-001",
+      "generation_missing_reason": null,
+      "model_id": "openai/gpt-oss-20b",
+      "model_missing_reason": null,
+      "provider_slug": "fictional-provider/offline-only",
+      "provider_missing_reason": null,
+      "upstream_version": null,
+      "version_missing_reason": "not_reported",
+      "identity_evidence_hash": "7777777777777777777777777777777777777777777777777777777777777777",
+      "identity_missing_reason": null,
+      "prompt_tokens": 100,
+      "completion_tokens": 10,
+      "total_tokens": 110,
+      "reasoning_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_decimal_usd": "0.000000220",
+      "cost_nano_usd": 220,
+      "cost_missing_reason": null,
+      "usage_evidence_hash": "8888888888888888888888888888888888888888888888888888888888888888",
+      "usage_missing_reason": null,
+      "prompt_tokens_missing_reason": null,
+      "completion_tokens_missing_reason": null,
+      "total_tokens_missing_reason": null,
+      "reasoning_tokens_missing_reason": null,
+      "cache_read_tokens_missing_reason": null,
+      "cache_write_tokens_missing_reason": null
+    }
+  ],
+  "comparison_valid": true,
+  "task_elapsed_ms": 20,
+  "trace_complete": true
+}

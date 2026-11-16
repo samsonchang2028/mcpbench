@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "run_id": "run-example-001",
+  "attempt_id": "attempt-example-001",
+  "config_hash": "8c4b43c00433ec8cd20a5b1747409323d9afe173bcd4019302e61872a00a9dca",
+  "grant_id": "grant-offline-001",
+  "admission_hash": "a0d4eb59e031626adf0f0db3fab9caffc2900bb463019e2f68093aaba9b82f0b",
+  "role": "agent",
+  "uid": 1000,
+  "gid": 1000,
+  "argv": "/app/agent run --request /run/mcpbench/request.json --auth /run/secrets/auth.json --output /run/mcpbench/output",
+  "environment": {},
+  "mounts": [
+    {
+      "target": "/run/mcpbench/request.json",
+      "source_ref": "request-ref",
+      "read_only": true,
+      "kind": "file",
+      "uid": 1000,
+      "gid": 1000,
+      "mode": 384,
+      "parent_mode": 448,
+      "symlink": false,
+      "link_count": 1,
+      "size_bytes": 2048
+    },
+    {
+      "target": "/run/secrets/auth.json",
+      "source_ref": "auth-ref",
+      "read_only": true,
+      "kind": "file",
+      "uid": 1000,
+      "gid": 1000,
+      "mode": 384,
+      "parent_mode": 448,
+      "symlink": false,
+      "link_count": 1,
+      "size_bytes": 128
+    },
+    {
+      "target": "/run/mcpbench/output",
+      "source_ref": "output-ref",
+      "read_only": false,
+      "kind": "directory",
+      "uid": 1000,
+      "gid": 1000,
+      "mode": 448,
+      "parent_mode": 448,
+      "symlink": false,
+      "link_count": 1,
+      "size_bytes": 0
+    },
+    {
+      "target": "/run/secrets/openrouter-api-key",
+      "source_ref": "fictional-key-reference",
+      "read_only": true,
+      "kind": "file",
+      "uid": 1000,
+      "gid": 1000,
+      "mode": 256,
+      "parent_mode": 448,
+      "symlink": false,
+      "link_count": 1,
+      "size_bytes": 64
+    }
+  ],
+  "key_ref": "fictional-key-reference",
+  "redaction_registered": true,
+  "ledger_mount": false
+}

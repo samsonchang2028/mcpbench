@@ -1,0 +1,314 @@
+[
+  {
+    "name": "model-drift",
+    "path": [
+      "config",
+      "model_id"
+    ],
+    "value": "other/model"
+  },
+  {
+    "name": "arbitrary-endpoint",
+    "path": [
+      "config",
+      "endpoint"
+    ],
+    "value": "https://evil.invalid/"
+  },
+  {
+    "name": "fallback",
+    "path": [
+      "config",
+      "allow_fallbacks"
+    ],
+    "value": true
+  },
+  {
+    "name": "retention",
+    "path": [
+      "config",
+      "safety_retention"
+    ],
+    "value": true
+  },
+  {
+    "name": "logging",
+    "path": [
+      "config",
+      "optional_logging"
+    ],
+    "value": true
+  },
+  {
+    "name": "unsupported-reasoning",
+    "path": [
+      "config",
+      "reasoning_effort"
+    ],
+    "value": "high"
+  },
+  {
+    "name": "seed-injection",
+    "path": [
+      "config",
+      "seed"
+    ],
+    "value": 0
+  },
+  {
+    "name": "key-reset",
+    "path": [
+      "admission",
+      "key_limit_reset"
+    ],
+    "value": "monthly"
+  },
+  {
+    "name": "key-limit-overflow",
+    "path": [
+      "admission",
+      "key_limit_nano_usd"
+    ],
+    "value": 10000000001
+  },
+  {
+    "name": "key-exhausted",
+    "path": [
+      "admission",
+      "key_effective_remaining_nano_usd"
+    ],
+    "value": 0
+  },
+  {
+    "name": "env-secret",
+    "path": [
+      "launch",
+      "environment"
+    ],
+    "value": {
+      "OPENROUTER_API_KEY": "fictional-sensitive-value"
+    }
+  },
+  {
+    "name": "verifier-key",
+    "path": [
+      "launch",
+      "role"
+    ],
+    "value": "verifier"
+  },
+  {
+    "name": "ledger-mount",
+    "path": [
+      "launch",
+      "ledger_mount"
+    ],
+    "value": true
+  },
+  {
+    "name": "stale-key",
+    "path": [
+      "admission",
+      "key_checked_at"
+    ],
+    "value": "2026-11-16T11:58:00Z"
+  },
+  {
+    "name": "ledger-replay",
+    "path": [
+      "ledger_after",
+      "sequence"
+    ],
+    "value": 0
+  },
+  {
+    "name": "tranche-reset",
+    "path": [
+      "ledger_after",
+      "tranche_id"
+    ],
+    "value": "second-tranche"
+  },
+  {
+    "name": "comparison-without-trace",
+    "path": [
+      "result",
+      "trace_complete"
+    ],
+    "value": false
+  },
+  {
+    "name": "config-binding",
+    "path": [
+      "request",
+      "config_hash"
+    ],
+    "value": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  {
+    "name": "unknown-model-digest",
+    "path": [
+      "request",
+      "model"
+    ],
+    "value": {
+      "digest": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  },
+  {
+    "name": "model-provider-drift",
+    "path": [
+      "result",
+      "usage",
+      0,
+      "provider_slug"
+    ],
+    "value": "other/endpoint"
+  },
+  {
+    "name": "display-name-as-endpoint",
+    "path": [
+      "result",
+      "usage",
+      0,
+      "provider_slug"
+    ],
+    "value": "FICTIONAL - NO LIVE PROVIDER SELECTED"
+  },
+  {
+    "name": "missing-cost-success",
+    "path": [
+      "result",
+      "usage",
+      0,
+      "cost_nano_usd"
+    ],
+    "value": null
+  },
+  {
+    "name": "cost-rounding",
+    "path": [
+      "result",
+      "usage",
+      0,
+      "cost_nano_usd"
+    ],
+    "value": 219
+  },
+  {
+    "name": "usage-total",
+    "path": [
+      "result",
+      "usage",
+      0,
+      "total_tokens"
+    ],
+    "value": 120
+  },
+  {
+    "name": "reasoning-doublecount",
+    "path": [
+      "result",
+      "usage",
+      0,
+      "reasoning_tokens"
+    ],
+    "value": 11
+  },
+  {
+    "name": "stream-reuse",
+    "path": [
+      "calls",
+      0,
+      "agent_stream_id"
+    ],
+    "value": "00000000-0000-4000-8000-000000000001"
+  },
+  {
+    "name": "under-reservation",
+    "path": [
+      "calls",
+      0,
+      "reserved_nano_usd"
+    ],
+    "value": 1
+  },
+  {
+    "name": "dispatch-before-reservation",
+    "path": [
+      "calls",
+      0,
+      "reserved_at_ms"
+    ],
+    "value": 2
+  },
+  {
+    "name": "retry-without-prior",
+    "path": [
+      "calls",
+      0,
+      "retry_of"
+    ],
+    "value": "request-other"
+  },
+  {
+    "name": "symlink-key",
+    "path": [
+      "launch",
+      "mounts",
+      3,
+      "symlink"
+    ],
+    "value": true
+  },
+  {
+    "name": "writable-key",
+    "path": [
+      "launch",
+      "mounts",
+      3,
+      "read_only"
+    ],
+    "value": false
+  },
+  {
+    "name": "hardlink-key",
+    "path": [
+      "launch",
+      "mounts",
+      3,
+      "link_count"
+    ],
+    "value": 2
+  },
+  {
+    "name": "oversized-key",
+    "path": [
+      "launch",
+      "mounts",
+      3,
+      "size_bytes"
+    ],
+    "value": 4097
+  },
+  {
+    "name": "mount-outside-boundary",
+    "path": [
+      "launch",
+      "mounts",
+      3,
+      "target"
+    ],
+    "value": "/run/secrets/evaluator"
+  },
+  {
+    "name": "released-charge",
+    "path": [
+      "ledger_after",
+      "grants",
+      0,
+      "settled_nano_usd"
+    ],
+    "value": 0
+  }
+]
