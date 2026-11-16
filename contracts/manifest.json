@@ -167,7 +167,7 @@
   "hosted_v1": {
     "schema_file": "hosted/v1/schema.json",
     "schema_id": "https://mcpbench.local/contracts/hosted/v1/schema.json",
-    "schema_sha256": "bff1ef15ac01ee0b495a7f40f62d8b80edb667cb8aa120c78d61dd34a5586004",
+    "schema_sha256": "b53d7f57a6b8030c71570ea5324c6b69cce8bdf7604ccdd7f7bd4b0f48bec114",
     "entrypoints": [
       "HostedConfig",
       "HostedAdmission",
@@ -178,7 +178,8 @@
       "HostedTrace",
       "HostedResult",
       "HostedLedger",
-      "HostedBundle"
+      "HostedBundle",
+      "HostedInvocation"
     ],
     "examples": [
       {
@@ -220,6 +221,10 @@
       {
         "contract": "HostedBundle",
         "file": "hosted/v1/bundle.example.json"
+      },
+      {
+        "contract": "HostedInvocation",
+        "file": "hosted/v1/invocation.example.json"
       }
     ]
   }

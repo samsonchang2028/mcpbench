@@ -158,6 +158,7 @@ class HostedContracts(unittest.TestCase):
         bind(b, 'config_hash', c.canonical_hash(b['config']))
         bind(b, 'admission_hash', c.canonical_hash(b['admission']))
         b['ledger_after']['previous_hash'] = c.canonical_hash(b['ledger_reserved'])
+        self.bind_invocation(b)
         self.check(b)
         u['invalid_response'] = None
         u.update(status='failure', error_kind='permanent')
@@ -224,6 +225,74 @@ class HostedContracts(unittest.TestCase):
         b['calls'][1].update(retry_of=None, transient_retry=False)
         b['result']['agent_result']['counts']['retries'] = 0
         self.reject(b)
+
+    def bind_invocation(self, bundle):
+        """Explicitly construct pre-run bytes after changing test admission inputs."""
+        invocation = bundle['invocation']
+        for key in ('request', 'config', 'admission'):
+            invocation[key] = deepcopy(bundle[key])
+        invocation['reserved_grant'] = deepcopy(bundle['ledger_reserved']['grants'][-1])
+        invocation['reserved_ledger_hash'] = c.canonical_hash(bundle['ledger_reserved'])
+        bundle['launch']['invocation_hash'] = c.canonical_hash(invocation)
+        for mount in bundle['launch']['mounts']:
+            if mount['target'] == '/run/mcpbench/request.json':
+                mount['size_bytes'] = len(c.canonical_bytes(invocation))
+
+    def test_invocation_validates_before_execution_artifacts_exist(self):
+        invocation = deepcopy(self.bundle['invocation'])
+        c.validate_hosted_invocation(invocation)
+        h.validate_hosted_invocation(invocation)
+        self.assertFalse({'calls', 'trace', 'result', 'ledger_before', 'ledger_after'} & set(invocation))
+        self.assertEqual(set(invocation['reserved_grant']['request_ids']), set())
+        self.assertEqual(len(self.bundle['launch']['mounts']), 4)
+
+    def test_invocation_closed_discriminator_and_public_boundary(self):
+        invocation = self.bundle['invocation']
+        for key, value in [('kind', 'mcpbench.hosted-invocatio'), ('schema_version', 2),
+                           ('ledger_before', self.bundle['ledger_before']), ('api_key', 'fictional-secret'),
+                           ('result', self.bundle['result']), ('expected_state', {})]:
+            bad = deepcopy(invocation); bad[key] = value
+            with self.subTest(field=key), self.assertRaises(c.ContractError): c.validate_hosted_invocation(bad)
+        bad = deepcopy(invocation); bad.pop('kind')
+        with self.assertRaises(c.ContractError): c.validate_hosted_invocation(bad)
+        with self.assertRaises(c.ContractError): c.validate('AgentRequest', invocation)
+        with self.assertRaises(c.ContractError): c.validate('HostedInvocation', invocation['request'])
+
+    def test_invocation_rejects_unbound_pre_run_inputs(self):
+        invocation = self.bundle['invocation']
+        cases = [(['request','config_hash'], '0'*64), (['request','admission_hash'], '0'*64),
+                 (['request','run_id'], 'other-run'), (['reserved_grant','attempt_id'], 'other-attempt'),
+                 (['reserved_grant','grant_id'], 'other-grant'), (['reserved_grant','state'], 'settled'),
+                 (['reserved_grant','outstanding_nano_usd'], 1), (['reserved_grant','settled_nano_usd'], 1),
+                 (['reserved_grant','request_ids'], ['already-dispatched']),
+                 (['admission','key_checked_at'], '2026-11-16T11:58:59Z'),
+                 (['request','budgets','model_turns'], 9),
+                 (['config','allow_fallbacks'], True), (['config','provider_slug'], 'other/endpoint'),
+                 (['reserved_ledger_hash'], invocation['admission']['ledger_hash'])]
+        for path, value in cases:
+            bad = deepcopy(invocation); target = bad
+            for key in path[:-1]: target = target[key]
+            target[path[-1]] = value
+            with self.subTest(path=path), self.assertRaises(c.ContractError): c.validate_hosted_invocation(bad)
+        # Rebind a self-consistent, positive but insufficient grant: hashes alone
+        # must not bypass complete attempt prefunding at the pre-run boundary.
+        bad = deepcopy(invocation)
+        bad['admission']['grant_nano_usd'] = 100
+        bad['request']['admission_hash'] = c.canonical_hash(bad['admission'])
+        bad['reserved_grant'].update(granted_nano_usd=100, outstanding_nano_usd=100,
+                                     admission_hash=bad['request']['admission_hash'])
+        with self.assertRaises(c.ContractError): c.validate_hosted_invocation(bad)
+
+    def test_bundle_binds_launched_invocation_and_reserved_receipt(self):
+        for path, value in [(['launch','invocation_hash'], '0'*64),
+                            (['invocation','reserved_ledger_hash'], '0'*64),
+                            (['invocation','request','prompt'], 'Substituted fictional task'),
+                            (['invocation','reserved_grant','granted_nano_usd'], 1),
+                            (['launch','mounts',0,'size_bytes'], 1)]:
+            b = deepcopy(self.bundle); target = b
+            for key in path[:-1]: target = target[key]
+            target[path[-1]] = value
+            with self.subTest(path=path): self.reject(b)
 
     def test_strict_numeric_cost_and_units(self):
         usage=deepcopy(self.bundle['result']['usage'][0])

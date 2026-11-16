@@ -12,28 +12,31 @@ arithmetic, oracle, auth capabilities, and the model-free verifier are unchanged
 `hosted/v1/schema.json` is a separate closed Draft 2020-12 schema. Every hosted
 object has `schema_version: 1`; the name and schema ID distinguish it from legacy
 v1. `HostedConfig`, `HostedAdmission`, `HostedLaunch`, `HostedRequest`,
-`HostedCall`, `HostedUsage`, `HostedResult`, `HostedTrace`, `HostedLedger` and
-`HostedBundle` are registered in `manifest.json` under `hosted_v1`. Its example
-registry is separate so historical registry consumers retain their meaning.
+`HostedCall`, `HostedUsage`, `HostedResult`, `HostedTrace`, `HostedLedger`,
+`HostedInvocation` and `HostedBundle` are registered in `manifest.json` under
+`hosted_v1`. Its example registry is separate so historical registry consumers retain their meaning.
 
 Use the bounded loader and `contracts.validate.validate(name, value)`;
-`validate_hosted_bundle(bundle)` is exported by both `contracts.validate` and
+`validate_hosted_bundle(bundle)` and `validate_hosted_invocation(invocation)`
+are exported by both `contracts.validate` and
 `contracts.hosted_validate`. Shape validation alone is insufficient. Standalone
-checks cover local invariants; only HostedBundle establishes correlations,
-reservations, sequences, receipt ages and settlement transitions across objects.
+checks cover local invariants; HostedInvocation checks pre-run correlations and
+receipt ages. HostedBundle adds full-ledger reservation/inclusion, execution
+sequences and settlement transition checks across objects.
 Errors contain bounded categories and never echo field values. Existing loading
 rules reject duplicate keys, invalid UTF-8, nonfinite numbers, excess nesting,
 over-1MiB documents and noninteger numeric lexemes in integer fields. Resolution
 uses only locally registered schemas; validation performs no network, clock,
 credential, mount, SQL, runtime or storage operations.
 
-HostedRequest is the actual public agent invocation: task ID, fictional prompt,
+HostedRequest is the public request component: task ID, fictional prompt,
 strategy, catalog ID/hash, principal and finite budgets, plus config/admission
 hashes and grant ID. It excludes the legacy local-model object entirely; it
 neither inserts a fabricated weight digest nor sends evaluator data to the model.
-It references the separate immutable HostedConfig and keeps AuthInput private
-and separate. No expected-state, private oracle, held-out answers or API key field
-is admitted. HostedResult wraps the existing model-independent AgentResult and
+HostedInvocation delivers that request together with its immutable HostedConfig,
+HostedAdmission and reserved grant receipt through the existing request mount;
+AuthInput stays private and separate. No expected-state, private oracle, held-out
+answers or API key field is admitted. HostedResult wraps the existing model-independent AgentResult and
 adds hosted usage, trace completeness and hosted telemetry eligibility (the
 `comparison_valid` field). T043 must join that field as a necessary conjunct of
 the evaluator's final comparison validity; it cannot assert database correctness
@@ -42,6 +45,56 @@ observed failed-agent run can remain an eligible measured failure. Missing hoste
 evidence makes eligibility false while preserving the authoritative business
 outcome. AgentResult.completed is not invoice/task success. Task success still
 requires the existing independent database/answer/verification lifecycle.
+
+## Pre-execution invocation and mounted bytes
+
+For hosted execution, `/run/mcpbench/request.json` contains a closed
+`HostedInvocation`, not a bare HostedRequest. It has schema_version1,
+kind=`mcpbench.hosted-invocation`, request, config, admission, reserved_grant and
+reserved_ledger_hash. The agent therefore receives the actual pinned provider,
+rates, settings, evidence metadata and prefunded amount before its first call.
+It receives only its own fresh reserved grant, never aggregate past ledger rows,
+other attempts, oracle data or credential values. The key remains solely at its
+existing fixed secret path; no fifth mount, environment setting, argv flag, network
+service or lookup-by-hash is introduced.
+
+`validate_hosted_invocation(value)` is exported by contracts.validate and
+contracts.hosted_validate; `validate('HostedInvocation', value)` is equivalent.
+It works before calls, trace, result and final ledger artifacts exist. It checks
+closed shapes, finite config/request budget agreement, policy, admission-relative
+TTL metadata, config/admission/evidence hash agreement, run/attempt/grant identity,
+zero consumed/full outstanding reserved state, and complete-attempt prefunding.
+The reserved-ledger hash must differ from the pre-reservation ledger hash. A
+standalone receipt cannot prove full-ledger inclusion, durability, aggregate
+capacity, external evidence authenticity or receipt non-replay: the trusted host
+must validate those against its own durable state before handing off the receipt.
+HostedBundle additionally checks that the exact receipt is the grant in its
+reserved ledger and that reserved_ledger_hash hashes that full reserved snapshot.
+
+The host writes **canonical_bytes(invocation)** with no trailing newline to the
+existing read-only request mount after the reservation is durably committed.
+HostedLaunch.invocation_hash is SHA256 of those exact bytes; the request mount's
+size_bytes must match their length. Pretty-printed example files are offline
+representations and must be canonicalized before mounting. HostedBundle binds
+all duplicated request/config/admission components to this actual invocation;
+launch may not substitute a different envelope with otherwise matching IDs.
+The host checks actual request file bytes/ownership/mount containment and receipt
+freshness against its trusted current clock immediately before launch. The agent
+must validate the envelope and admission freshness before dispatch, while host
+admission remains the authority for private settings and aggregate spend.
+
+T043 must implement strict dispatch for the unchanged `agent run --request ...`
+argv: bounded duplicate-rejecting JSON parsing happens first. If `kind` is present,
+only the exact hosted discriminator/schema version is accepted and only the
+HostedInvocation validator runs. Unknown kind, wrong version, missing component,
+hash mismatch or any hosted validation failure is terminal, before API-key access
+or provider dispatch. There is no catch-and-retry-as-local path. If kind is absent,
+only the existing exact legacy AgentRequest schema/validator may select the local
+path; a malformed hosted envelope or bare HostedRequest fails that closed legacy
+schema too. No environment/default backend may override this dispatch. The
+separate verifier command continues accepting only its existing model-free
+VerificationRequest; it never accepts HostedInvocation or opens the API key.
+These are normative T043 requirements; no CLI implementation is claimed by T042.
 
 ## Route, settings and admission
 
@@ -233,6 +286,7 @@ Run offline from a worktree root with cached pinned dependencies:
 ```
 PYTHONDONTWRITEBYTECODE=1 .worktrees/T008/.venv/bin/python -m unittest contracts.tests.test_contracts contracts.tests.test_hosted_contracts -q
 PYTHONDONTWRITEBYTECODE=1 .worktrees/T008/.venv/bin/python -m contracts.validate HostedBundle contracts/hosted/v1/bundle.example.json
+PYTHONDONTWRITEBYTECODE=1 .worktrees/T008/.venv/bin/python -m contracts.validate HostedInvocation contracts/hosted/v1/invocation.example.json
 ```
 
 In a nested worktree use the root checkout's absolute cached Python path.

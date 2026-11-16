@@ -740,6 +740,11 @@ def validate_hosted_bundle(bundle: dict[str, Any]) -> None:
     validate("HostedBundle", bundle)
 
 
+def validate_hosted_invocation(invocation: dict[str, Any]) -> None:
+    """Validate the pre-run hosted request envelope without final artifacts."""
+    validate("HostedInvocation", invocation)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     from .hosted_validate import ENTRYPOINTS

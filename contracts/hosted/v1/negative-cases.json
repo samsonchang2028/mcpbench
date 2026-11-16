@@ -310,5 +310,47 @@
       "settled_nano_usd"
     ],
     "value": 0
+  },
+  {
+    "name": "invocation-unknown-kind",
+    "path": [
+      "invocation",
+      "kind"
+    ],
+    "value": "mcpbench.hosted-unknown"
+  },
+  {
+    "name": "invocation-no-actual-config",
+    "path": [
+      "invocation",
+      "config"
+    ],
+    "value": null
+  },
+  {
+    "name": "invocation-admission-binding",
+    "path": [
+      "invocation",
+      "request",
+      "admission_hash"
+    ],
+    "value": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  {
+    "name": "invocation-unreserved-grant",
+    "path": [
+      "invocation",
+      "reserved_grant",
+      "state"
+    ],
+    "value": "settled"
+  },
+  {
+    "name": "launch-invocation-binding",
+    "path": [
+      "launch",
+      "invocation_hash"
+    ],
+    "value": "0000000000000000000000000000000000000000000000000000000000000000"
   }
 ]

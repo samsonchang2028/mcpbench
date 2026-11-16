@@ -571,6 +571,12 @@
         "ledger_mount": {
           "const": false,
           "type": "boolean"
+        },
+        "invocation_hash": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-f0-9]{64}$"
         }
       },
       "required": [
@@ -588,7 +594,8 @@
         "mounts",
         "key_ref",
         "redaction_registered",
-        "ledger_mount"
+        "ledger_mount",
+        "invocation_hash"
       ],
       "additionalProperties": false
     },
@@ -1790,6 +1797,9 @@
         },
         "ledger_after": {
           "$ref": "#/$defs/HostedLedger"
+        },
+        "invocation": {
+          "$ref": "#/$defs/HostedInvocation"
         }
       },
       "required": [
@@ -1803,7 +1813,8 @@
         "result",
         "ledger_before",
         "ledger_reserved",
-        "ledger_after"
+        "ledger_after",
+        "invocation"
       ],
       "additionalProperties": false
     },
@@ -1869,6 +1880,47 @@
         "issues",
         "sanitized_response_hash",
         "reported_token_lexemes"
+      ],
+      "additionalProperties": false
+    },
+    "HostedInvocation": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "kind": {
+          "type": "string",
+          "const": "mcpbench.hosted-invocation"
+        },
+        "request": {
+          "$ref": "#/$defs/HostedRequest"
+        },
+        "config": {
+          "$ref": "#/$defs/HostedConfig"
+        },
+        "admission": {
+          "$ref": "#/$defs/HostedAdmission"
+        },
+        "reserved_grant": {
+          "$ref": "#/$defs/Grant"
+        },
+        "reserved_ledger_hash": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "request",
+        "config",
+        "admission",
+        "reserved_grant",
+        "reserved_ledger_hash"
       ],
       "additionalProperties": false
     }

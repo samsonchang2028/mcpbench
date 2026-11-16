@@ -154,6 +154,8 @@ def _local(name, value):
         for field in ('key_limit', 'key_effective_remaining'):
             require(value[field + '_nano_usd'] == _decimal_nano(value[field + '_decimal_usd'], upward=False), 'hosted capacity rounded upward or inconsistent')
         require(0 < value['key_limit_nano_usd'] <= LIMIT and 0 < value['grant_nano_usd'] <= value['key_effective_remaining_nano_usd'] <= value['key_limit_nano_usd'], 'hosted key capacity or grant invalid')
+    elif name == 'HostedInvocation':
+        _invocation(value)
     elif name == 'HostedLaunch':
         _launch(value)
     elif name == 'HostedCall':
@@ -201,7 +203,43 @@ def validate_hosted_bundle(bundle):
     validate('HostedBundle', bundle)
 
 
+def validate_hosted_invocation(invocation):
+    """Validate only the pre-execution envelope; no final artifacts are needed."""
+    validate('HostedInvocation', invocation)
+
+
+def _invocation(value):
+    request, config, admission, grant = (value[k] for k in ('request', 'config', 'admission', 'reserved_grant'))
+    _local('HostedConfig', config)
+    _local('HostedAdmission', admission)
+    require(admission['config_hash'] == c.canonical_hash(config) and request['admission_hash'] == c.canonical_hash(admission), 'hosted invocation config or admission hash mismatch')
+    _same(admission, request, ('run_id', 'attempt_id', 'config_hash', 'grant_id'))
+    _same(request, grant, BIND)
+    for key in ('endpoint_evidence_hash', 'privacy_evidence_hash', 'compatibility_evidence_hash'):
+        _same(config, admission, (key,))
+    require(grant['state'] == 'reserved' and grant['settled_nano_usd'] == 0
+            and grant['outstanding_nano_usd'] == grant['granted_nano_usd'] == admission['grant_nano_usd']
+            and not grant['request_ids'] and not grant['generation_ids'], 'hosted invocation lacks fresh reserved grant')
+    require(grant['granted_nano_usd'] >= config['model_requests'] * call_bound(config), 'hosted invocation attempt not fully prefunded')
+    require(value['reserved_ledger_hash'] != admission['ledger_hash'], 'hosted invocation references unfunded ledger')
+    budgets = request['budgets']
+    for public, configured in [('context_tokens', 'context_tokens'), ('output_tokens', 'completion_tokens'),
+                               ('model_turns', 'model_requests'), ('tool_calls', 'tool_calls'),
+                               ('transient_retries', 'transient_retries'), ('model_timeout_ms', 'model_timeout_ms'),
+                               ('task_timeout_ms', 'task_timeout_ms')]:
+        require(budgets[public] == config[configured], 'hosted invocation public budget differs from config')
+
+
 def _bundle(b):
+    _invocation(b['invocation'])
+    for key in ('request', 'config', 'admission'):
+        require(b['invocation'][key] == b[key], 'hosted bundle substitutes invocation input')
+    reserved_grants = b['ledger_reserved']['grants']
+    require(bool(reserved_grants) and b['invocation']['reserved_grant'] == reserved_grants[-1], 'hosted invocation reserved grant not in ledger')
+    require(b['invocation']['reserved_ledger_hash'] == c.canonical_hash(b['ledger_reserved']), 'hosted invocation reserved ledger hash mismatch')
+    require(b['launch']['invocation_hash'] == c.canonical_hash(b['invocation']), 'hosted launch invocation hash mismatch')
+    request_mounts = [m for m in b['launch']['mounts'] if m['target'] == '/run/mcpbench/request.json']
+    require(len(request_mounts) == 1 and request_mounts[0]['size_bytes'] == len(c.canonical_bytes(b['invocation'])), 'hosted launch request bytes differ from invocation')
     for key, name in [('config', 'HostedConfig'), ('admission', 'HostedAdmission'), ('launch', 'HostedLaunch'), ('request', 'HostedRequest'), ('trace', 'HostedTrace'), ('result', 'HostedResult'), ('ledger_before', 'HostedLedger'), ('ledger_reserved', 'HostedLedger'), ('ledger_after', 'HostedLedger')]:
         _local(name, b[key])
     for call in b['calls']:
