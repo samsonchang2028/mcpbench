@@ -14,17 +14,18 @@ This grants no runtime startup or paid-call authorization.
 all 12 frozen file hashes matched independent R APPROVE/V PASS evidence, and root
 rechecked all 45 DAG nodes/references/cycles before integration. See
 state/reviews/T041-planning.md and state/handoffs/T041.md.
-T020 BLOCKED: unknown/control-tool negatives accept any error including transport
-failure, selected-protocol discovery coverage/live sandbox proof incomplete.
-Candidate is outside this checkout at .worktrees/T020 (source0176e3d); no fix
-integrated. T021 IMPLEMENTING: duplicate named trace streams can double token
-totals; candidate not integrated. Both findings remain open. T042–T045 and all
-later implementation/live tasks remain unstarted. T042 is dependency-READY only;
-T043–T045 WAITING. No API key, provider reservation or
-hosted compatibility/usage/spend/retention/runtime proof exists from this wave.
-T042 is the next documentation/contract task, not dispatched. The user owns both
-existing fixes; Codex made no application/test changes in this integration.
-No runtime implementation is authorized by the current assignment. No inference
+T020 BLOCKED on missing live evidence. The user subsequently requested the two
+focused repairs. Source false-pass P1 and discovery coverage fixed by security_fix
+at d71e257, integrated at 41adcb2 after independent R APPROVE and root offline V
+PASS. Reports: state/reviews/T020-error-repair-{review,tester}.md. Three live
+security suites remain SKIP/UNRUN; no startup or live proof is inferred.
+T021 IMPLEMENTING: stream_fix owns the UUID Event v2/correlation repair inside
+.worktrees/T021-metrics; stream_regressions owns only a new independent telemetry
+regression file in .worktrees/T021. No overlapping writers. Candidate not accepted.
+T042 dependency-READY but not dispatched; T043–T045 WAITING. Hosted adapter,
+credential/provider/privacy/spend proof and inference remain unimplemented/unrun.
+The bug log is docs/BUGS.md; root owns metadata and all admission/integration.
+The focused fixes authorize offline source/test work only; runtime remains gated. No inference
 since T040 harmless native probe is claimed by the preserved evidence below.
 
 ## Historical accepted integration evidence

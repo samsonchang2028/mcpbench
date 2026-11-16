@@ -10,12 +10,17 @@ review/test evidence. **Candidate** means a repair exists in a task worktree but
 has not passed all integration gates. **Open** means no accepted repair exists.
 Missing implementation or an unrun test is listed separately from an observed bug.
 
+## Most recent accepted fixes
+
+| ID | Task / status | Problem and correction | Evidence and limits |
+| --- | --- | --- | --- |
+| BUG-001 | T020 / **Fixed in source** | Unknown/control-tool negatives accepted any error, so outages could falsely pass. The assertion now requires SDK `*jsonrpc.Error`, `CodeInvalidParams` (`-32602`). Eight regression cases cover expected/wrapped errors, nil/typed nil, timeout, connection failure, wrong code and message-only imitation. | Candidate `d71e257`, integrated `41adcb2`; independent [review](../state/reviews/T020-error-repair-review.md) APPROVE and [offline tests](../state/reviews/T020-error-repair-tester.md) PASS. Live negatives remain UNRUN. |
+| BUG-002 | T020 / **Fixed test coverage** | The authentication matrix omitted selected-protocol discovery. It now includes `server/discover` with actual protocol metadata and method-specific request shapes. | Same reviewed/integrated candidate as BUG-001. Auth rejection still precedes SDK dispatch. The expanded live matrix is authored, but actual live execution remains UNRUN; no bypass was demonstrated. |
+
 ## Open findings and unaccepted repairs
 
 | ID | Task / status | Problem and impact | Required fix and validation |
 | --- | --- | --- | --- |
-| BUG-001 | T020 / **Open, P1** | Unknown/control-tool security tests accept any nonnil error. A timeout or disconnected server can falsely count as a successful denial. | Require the pinned SDK's `*jsonrpc.Error` with `CodeInvalidParams` (`-32602`); reject transport errors and other codes. Add regressions for timeout, connection failure and the expected protocol rejection. |
-| BUG-002 | T020 / **Open coverage gap** | Authentication negatives exercise legacy `initialize`, `tools/list` and `tools/call`, but omit the selected protocol's `server/discover` negotiation. | Include discovery in missing/forged/expired/cross-run credential checks. This is missing evidence, not a demonstrated authentication bypass; the current server authenticates before SDK dispatch. |
 | BUG-003 | T021 / **Open** | The same trace supplied under two input names is counted twice. A synthetic reproduction changes prompt/output totals from 11/3 to 22/6. | Assign a stable UUID `stream_id` when each producer invocation starts; preserve it on copies. Validate stream/sequence identity before aggregation, reject duplicated inputs and conflicting events, accept distinct agent/verifier streams and count genuine retries. This contract/producer change is proposed, not implemented. |
 | BUG-004 | T021 / **Candidate, not integrated** | Earlier evaluator summaries reported zero prompt/output tokens despite trace evidence containing 30/8; known-zero versus unknown values and missing-component counts were also wrong. | Candidate `0084f4a` derives metrics from events, preserves known zero values and reports missing components. Independent telemetry tests passed against that candidate, but BUG-003 and remaining acceptance work prevent completion. |
 | BUG-005 | T021 / **Candidate, not integrated** | The integer-only canonical artifact encoder rejects schema-valid fractional metrics such as `0.5`. | Candidate `0084f4a` separates finite JSON artifact serialization from strict financial/hash canonicalization. Require fraction round-trips, NaN/Infinity rejection and unchanged integer financial/hash behavior before acceptance. |
@@ -28,12 +33,13 @@ Evidence for BUG-003/004/005: [T021 task and reproduced gaps](../state/task-cont
 [independent telemetry tests](../.worktrees/T021/tests/telemetry/).
 Worktree links are local development evidence and may move after integration.
 
-At the last offline security execution, 11 malicious Runner proposals, seven
-gateway rejection cases and five Python evidence tests passed. Three live suites
+At the last offline security execution, 11 malicious Runner proposals, eight
+error-classification cases, seven gateway rejections and five Python evidence tests
+passed. Three live suites
 were skipped. At the last independent telemetry execution, 28 tests passed against
 the metrics candidate. Those results do not cover every open finding above and
-do not establish T020/T021 completion. The latest proposed fixes have not been
-implemented or revalidated merely because they appear in this document.
+do not establish T020/T021 completion. The UUID stream repair remains a candidate until its independent gates pass;
+documenting a proposal alone never proves its implementation.
 
 ## Fixed: contracts, grading and database behavior
 

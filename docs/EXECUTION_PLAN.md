@@ -4,10 +4,12 @@ Current milestone: T001–T019, T040 and T041 are DONE (21/45 tasks). T041's rev
 documentation is integrated at 95ba670; R APPROVE/V PASS and exact hash verification
 are recorded in state/reviews/T041-planning.md. Apply [OPENROUTER_MIGRATION.md](OPENROUTER_MIGRATION.md):
 GPT-OSS-20B via a verified strict-ZDR pinned provider, $10 aggregate initial cap;
-Sonnet deferred, Ollama optional/untouched. T020 is BLOCKED on a false-pass P1 and
-missing live evidence; T021 IMPLEMENTING with duplicate-stream finding unresolved.
-T042 is dependency-READY but not dispatched; T043–T045 are WAITING. The user owns
-the T020/T021 fixes and authorized documentation integration only. No live hosted
+Sonnet deferred, Ollama optional/untouched. T020 is BLOCKED on missing live
+evidence; its source false-pass P1 and discovery coverage are repaired at 41adcb2
+with independent R/V. T021 is IMPLEMENTING the UUID stream repair.
+T042 is dependency-READY but not dispatched; T043–T045 are WAITING. After the
+documentation integration, the user authorized the two focused fixes; root owns
+their disjoint worktree assignments and independent gates. No live hosted
 evidence or implementation is claimed.
 Existing services, quarantines, volumes and the loopback-only gateway are preserved.
 
