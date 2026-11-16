@@ -102,7 +102,7 @@ class StreamIdentityAcceptance(unittest.TestCase):
                                  result=dict(customers=[])))
             return events
 
-        agent = tool_pair(AGENT, 'agent', 1000)
+        agent = tool_pair(AGENT, 'execution', 1000)
         verifier = tool_pair(VERIFIER, 'verification', 0)
         streams = {'agent': agent, 'verifier': verifier}
         before = deepcopy(streams)
