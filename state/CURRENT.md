@@ -10,7 +10,7 @@ authorization only. The user subsequently resumed the goal and explicitly approv
 integrating these documents only: "Integrate docs only; I’ll own the fixes."
 This grants no runtime startup or paid-call authorization.
 
-22/45 DONE: T001–T019,T040,T041,T042. Reviewed T041 content integrated at 95ba670;
+21/45 DONE: T001–T019,T040,T041. T042 reopened after initial acceptance. Reviewed T041 content integrated at 95ba670;
 all 12 frozen file hashes matched independent R APPROVE/V PASS evidence, and root
 rechecked all 45 DAG nodes/references/cycles before integration. See
 state/reviews/T041-planning.md and state/handoffs/T041.md.
@@ -28,15 +28,16 @@ Original1373130 P1 and repaired recheck preserved in T021-stream-review.md; core
 and independent reports in T021-stream-core-tester.md/T021-stream-tester.md.
 BUG-003/004/005/041 are fixed in source; no runtime or hosted success inferred.
 All source/test workers are frozen; reservations released after integration.
-T042 DONE after explicit2026-11-16 user dispatch approval: hosted contract source
-candidate eceb345 integrated throughc6ff8e0; independent tests c9d3c35 through
-cc6b8dc. Source R APPROVE,20 adversarial+205 core Python PASS, all-Go compatibility
-PASS;10 historical hashes unchanged. Exact reports state/reviews/T042-*.md and
-handoff state/handoffs/T042.md. BUG042–044 corrected with original failures retained.
-T043 dependency-READY for offline adapter/launcher/ledger implementation; T044–T045
-WAITING. Hosted adapter, actual secret delivery/durable ledger/provider/privacy/
-spend enforcement and real inference remain unimplemented/unrun. Contract examples
-are fictional, not proof of an external service or permission to spend.
+T042 REOPENED/IMPLEMENTING: initial eceb345 source and c9d3c35 fixtures integrated
+throughc6ff8e0/cc6b8dc after R/V, but root pre-adapter completion audit found BUG045:
+HostedRequest carries hashes only, with no allowed channel for concrete config,
+admission and grant before first call. Initial DONE was premature; original
+review/test evidence remains scoped to its checked behaviors.
+Corrective HostedInvocation inside existing request.json adds bound config,
+admission and single reserved grant, not full ledger history. No extra mount,
+port/service or backend fallback. Source/test workers resumed in their exclusive
+T042 worktrees; new independent R/V required before T043. T043–T045 WAITING.
+Actual runtime/provider/key/storage/spend enforcement and inference still UNRUN.
 The bug log is docs/BUGS.md; root owns metadata and all admission/integration.
 The current wave completed contracts/offline fixtures; runtime remains gated. No inference
 since T040 harmless native probe is claimed by the preserved evidence below.

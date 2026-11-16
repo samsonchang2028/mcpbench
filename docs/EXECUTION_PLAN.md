@@ -1,6 +1,6 @@
 # MCPBench execution plan
 
-Current milestone: T001–T019 and T040–T042 are DONE (22/45 tasks). T041's reviewed
+Current milestone: T001–T019, T040 and T041 are DONE (21/45 tasks). T041's reviewed
 documentation is integrated at 95ba670; R APPROVE/V PASS and exact hash verification
 are recorded in state/reviews/T041-planning.md. Apply [OPENROUTER_MIGRATION.md](OPENROUTER_MIGRATION.md):
 GPT-OSS-20B via a verified strict-ZDR pinned provider, $10 aggregate initial cap;
@@ -9,11 +9,12 @@ evidence; its source false-pass P1 and discovery coverage are repaired at 41adcb
 with independent R/V. T021 UUID/metrics/interruption source repairs are integrated
 through825380f with independent R APPROVE/V PASS; actual end-to-end v2 trace
 acceptance remains UNRUN, so T021 stays IMPLEMENTING.
-T042 is DONE: candidate eceb345 integrated throughc6ff8e0, independent source
-APPROVE,20 adversarial and205 core Python PASS, all-Go compatibility PASS. T043
-is dependency-READY for offline adapter/wiring; T044–T045 WAITING. Contract
-fixtures are not actual provider/key/privacy/spend proof. No runtime or paid-call
-permission follows from the typed examples; later admission gates remain intact.
+T042 initially integrated throughc6ff8e0 after independent checks, then root's
+pre-adapter completion audit found BUG045: the sole request mount lacked actual
+configuration/admission/grant values. T042 is REOPENED/IMPLEMENTING; author adds a
+bound HostedInvocation envelope inside the existing mount. T043–T045 WAITING.
+Corrective candidate requires independent R/V again; no extra mount or runtime
+channel is authorized. Prior passing evidence is retained with its scope.
 Existing services, quarantines, volumes and the loopback-only gateway are preserved.
 
 Precedence: the 2026-11-15 amendment above, OPENROUTER_MIGRATION.md and the current

@@ -52,6 +52,12 @@ Details and exact candidate/test revisions remain in the linked reports.
 | BUG-043 | T042 / **Fixed in source** | Unconditional identity equality discarded failed drift records and lacked typed malformed-token evidence. Terminal invalid-response records now retain actual identity, known costs and bounded observations while excluding invalid token metrics and comparison eligibility. | Original `a449880`; corrected `eceb345`, integrated `c6ff8e0`. [Review/recheck](../state/reviews/T042-review.md) and [independent regressions](../state/reviews/T042-tester.md) PASS. Invalid outcomes cannot authorize subsequent calls. Runtime enforcement remains T043/T044. |
 | BUG-044 | T042 / **Fixed in source** | Requiring every call to succeed rejected completed workflows after a charged transient failure and successful retry. Completion now allows only genuine immediate bounded recovery with final success, preserving every call and charge. | Original `a449880`; corrected `eceb345`, integrated `c6ff8e0`. [Review/recheck](../state/reviews/T042-review.md) and [independent regressions](../state/reviews/T042-tester.md) PASS; permanent, unknown-charge and invalid-response failures cannot become completion. |
 
+## Reopened hosted input boundary
+
+| ID | Task / status | Problem and correction required | Evidence and limits |
+| --- | --- | --- | --- |
+| BUG-045 | T042 / **Open, P1; task reopened before adapter dispatch** | HostedRequest includes only config/admission hashes and a grant ID, but the fixed four-mount launch provides no actual config/admission/grant objects for the agent before its first call. The adapter cannot recover those values from hashes. Initial task acceptance missed this end-to-end prerequisite. | Root completion audit and [independent confirmation](../state/reviews/T042-review.md) at `eceb345`. Add a closed HostedInvocation envelope inside the existing request file, dedicated pre-call validation and launch/bundle bindings. No additional mount, full ledger history, secret value, or implicit local fallback. No adapter or hosted call was started. |
+
 ## Fixed: contracts, grading and database behavior
 
 | ID | Task | Bug and accepted correction | Evidence |

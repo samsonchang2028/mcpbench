@@ -156,3 +156,42 @@ Author-reported counts are not substituted for independently observed test
 results. Independent tester rerun and root regression results remain separate
 required integration gates. This code-review approval does not mark T042 DONE
 or authorize startup, credential access, provider admission or paid requests.
+
+## Reopened prerequisite — BUG045
+
+Current verdict: **CHANGES REQUIRED** for
+`eceb345270282980bf9957aabc763ec58932c4f6`. Root's postacceptance/pre-T043
+completion audit identified an additional P1 that the preceding focused approval
+did not catch. Earlier findings and approval are retained as historical evidence;
+they do not clear this new prerequisite. No runtime was launched.
+
+### P1 — No permitted ingress supplies hosted execution data before the first call
+
+Location: `HostedLaunch`/`HostedRequest` in
+`contracts/hosted/v1/schema.json`, their request/launch examples, and the hosted
+protocol's launch boundary. Independently reconfirmed against clean `eceb345`.
+
+Trigger: launch an agent using the exact argv and four allowed mounts. Its
+request file contains a `HostedRequest` with only config/admission hashes and
+grant ID; it contains none of the actual hosted config, admission or granted
+capacity receipt. The other mounts contain separate AuthInput, output and the
+private API key. Environment is closed and empty. No permitted input channel
+supplies the pinned provider, operational settings/rates or prefunded grant data
+needed before dispatch. A post-execution HostedBundle cannot supply this missing
+pre-call input.
+
+Impact: T043 cannot implement usable hosted launch from these frozen interfaces
+without inventing an undeclared channel, widening mounts/environment, hardcoding
+unbound settings, or depending on future output. This is a contract prerequisite
+gap, rather than a deferred adapter implementation detail.
+
+Smallest useful fix: a closed versioned `HostedInvocation` at the existing
+request mount containing task request, config, admission and one trusted grant
+receipt plus reserved-ledger hash. Give it a pure validation entry point usable
+before any output/usage/call exists. Bind it exactly to launch and the later
+bundle, retain endpoint/provider/settings and prefunding validation, and expose
+no aggregate ledger history, evaluator secrets or new mount/service. Test this
+pre-call entry independently of final-output validation; reject missing/mismatched
+config, admission, grant, launch or reserved-ledger identity and implicit local
+fallback. Root has assigned this repair; review remains open until a new frozen
+candidate and independent evidence are available.
