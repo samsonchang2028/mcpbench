@@ -1,7 +1,8 @@
 # Hosted protocol v1 (T042)
 
-This is an offline contract candidate for T043, not an implemented adapter or a
-live provider/key/privacy/spend attestation. All example identities, evidence
+T042 accepted these offline contracts at source `eceb345`, integrated through
+`c6ff8e0`. They are not an implemented T043 adapter or a live provider/key/privacy/
+spend attestation. See [acceptance evidence](../state/handoffs/T042.md). All example identities, evidence
 hashes, endpoints beneath the provider slug, and prices are fictional. Historical
 v1 and Event v2 retain their exact bytes and meaning. Business rows, invoice
 arithmetic, oracle, auth capabilities, and the model-free verifier are unchanged.

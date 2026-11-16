@@ -44,6 +44,14 @@ These are source/offline fixes. The live security suites remain UNRUN, and no
 OpenRouter adapter, hosted usage/cost or live-model success is established here.
 Details and exact candidate/test revisions remain in the linked reports.
 
+## Current hosted-contract findings
+
+| ID | Task / status | Problem and correction required | Evidence and limits |
+| --- | --- | --- | --- |
+| BUG-042 | T042 / **Fixed in source** | Flooring raw capacities before checking the lifetime ceiling hid amounts such as `$10.0000000001` and raw remaining-balance fractions above their key limit. Exact raw comparisons now precede flooring. | Original `df00835`; corrected `a449880`, integrated `60db967` as part of accepted `eceb345`. [Independent tests](../state/reviews/T042-tester.md) and [review](../state/reviews/T042-review.md) preserve the original failure and passing regressions. No real provider request/charge was involved. |
+| BUG-043 | T042 / **Fixed in source** | Unconditional identity equality discarded failed drift records and lacked typed malformed-token evidence. Terminal invalid-response records now retain actual identity, known costs and bounded observations while excluding invalid token metrics and comparison eligibility. | Original `a449880`; corrected `eceb345`, integrated `c6ff8e0`. [Review/recheck](../state/reviews/T042-review.md) and [independent regressions](../state/reviews/T042-tester.md) PASS. Invalid outcomes cannot authorize subsequent calls. Runtime enforcement remains T043/T044. |
+| BUG-044 | T042 / **Fixed in source** | Requiring every call to succeed rejected completed workflows after a charged transient failure and successful retry. Completion now allows only genuine immediate bounded recovery with final success, preserving every call and charge. | Original `a449880`; corrected `eceb345`, integrated `c6ff8e0`. [Review/recheck](../state/reviews/T042-review.md) and [independent regressions](../state/reviews/T042-tester.md) PASS; permanent, unknown-charge and invalid-response failures cannot become completion. |
+
 ## Fixed: contracts, grading and database behavior
 
 | ID | Task | Bug and accepted correction | Evidence |

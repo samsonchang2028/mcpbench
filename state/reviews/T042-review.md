@@ -1,0 +1,158 @@
+# T042 independent review
+
+Candidate: `a44988051c62ec6859fdc138097536443aa744d8` in
+`.worktrees/T042-contracts`, clean at inspection. Cumulative review base:
+`7936cc932eb0d22bb121bd0234c069a8450e11fa`. Includes the initial hosted contracts
+and the exact raw-capacity repair. Classification: FULL, sensitive contracts,
+spend/security and evaluation semantics. Verdict: **CHANGES REQUIRED**.
+
+## Findings
+
+### P1 — Observed route/version drift cannot be retained as a valid failed attempt
+
+Location: `contracts/hosted_validate.py:254-259`; related closed outcome fields in
+`contracts/hosted/v1/schema.json` (`HostedUsage`, `HostedResult`).
+
+Trigger/reproduction: copy the valid bundle, retain its observed known charge,
+generation and evidence hashes, set usage `status="failure"`,
+`error_kind="permanent"`, result `comparison_valid=false`, agent result
+`status="failed"`, and change the reported usage `provider_slug` to
+`other/endpoint`. Leave requested/configured identity pinned. All charge/ledger
+and trace relationships remain intact. `_bundle` nevertheless raises
+`hosted reported identity drift` unconditionally. Changing reported model produces
+the same rejection. A known pinned upstream version also rejects null/unavailable
+or differing observed versions, even for a failed attempt.
+
+Impact: fail-closed admission and rejecting a comparison are appropriate, but
+this contract has no valid terminal bundle that preserves an actual charged
+drift outcome. An adapter must discard or misstate observed identity, or emit an
+invalid/unrepresentable artifact. This blocks the requirement to retain failed
+attempts and honest measured facts, and cannot be fixed solely by T043 wiring.
+The same unconditional observed-token cap checks also need a defined failed
+representation when a provider actually violates an asserted bound.
+
+Smallest useful fix: add a typed terminal identity/protocol failure representation
+that preserves reported identity/available observations and known charges,
+requires comparison ineligibility, prohibits a completed claim and further
+dispatch after the violation, and retains unknown money conservatively. Keep
+requested configuration/admission strict. Add valid failed-drift fixtures as well
+as negative fixtures proving that the same drift cannot claim completion or
+comparison eligibility. Define how malformed/contradictory reported usage is
+retained through sanitized evidence without inventing normalized observations.
+Malformed/contradictory token fields must be excluded from valid token metrics;
+preserve only bounded typed observations and sanitized proof references. This
+does not require or authorize arbitrary raw JSON/response dumps, which could
+contain secrets. T043 still owns actual response sanitization/enforcement.
+
+### P1 — A correctly recovered transient retry can never report completion
+
+Location: `contracts/hosted_validate.py:288-289`, conflicting with the permitted
+retry path at `230-234` and the evaluation plan's retained recovered errors.
+
+Trigger/reproduction: create two serial calls within the grant/deadlines. First
+usage is a known-charged `failure/transient`; second call has new call/request/
+generation IDs, `retry_of` the first request, identical prompt/payload hashes and
+successful complete usage. Retain both usages and all six ordered trace records;
+set counts to two model calls/one retry and ledger settled cost to their sum.
+With agent result `status="completed"`, the final `all(u['status'] == 'success'
+...)` condition rejects the bundle, despite this being the explicitly supported
+retry sequence. Changing the result to failed would misreport recovered execution;
+dropping or rewriting the first usage would lose failure and charge evidence.
+
+Impact: the contract cannot express successful recovery under its own retry
+policy. It biases results against recovered attempts and invites dropped failed
+requests, corrupting cost/call denominators.
+
+Smallest useful fix: permit authenticated settled failed calls retained before a
+successful final model outcome in a completed attempt; maintain the single retry,
+same-payload, serial-call, complete-trace, cost and total-budget checks. Do not
+permit unknown charges or terminal failed/unknown calls to claim completion. Add
+a positive charged-transient/retry/completed fixture and negative tests for
+dropped charges, unknown-charge retries and an unsuccessful terminal call.
+
+## Scope and evidence
+
+- Read root instructions, reviewer role/context pack and final clarification,
+  task/DAG, migration, architecture, evaluation and hosted protocol documents;
+  inspected the complete new schema, semantic validator, examples, fixtures,
+  focused tests, registry changes and Makefile diff.
+- Git scope is limited to `contracts/**` and the authorized Makefile test-list
+  addition. `git diff 7936cc9..HEAD -- contracts/v1 contracts/v2` is empty;
+  historical schema/example files are unchanged. No application, Go, launcher,
+  dependency or runtime change appears.
+- BUG042 repair is correct by inspection: exact rational raw limit is compared
+  with 10 USD and exact raw remaining with raw limit before downward nanoUSD
+  conversion. Focused cases cover `10.0000000001`, contradictory fractional
+  balances with equal floors, and equal admissible fractional values.
+- Fixed endpoint/model, exact provider pin, no fallback/privacy claims, finite
+  8192/1024 settings, eight requests including retries, all-rate conservative
+  bounds, integer nanoUSD, before/reserved/after ordering, no hash cycle,
+  cross-ledger identity deduplication and conservative unknown-charge holds are
+  represented. No additional spend-admission bypass was found in static review.
+- Offline reference resolution inherits the registry's rejecting remote resolver.
+  Closed schemas and bounded loader retain strict types/size/depth/identity
+  handling. Hosted objects remain separately versioned and do not fabricate a
+  local-model digest.
+- Typed provider/account/secret claims are explicitly not proof of route, ZDR,
+  key enforcement, actual mount isolation or durable storage. These remain
+  T043/T044 gates. Hosted comparison eligibility is documented as a necessary
+  conjunct of the independent evaluator verdict, not proof of invoice success.
+
+This is static independent review. No Python test/import, runtime/container,
+network, credential or private operation was executed by the reviewer. Independent
+tester execution/results are separate required evidence; no passing test result
+is claimed here. Only this review artifact was written. Approval/integration and
+task completion remain blocked by the two P1 findings; this verdict authorizes no
+workload startup, paid call or task status change.
+
+## Successor recheck — eceb345
+
+Current reviewed candidate:
+`eceb345270282980bf9957aabc763ec58932c4f6`, clean before and after focused
+reinspection in `.worktrees/T042-contracts`. Current code-review verdict:
+**APPROVE**. Both original P1 findings are resolved for this revision; the
+original failed-candidate findings above remain historical evidence.
+
+Reviewed every change since `a449880`: hosted protocol, schema, semantic
+validator, three usage-bearing examples, manifest hash and focused tests. No
+other paths changed. Historical v1/Event v2 remain unchanged against the original
+base. Actual schema SHA-256 is
+`bff1ef15ac01ee0b495a7f40f62d8b80edb667cb8aa120c78d61dd34a5586004`,
+matching the updated manifest.
+
+- Original drift P1: resolved at `contracts/hosted_validate.py:269-277`.
+  Actual route/version mismatch requires its matching typed issue in an
+  `invalid_response` outcome. Invented drift issues without a mismatch fail.
+  This outcome is terminal, cannot claim completion or comparison eligibility,
+  and retains observed identity/generation and independently evidenced known
+  charges. The existing unknown-charge path still holds the remaining grant.
+- Invalid/malformed token facts: the closed evidence map admits only six named
+  token fields, each with a maximum 128-character JSON scalar lexeme. The bounded
+  strict loader rejects invalid/nonfinite JSON; a separate check rejects arrays
+  and objects. No arbitrary response object or body dump is admitted. Token-usage
+  invalidity or malformed response requires all six canonical token metrics null
+  with `invalid_response` reasons, preventing malformed facts from appearing as
+  validated token metrics. Drift-only outcomes may retain otherwise valid tokens.
+  Oversized/non-scalar evidence uses a sanitized response hash and typed issue.
+  The protocol explicitly requires registered-secret redaction before creating
+  observations/hashes; actual sanitization remains T043/T044 work.
+- Original recovered-retry P1: resolved at
+  `contracts/hosted_validate.py:308-316`. Completion requires a final successful
+  call. Every earlier failed call must be a transient failure immediately
+  followed by its successful retry. Existing retry validation still requires a
+  known charge, identical prompt/payload, new identities and the one-retry/eight-
+  request ceilings. Permanent, unknown, invalid and unrecovered failures cannot
+  gain completion. Both failed and successful usages, IDs and charges remain in
+  the settlement sum and trace/count checks.
+- Focused added cases cover valid failed route/version drift, retained known
+  costs, unknown-cost holds, malformed token facts excluded from metrics,
+  recovered completion and forbidden continuation/comparison claims. No new
+  P0/P1 was found by static reinspection. Budget admission/raw-capacity arithmetic
+  and before/reserved/after linkage are unchanged by this repair.
+
+Reviewer execution remains read-only inspection plus this review artifact; no
+Python tests/imports, runtime, network or credential operations were performed.
+Author-reported counts are not substituted for independently observed test
+results. Independent tester rerun and root regression results remain separate
+required integration gates. This code-review approval does not mark T042 DONE
+or authorize startup, credential access, provider admission or paid requests.

@@ -10,7 +10,7 @@ authorization only. The user subsequently resumed the goal and explicitly approv
 integrating these documents only: "Integrate docs only; I’ll own the fixes."
 This grants no runtime startup or paid-call authorization.
 
-21/45 DONE: T001–T019,T040,T041. Reviewed T041 content integrated at 95ba670;
+22/45 DONE: T001–T019,T040,T041,T042. Reviewed T041 content integrated at 95ba670;
 all 12 frozen file hashes matched independent R APPROVE/V PASS evidence, and root
 rechecked all 45 DAG nodes/references/cycles before integration. See
 state/reviews/T041-planning.md and state/handoffs/T041.md.
@@ -28,13 +28,17 @@ Original1373130 P1 and repaired recheck preserved in T021-stream-review.md; core
 and independent reports in T021-stream-core-tester.md/T021-stream-tester.md.
 BUG-003/004/005/041 are fixed in source; no runtime or hosted success inferred.
 All source/test workers are frozen; reservations released after integration.
-T042 IMPLEMENTING: user explicitly resumed and authorized dispatch/implementation
-on2026-11-16. Exclusive hosted-contract and independent fixture lanes recorded
-in state/task-context/T042.md and state/agents/T042.md. This supersedes the earlier
-undispatched/docs-only hold for T042 only. T043–T045 WAITING. Hosted adapter,
-credential/provider/privacy/spend proof and inference remain unimplemented/unrun.
+T042 DONE after explicit2026-11-16 user dispatch approval: hosted contract source
+candidate eceb345 integrated throughc6ff8e0; independent tests c9d3c35 through
+cc6b8dc. Source R APPROVE,20 adversarial+205 core Python PASS, all-Go compatibility
+PASS;10 historical hashes unchanged. Exact reports state/reviews/T042-*.md and
+handoff state/handoffs/T042.md. BUG042–044 corrected with original failures retained.
+T043 dependency-READY for offline adapter/launcher/ledger implementation; T044–T045
+WAITING. Hosted adapter, actual secret delivery/durable ledger/provider/privacy/
+spend enforcement and real inference remain unimplemented/unrun. Contract examples
+are fictional, not proof of an external service or permission to spend.
 The bug log is docs/BUGS.md; root owns metadata and all admission/integration.
-The focused fixes authorize offline source/test work only; runtime remains gated. No inference
+The current wave completed contracts/offline fixtures; runtime remains gated. No inference
 since T040 harmless native probe is claimed by the preserved evidence below.
 
 ## Historical accepted integration evidence
