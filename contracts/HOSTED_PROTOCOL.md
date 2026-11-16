@@ -116,7 +116,9 @@ JSON float, or binary floating point. The single lifetime tranche is
 provider cost as a bounded plain nonnegative decimal string (<=11 integer digits,
 <=18 fractional digits, no sign/exponent). Debit conversion rounds upward; the
 paired integer must agree exactly. Provider key limit/effective remaining raw
-decimal strings convert downward to capacity integers. All arithmetic is exact
+decimal strings must satisfy raw lifetime limit<=10USD and raw remaining<=raw
+limit BEFORE converting downward to capacity integers. Fractional nanoUSD cannot
+conceal a cap excess or contradictory remaining balance. All arithmetic is exact
 integer arithmetic with finite bounds. T043 must capture numeric JSON lexemes
 without float round trips; safely normalize exact exponents into this bounded
 plain format or fail closed if unsupported. Unsupported precision never means 0.

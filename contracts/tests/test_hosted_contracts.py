@@ -94,6 +94,16 @@ class HostedContracts(unittest.TestCase):
         admission['key_effective_remaining_nano_usd'] = 82721
         with self.assertRaises(c.ContractError): c.validate('HostedAdmission', admission)
 
+    def test_raw_key_capacity_exact_cap_and_ordering(self):
+        admission = deepcopy(self.bundle['admission'])
+        admission['key_limit_decimal_usd'] = '10.0000000001'
+        with self.assertRaises(c.ContractError): c.validate('HostedAdmission', admission)
+        admission.update(key_limit_decimal_usd='9.0000000001',key_limit_nano_usd=9000000000,
+                         key_effective_remaining_decimal_usd='9.0000000002',key_effective_remaining_nano_usd=9000000000)
+        with self.assertRaises(c.ContractError): c.validate('HostedAdmission', admission)
+        admission['key_effective_remaining_decimal_usd'] = '9.0000000001'
+        c.validate('HostedAdmission', admission)
+
     def test_missing_prefunding_rejected(self):
         b = deepcopy(self.bundle)
         b['ledger_reserved']['grants'] = []

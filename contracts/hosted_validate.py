@@ -52,11 +52,16 @@ def _missing(value, field, reason):
     require((value[field] is None) == (value[reason] is not None), 'hosted missing observation reason mismatch')
 
 
-def _decimal_nano(text, upward):
-    """Exact bounded plain decimal conversion; shape validation precedes this."""
+def _decimal_ratio(text):
     whole, dot, fraction = text.partition('.')
     denominator = 10 ** len(fraction)
-    numerator = (int(whole) * denominator + int(fraction or '0')) * 1_000_000_000
+    return int(whole) * denominator + int(fraction or '0'), denominator
+
+
+def _decimal_nano(text, upward):
+    """Exact bounded plain decimal conversion; shape validation precedes this."""
+    numerator, denominator = _decimal_ratio(text)
+    numerator *= 1_000_000_000
     return (numerator + (denominator - 1 if upward else 0)) // denominator
 
 
@@ -128,6 +133,9 @@ def _local(name, value):
         now = _timestamp(value['admitted_at'])
         for field, seconds in [('endpoint_checked_at', 3600), ('privacy_checked_at', 3600), ('compatibility_checked_at', 3600), ('key_checked_at', 60)]:
             require(0 <= (now - _timestamp(value[field])).total_seconds() <= seconds, 'hosted stale or future evidence')
+        limit_n, limit_d = _decimal_ratio(value['key_limit_decimal_usd'])
+        remaining_n, remaining_d = _decimal_ratio(value['key_effective_remaining_decimal_usd'])
+        require(limit_n <= 10 * limit_d and remaining_n * limit_d <= limit_n * remaining_d, 'hosted raw key capacity exceeds lifetime limit')
         for field in ('key_limit', 'key_effective_remaining'):
             require(value[field + '_nano_usd'] == _decimal_nano(value[field + '_decimal_usd'], upward=False), 'hosted capacity rounded upward or inconsistent')
         require(0 < value['key_limit_nano_usd'] <= LIMIT and 0 < value['grant_nano_usd'] <= value['key_effective_remaining_nano_usd'] <= value['key_limit_nano_usd'], 'hosted key capacity or grant invalid')
