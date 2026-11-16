@@ -6,18 +6,25 @@ User confirmed GPT-OSS-20B via OpenRouter first; $10 aggregate initial ceiling,
 strict ZDR, exact provider pin/no automatic fallback; Ollama optional and untouched,
 Sonnet deferred. User owns Altair graphs; first collect repeated full-context invoice
 data and sanitized CSV/JSON. See docs/OPENROUTER_MIGRATION.md. This is documentation
-authorization only, not a runtime restart or goal-controller status change.
+authorization only. The user subsequently resumed the goal and explicitly approved
+integrating these documents only: "Integrate docs only; I’ll own the fixes."
+This grants no runtime startup or paid-call authorization.
 
-20/45 DONE: T001–T019,T040. T041 planning CANDIDATE pending independent R/V;
+21/45 DONE: T001–T019,T040,T041. Reviewed T041 content integrated at 95ba670;
+all 12 frozen file hashes matched independent R APPROVE/V PASS evidence, and root
+rechecked all 45 DAG nodes/references/cycles before integration. See
+state/reviews/T041-planning.md and state/handoffs/T041.md.
 T020 BLOCKED: unknown/control-tool negatives accept any error including transport
 failure, selected-protocol discovery coverage/live sandbox proof incomplete.
 Candidate is outside this checkout at .worktrees/T020 (source0176e3d); no fix
 integrated. T021 IMPLEMENTING: duplicate named trace streams can double token
 totals; candidate not integrated. Both findings remain open. T042–T045 and all
-later implementation/live tasks WAITING. No API key, provider reservation or
+later implementation/live tasks remain unstarted. T042 is dependency-READY only;
+T043–T045 WAITING. No API key, provider reservation or
 hosted compatibility/usage/spend/retention/runtime proof exists from this wave.
-T042 is the next documentation/contract task after T041 acceptance; no runtime
-implementation is authorized by the current planning assignment. No inference
+T042 is the next documentation/contract task, not dispatched. The user owns both
+existing fixes; Codex made no application/test changes in this integration.
+No runtime implementation is authorized by the current assignment. No inference
 since T040 harmless native probe is claimed by the preserved evidence below.
 
 ## Historical accepted integration evidence
