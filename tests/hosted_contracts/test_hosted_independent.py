@@ -395,6 +395,113 @@ class HostedIndependent(unittest.TestCase):
             mutation(bundle)
             self.reject("HostedBundle", bundle)
 
+    def test_completed_attempt_preserves_charged_transient_retry(self):
+        bundle = self.repeated_calls(2)
+        bundle["calls"][1].update(retry_of=bundle["calls"][0]["request_id"], transient_retry=True)
+        bundle["result"]["usage"][0].update(status="failure", error_kind="transient")
+        bundle["result"]["agent_result"]["counts"]["retries"] = 1
+        self.assertEqual(bundle["result"]["agent_result"]["status"], "completed")
+        self.assertEqual(bundle["ledger_after"]["grants"][-1]["settled_nano_usd"], 440)
+        self.assertEqual(len(bundle["result"]["usage"]), 2)
+        c.validate("HostedBundle", bundle)
+
+    def rebind_config(self, bundle):
+        config_hash = c.canonical_hash(bundle["config"])
+        bundle["admission"]["config_hash"] = config_hash
+        admission_hash = c.canonical_hash(bundle["admission"])
+        for value in ([bundle["launch"], bundle["request"], bundle["result"]]
+                      + bundle["calls"] + bundle["trace"]["records"]
+                      + bundle["ledger_reserved"]["grants"][-1:]
+                      + bundle["ledger_after"]["grants"][-1:]):
+            value.update(config_hash=config_hash, admission_hash=admission_hash)
+        bundle["ledger_after"]["previous_hash"] = c.canonical_hash(bundle["ledger_reserved"])
+
+    def test_terminal_charged_identity_drift_is_retained_as_failed_evidence(self):
+        for field, actual in (("provider_slug", "fictional-provider/observed-wrong-route"),
+                              ("model_id", "fictional/observed-wrong-model"),
+                              ("upstream_version", "observed-v2")):
+            with self.subTest(field=field):
+                bundle = self.fixture("bundle")
+                if field == "upstream_version":
+                    bundle["config"].update(upstream_version="pinned-v1", version_missing_reason=None)
+                    self.rebind_config(bundle)
+                usage = bundle["result"]["usage"][0]
+                usage.update(status="invalid_response", error_kind="invalid_response",
+                             invalid_response={"issues": ["version_drift" if field == "upstream_version" else "route_drift"],
+                                               "sanitized_response_hash": "a" * 64,
+                                               "reported_token_lexemes": {}})
+                usage[field] = actual
+                if field == "upstream_version":
+                    usage["version_missing_reason"] = None
+                bundle["result"].update(comparison_valid=False)
+                bundle["result"]["agent_result"]["status"] = "failed"
+                self.assertEqual(usage["cost_nano_usd"], 220)
+                self.assertEqual(bundle["ledger_after"]["grants"][-1]["settled_nano_usd"], 220)
+                c.validate("HostedBundle", bundle)
+                false_success = deepcopy(bundle)
+                false_success["result"]["agent_result"]["status"] = "completed"
+                false_success["result"]["comparison_valid"] = True
+                self.reject("HostedBundle", false_success)
+                continued = self.repeated_calls(2)
+                if field == "upstream_version":
+                    continued["config"].update(upstream_version="pinned-v1", version_missing_reason=None)
+                    for row in continued["result"]["usage"]:
+                        row.update(upstream_version="pinned-v1", version_missing_reason=None)
+                    self.rebind_config(continued)
+                continued["result"]["usage"][0] = deepcopy(usage)
+                continued["result"].update(comparison_valid=False)
+                continued["result"]["agent_result"]["status"] = "failed"
+                self.reject("HostedBundle", continued)
+                missing_charge = deepcopy(bundle)
+                missing_charge["result"]["usage"][0].update(cost_decimal_usd=None, cost_nano_usd=None,
+                                                            cost_missing_reason="response_lost")
+                missing_charge["trace"]["records"][-1]["phase"] = "unknown"
+                grant = missing_charge["ledger_after"]["grants"][-1]
+                grant.update(state="unknown", settled_nano_usd=0,
+                             outstanding_nano_usd=grant["granted_nano_usd"])
+                c.validate("HostedBundle", missing_charge)
+                grant.update(state="settled", outstanding_nano_usd=0)
+                self.reject("HostedBundle", missing_charge)
+
+    def test_invalid_token_observations_preserve_charge_without_valid_metrics(self):
+        for raw in ("1025", "-1", '"not-an-integer"', "true", "1.5", "null"):
+            with self.subTest(raw=raw):
+                bundle = self.fixture("bundle")
+                usage = bundle["result"]["usage"][0]
+                usage.update(status="invalid_response", error_kind="invalid_response",
+                             invalid_response={"issues": ["token_usage_invalid"],
+                                               "sanitized_response_hash": "a" * 64,
+                                               "reported_token_lexemes": {"completion_tokens": raw}})
+                for field in ("prompt_tokens", "completion_tokens", "total_tokens", "reasoning_tokens",
+                              "cache_read_tokens", "cache_write_tokens"):
+                    usage[field] = None
+                    usage[field + "_missing_reason"] = "invalid_response"
+                bundle["result"].update(comparison_valid=False)
+                bundle["result"]["agent_result"]["status"] = "failed"
+                self.assertEqual(usage["cost_nano_usd"], 220)
+                self.assertEqual(bundle["ledger_after"]["grants"][-1]["settled_nano_usd"], 220)
+                c.validate("HostedBundle", bundle)
+                malformed = deepcopy(bundle)
+                malformed["result"]["usage"][0]["invalid_response"]["issues"] = ["malformed_response"]
+                c.validate("HostedBundle", malformed)
+                for mutation in (
+                    lambda b: b["result"].update(comparison_valid=True),
+                    lambda b: b["result"]["agent_result"].update(status="completed"),
+                    lambda b: b["result"]["usage"][0].update(completion_tokens=0, completion_tokens_missing_reason=None),
+                    lambda b: b["result"]["usage"][0]["invalid_response"].update(sanitized_response_hash=None),
+                    lambda b: b["result"]["usage"][0]["invalid_response"]["reported_token_lexemes"].update(completion_tokens="{}"),
+                    lambda b: b["result"]["usage"][0]["invalid_response"]["reported_token_lexemes"].update(completion_tokens="NaN"),
+                    lambda b: b["result"]["usage"][0]["invalid_response"]["reported_token_lexemes"].update(untrusted_field="1"),
+                ):
+                    changed = deepcopy(bundle)
+                    mutation(changed)
+                    self.reject("HostedBundle", changed)
+                continued = self.repeated_calls(2)
+                continued["result"]["usage"][0] = deepcopy(usage)
+                continued["result"].update(comparison_valid=False)
+                continued["result"]["agent_result"]["status"] = "failed"
+                self.reject("HostedBundle", continued)
+
 
 if __name__ == "__main__":
     unittest.main()
