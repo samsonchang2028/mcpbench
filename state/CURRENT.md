@@ -28,7 +28,10 @@ Original1373130 P1 and repaired recheck preserved in T021-stream-review.md; core
 and independent reports in T021-stream-core-tester.md/T021-stream-tester.md.
 BUG-003/004/005/041 are fixed in source; no runtime or hosted success inferred.
 All source/test workers are frozen; reservations released after integration.
-T042 dependency-READY but not dispatched; T043–T045 WAITING. Hosted adapter,
+T042 IMPLEMENTING: user explicitly resumed and authorized dispatch/implementation
+on2026-11-16. Exclusive hosted-contract and independent fixture lanes recorded
+in state/task-context/T042.md and state/agents/T042.md. This supersedes the earlier
+undispatched/docs-only hold for T042 only. T043–T045 WAITING. Hosted adapter,
 credential/provider/privacy/spend proof and inference remain unimplemented/unrun.
 The bug log is docs/BUGS.md; root owns metadata and all admission/integration.
 The focused fixes authorize offline source/test work only; runtime remains gated. No inference

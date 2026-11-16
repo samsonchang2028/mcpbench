@@ -9,7 +9,9 @@ evidence; its source false-pass P1 and discovery coverage are repaired at 41adcb
 with independent R/V. T021 UUID/metrics/interruption source repairs are integrated
 through825380f with independent R APPROVE/V PASS; actual end-to-end v2 trace
 acceptance remains UNRUN, so T021 stays IMPLEMENTING.
-T042 is dependency-READY but not dispatched; T043–T045 are WAITING. After the
+T042 is IMPLEMENTING after explicit 2026-11-16 user dispatch approval for
+contracts/offline fixtures; T043–T045 remain WAITING. Earlier undispatched holds
+are historical; runtime and paid-call gates remain unchanged. After the
 documentation integration, the user authorized the two focused fixes; root owns
 their disjoint worktree assignments and independent gates. No live hosted
 evidence or implementation is claimed.
