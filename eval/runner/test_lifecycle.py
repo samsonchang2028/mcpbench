@@ -158,6 +158,23 @@ class LifecycleTests(unittest.TestCase):
                 inputs['verifier_result'] = vref
         return self.evaluator(backend).invoke(self.request('finalize', backend, prior, inputs))
 
+    def test_evaluator_phases_have_distinct_streams_and_local_sequences(self):
+        from contracts.validate import validate_event_stream
+        b = ScriptedBackend()
+        p = self.prepare(b)
+        g = self.grade(b, p)
+        self.finish(b, g)
+        rows = [row for path in sorted((self.files.root / 'events').glob('evaluator-*.jsonl'))
+                for row in self.files.read_jsonl(str(path.relative_to(self.files.root)))]
+        groups = {}
+        for row in rows:
+            self.assertEqual(row['schema_version'], 2)
+            groups.setdefault(row['stream_id'], []).append(row)
+        self.assertGreaterEqual(len(groups), 2)
+        for invocation in groups.values():
+            self.assertEqual([row['sequence'] for row in invocation], list(range(1, len(invocation) + 1)))
+        validate_event_stream(rows)
+
     def test_positive_fractional_clock_persists_events_and_phase_state(self):
         b = ScriptedBackend()
         p = self.prepare(b)

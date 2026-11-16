@@ -344,10 +344,23 @@ class Contracts(unittest.TestCase):
         chain["requests"][1]["inputs"]["agent_result"] = self.example("agent-exit")["result_ref"]
         self.reject("ControlChain", chain)
 
+    def test_event_v2_manifest_and_closed_historical_contract(self):
+        manifest = c.load_file(c.ROOT / "manifest.json")["event_v2"]
+        self.assertEqual(manifest["schema_sha256"], hashlib.sha256(
+            (c.ROOT / manifest["schema_file"]).read_bytes()).hexdigest())
+        event = c.load_file(c.ROOT / "v2/event.example.json")
+        c.validate("Event", event)
+        for changes in ({"schema_version": 1}, {"stream_id": "bad"},
+                        {"stream_id": "a72f907b-59ba-15bf-8ed5-4f292c7902de"}):
+            self.reject("Event", {**event, **changes})
+        missing = dict(event)
+        missing.pop("stream_id")
+        self.reject("Event", missing)
+
     def test_registered_standalone_examples(self):
         manifest = c.load_file(c.ROOT / "manifest.json")
         registered = {row["file"] for row in manifest["examples"]}
-        self.assertEqual(registered, {str(path.relative_to(c.ROOT)) for path in (c.ROOT / "v1").glob("*.example.json")})
+        self.assertEqual(registered, {str(path.relative_to(c.ROOT)) for version in ("v1", "v2") for path in (c.ROOT / version).glob("*.example.json")})
         for row in manifest["examples"]:
             with self.subTest(contract=row["contract"], file=row["file"]):
                 c.validate(row["contract"], c.load_file(c.ROOT / row["file"]))

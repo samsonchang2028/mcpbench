@@ -448,3 +448,29 @@ func TestSDKItemsAndDraftBusinessResults(t *testing.T) {
 		})
 	}
 }
+
+func TestEmbeddedEventV2IdentityAndVersionDispatch(t *testing.T) {
+	raw, err := os.ReadFile("../../contracts/v2/event.schema.json")
+	if err != nil || !bytes.Equal(raw, eventV2SchemaBytes) {
+		t.Fatal("v2 embedded schema drift", err)
+	}
+	event, err := os.ReadFile("../../contracts/v2/event.example.json")
+	if err != nil || validate("Event", event) != nil {
+		t.Fatal("Event v2 rejected", err)
+	}
+	var object map[string]any
+	if err := json.Unmarshal(event, &object); err != nil {
+		t.Fatal(err)
+	}
+	object["schema_version"] = 1
+	old, _ := json.Marshal(object)
+	if validate("Event", old) == nil {
+		t.Fatal("v1 silently widened")
+	}
+	object["schema_version"] = 2
+	delete(object, "stream_id")
+	missing, _ := json.Marshal(object)
+	if validate("Event", missing) == nil {
+		t.Fatal("missing UUID accepted")
+	}
+}

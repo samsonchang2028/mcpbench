@@ -149,6 +149,19 @@
     {
       "contract": "ControlResult",
       "file": "v1/control-blocked-result.example.json"
+    },
+    {
+      "contract": "Event",
+      "file": "v2/event.example.json"
     }
-  ]
+  ],
+  "event_v2": {
+    "schema_file": "v2/event.schema.json",
+    "schema_id": "https://mcpbench.local/contracts/v2/event.schema.json",
+    "schema_sha256": "4c68c938302d91167aad681744faec212ed66db4d89bb7706141fa41cf1bc4f4",
+    "entrypoints": [
+      "Event",
+      "EventStream"
+    ]
+  }
 }

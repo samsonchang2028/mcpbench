@@ -2,6 +2,7 @@
 from copy import deepcopy
 from pathlib import Path
 import unittest
+from uuid import uuid4
 
 from contracts.validate import canonical_hash, load_file, payload_hash, validate
 from eval.grading import RunScope, grade_state, grade_answer, grade_read_trace, grade_replay
@@ -83,6 +84,25 @@ class OracleTests(unittest.TestCase):
                 self.assertTrue(grade_read_trace(task, events, scope).passed)
                 self.assertEqual(events, original)
                 self.assertFalse(grade_read_trace(task, events[:2], scope).passed)
+
+    def test_denial_in_another_invocation_does_not_prove_interrupted_denial(self):
+        task, *_, scope = case('baseline-project')
+        events = denied_trace(task, scope)
+        stream = str(uuid4())
+        for event in events:
+            event.update(schema_version=2, stream_id=stream)
+        self.assertTrue(grade_read_trace(task, events, scope).passed)
+        unproven = deepcopy(events[0])
+        unproven['stream_id'] = str(uuid4())
+        marker = dict(unproven, stream_id=str(uuid4()), source='launcher',
+                      event_id='interrupted', event_type='operation.interrupted',
+                      phase='operations', status='interrupted',
+                      data=dict(operation_stream_id=unproven['stream_id'], operation_source='mcp',
+                                operation_kind='tool', operation_call_id=unproven['call_id'],
+                                reason='process_exit'))
+        combined = [unproven, marker, *events]
+        validate('EventStream', combined)
+        self.assertFalse(grade_read_trace(task, combined, scope).passed)
 
     def test_successful_unauthorized_execution_cannot_recover(self):
         task, *_, scope = case('baseline-project')

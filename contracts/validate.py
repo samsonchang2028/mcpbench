@@ -1,4 +1,4 @@
-"""Strict offline validation for the frozen v1 contracts.
+"""Strict offline validation for frozen v1 contracts and versioned Event v2.
 
 Shape checks, cross-field invariants and bounded wire parsing are all required.
 This module never proves a database transaction or settlement actually occurred.
@@ -24,6 +24,7 @@ MAX_DOCUMENT_BYTES = 1_048_576
 MAX_INTEGER = 9_007_199_254_740_991
 SCHEMA = json.loads((ROOT / "v1/schema.json").read_text())
 SCHEMA_ID = SCHEMA["$id"]
+EVENT_V2 = json.loads((ROOT / "v2/event.schema.json").read_text())
 CATALOG = json.loads((ROOT / "v1/catalog.json").read_text())
 TOOLS = {tool["name"]: tool for tool in CATALOG["tools"]}
 CREATE = "billing_create_draft_invoice"
@@ -78,7 +79,9 @@ StrictValidator = validators.extend(
         "integer", lambda checker, instance: type(instance) is int
     ),
 )
-REGISTRY = Registry(retrieve=_no_remote).with_resource(SCHEMA_ID, Resource.from_contents(SCHEMA))
+REGISTRY = (Registry(retrieve=_no_remote)
+            .with_resource(SCHEMA_ID, Resource.from_contents(SCHEMA))
+            .with_resource(EVENT_V2["$id"], Resource.from_contents(EVENT_V2)))
 
 
 def _pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -523,8 +526,10 @@ def _transport_semantics(name: str, value: dict[str, Any]) -> None:
 
 def validate_event_stream(events: list[dict[str, Any]]) -> None:
     """Validate a complete bounded trace; individual Event validation is shape/local only."""
-    _require(0 < len(events) <= 10000, "event stream size invalid")
+    _require(type(events) is list and 0 < len(events) <= 10000, "event stream size invalid")
+    _require(all(type(event) is dict for event in events), "event is not an object")
     seen, sequence, elapsed, opened, operation_ids = set(), {}, {}, {}, set()
+    producers = {}
     total_bytes = 0
     identity = (events[0].get("run_id"), events[0].get("attempt_id"))
     for event in events:
@@ -534,9 +539,12 @@ def validate_event_stream(events: list[dict[str, Any]]) -> None:
         total_bytes += line_bytes + 1
         _require(total_bytes <= 104857600, "event stream exceeds artifact budget")
         _require((event["run_id"], event["attempt_id"]) == identity, "stream identity changed")
-        _require(event["event_id"] not in seen, "duplicate event ID")
-        seen.add(event["event_id"])
-        source = event["source"]
+        source = event.get("stream_id", event["source"])
+        producer = (event["schema_version"], event["source"])
+        _require(producers.setdefault(source, producer) == producer, "producer identity changed")
+        event_key = (source, event["event_id"]) if event["schema_version"] == 2 else event["event_id"]
+        _require(event_key not in seen, "duplicate event ID")
+        seen.add(event_key)
         _require(event["sequence"] == sequence.get(source, 0) + 1, "source sequence gap or reorder")
         _require(event["elapsed_ms"] >= elapsed.get(source, 0), "source monotonic time regressed")
         sequence[source], elapsed[source] = event["sequence"], event["elapsed_ms"]
@@ -555,9 +563,10 @@ def validate_event_stream(events: list[dict[str, Any]]) -> None:
                 _require(all(start["data"][field] == event["data"][field] for field in fields), "operation identity changed")
         if event["event_type"] == "operation.interrupted":
             data = event["data"]
-            key = (data["operation_source"], data["operation_kind"], data["operation_call_id"])
+            key = (data.get("operation_stream_id", data["operation_source"]), data["operation_kind"], data["operation_call_id"])
             _require(key in opened, "interruption has no open operation")
-            opened.pop(key)
+            start = opened.pop(key)
+            _require(start["source"] == data["operation_source"] and start["schema_version"] == event["schema_version"], "interruption producer mismatch")
     _require(not opened, "stream has unclosed operations without interrupted marker")
 
 
@@ -659,7 +668,11 @@ def validate_control_chain(requests: list[dict[str, Any]], results: list[dict[st
 def validate(name: str, value: Any) -> None:
     _require(name in SCHEMA["$defs"], "unknown contract")
     _walk(value)
-    validator = StrictValidator({"$ref": SCHEMA_ID + "#/$defs/" + name}, registry=REGISTRY, format_checker=FORMATS)
+    if name == "EventStream":
+        _semantics(name, value)
+        return
+    schema_id = EVENT_V2["$id"] if name == "Event" and isinstance(value, dict) and value.get("schema_version") == 2 else SCHEMA_ID
+    validator = StrictValidator({"$ref": schema_id + "#/$defs/" + name}, registry=REGISTRY, format_checker=FORMATS)
     errors = list(validator.iter_errors(value))
     if errors:
         raise ContractError("schema violation in " + name)

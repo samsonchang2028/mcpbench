@@ -27,6 +27,10 @@ finally:
 summary = writer.summary
 ```
 
+Both writers emit Event v2 with a writer-assigned UUIDv4 `stream_id`. A new
+writer gets a new UUID and starts its own sequence/elapsed clock; copied bytes
+retain identity. Call IDs and display event IDs may repeat across invocations.
+
 `emit` constructs trusted version/run/attempt/source/ID/sequence/time metadata,
 redacts data, then calls the authoritative frozen `contracts.validate.validate`
 for **Event shape and semantics**, including nested objects. It returns the

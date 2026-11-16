@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from uuid import UUID
 from datetime import datetime, timezone
 
 from contracts.validate import load_bytes, validate, validate_event_stream
@@ -50,6 +51,22 @@ class WriterTests(unittest.TestCase):
         self.assertEqual(self.path.stat().st_mode & 0o777, 0o600)
         self.assertEqual(writer.summary["bytes"], self.path.stat().st_size)
         self.assertTrue(writer.summary["artifact_complete"])
+
+    def test_writer_assigns_fresh_uuid_and_copies_preserve_identity(self):
+        first = self.writer()
+        a = first.emit("failure", "agent", "error", {"failure": FAILURE})
+        first.close()
+        retained = self.path.read_bytes()
+        self.path = self.path.with_name('second.jsonl')
+        second = self.writer()
+        b = second.emit("failure", "agent", "error", {"failure": FAILURE})
+        second.close()
+        self.assertEqual(a['schema_version'], 2)
+        self.assertEqual(UUID(a['stream_id']).version, 4)
+        self.assertNotEqual(a['stream_id'], b['stream_id'])
+        self.assertEqual((a['sequence'], b['sequence']), (1, 1))
+        self.assertEqual(load_bytes(retained)['stream_id'], a['stream_id'])
+        validate_event_stream([a, b])
 
     def test_redaction_nested_keys_strings_and_metrics(self):
         raw = {"password": "p", "nested": [{"reason": "before literal-secret after", "authorization": "x"}],

@@ -1,10 +1,11 @@
-"""Durable, source-local events using the frozen v1 validator."""
+"""Durable, source-local events using the versioned Event validator."""
 import json
 import math
 import os
 import re
 import threading
 import time
+from uuid import uuid4
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -85,7 +86,7 @@ class JsonlWriter:
         secrets = tuple(secrets)
         if any(type(s) is not str or not s for s in secrets):
             raise LogError("secrets")
-        self._context = dict(schema_version=1, run_id=run_id, attempt_id=attempt_id, source=source)
+        self._context = dict(schema_version=2, stream_id=str(uuid4()), run_id=run_id, attempt_id=attempt_id, source=source)
         self._secrets, self._mono, self._wall = tuple(secrets), monotonic, wall_clock
         self._start, self._last = monotonic(), 0
         if not math.isfinite(self._start):

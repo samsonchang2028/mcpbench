@@ -3,6 +3,7 @@
 package observability
 
 import (
+	"crypto/rand"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -54,6 +55,7 @@ type Writer struct {
 	mu           sync.Mutex
 	file         durableFile
 	context      Context
+	streamID     string
 	options      Options
 	start        time.Time
 	last         float64
@@ -107,6 +109,13 @@ func New(path string, context Context, options Options) (*Writer, error) {
 	if options.Now == nil {
 		options.Now = time.Now
 	}
+	var identity [16]byte
+	if _, err := rand.Read(identity[:]); err != nil {
+		return nil, LogError("stream_identity")
+	}
+	identity[6] = (identity[6] & 0x0f) | 0x40
+	identity[8] = (identity[8] & 0x3f) | 0x80
+	streamID := fmt.Sprintf("%x-%x-%x-%x-%x", identity[0:4], identity[4:6], identity[6:8], identity[8:10], identity[10:16])
 	// Anchor creation to the verified immediate parent; ancestors are a launcher obligation.
 	directoryFD, err := syscall.Open(filepath.Dir(path), syscall.O_RDONLY|syscall.O_DIRECTORY|syscall.O_NOFOLLOW, 0)
 	if err != nil {
@@ -123,7 +132,7 @@ func New(path string, context Context, options Options) (*Writer, error) {
 		file.Close()
 		return nil, LogError("open")
 	}
-	return &Writer{file: file, context: context, options: options, start: options.Now(), opened: map[string]operation{}, seen: map[string]bool{}}, nil
+	return &Writer{file: file, context: context, streamID: streamID, options: options, start: options.Now(), opened: map[string]operation{}, seen: map[string]bool{}}, nil
 }
 func contains(values []string, target string) bool {
 	for _, value := range values {
@@ -254,7 +263,7 @@ func (w *Writer) Emit(record Record) error {
 	if err != nil {
 		return w.fail("data")
 	}
-	event := map[string]any{"schema_version": 1, "run_id": w.context.RunID, "attempt_id": w.context.AttemptID,
+	event := map[string]any{"schema_version": 2, "stream_id": w.streamID, "run_id": w.context.RunID, "attempt_id": w.context.AttemptID,
 		"source": w.context.Source, "event_id": fmt.Sprintf("%s-%d", w.context.Source, w.count+1),
 		"sequence": w.count + 1, "timestamp": now.UTC().Format("2006-01-02T15:04:05.000000Z"),
 		"event_type": record.Type, "phase": record.Phase, "status": record.Status, "elapsed_ms": elapsed, "data": data}

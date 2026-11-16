@@ -5,6 +5,7 @@ import hashlib
 import math
 import secrets
 import time
+from uuid import uuid4
 from typing import Protocol
 
 from contracts.validate import (
@@ -129,15 +130,13 @@ class Evaluator:
 
     def event(self, kind, phase, data):
         rows = self.state.setdefault('events', [])
-        if not hasattr(self, '_event_offset'):
-            self._event_offset = rows[-1]['elapsed_ms'] if rows else 0
-        row = dict(schema_version=1, run_id=self.scope.run_id, attempt_id=self.scope.attempt_id,
-                   event_id=f'evaluator-{len(rows) + 1}', sequence=len(rows) + 1, source='evaluator',
+        row = dict(schema_version=2, stream_id=self._event_stream_id, run_id=self.scope.run_id, attempt_id=self.scope.attempt_id,
+                   event_id=f'evaluator-{len(self.events) + 1}', sequence=len(self.events) + 1, source='evaluator',
                    timestamp=self.wall().isoformat().replace('+00:00', 'Z'), event_type=kind,
-                   phase=phase, status='ok', elapsed_ms=self._event_offset + math.ceil(max(0, (self.mono() - self.invoked_at) * 1000)), data=data)
+                   phase=phase, status='ok', elapsed_ms=math.ceil(max(0, (self.mono() - self.invoked_at) * 1000)), data=data)
         row = redact(row, self.files.secrets)
         validate('Event', row)
-        # Each record is durable immediately; one source sequence spans processes.
+        # Each invocation has its own clock and UUID; historical rows keep their identity.
         self.files.write_bytes(f'events/evaluator-{len(rows) + 1}.jsonl', canonical_bytes(row) + b'\n')
         rows.append(row)
         self.events.append(row)
@@ -147,6 +146,8 @@ class Evaluator:
         validate('ControlRequest', request)
         self.request = deepcopy(request)
         self.invoked_at = self.mono()
+        self._event_stream_id = str(uuid4())
+        self.events = []
         phase = request['phase']
         # Exclusive invocation marker means replay/restart cannot grant a new budget.
         self.files.write(f'private/{phase}-invoked.json', {'message_id': request['message_id']}, private=True)

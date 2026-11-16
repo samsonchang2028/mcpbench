@@ -17,6 +17,9 @@ import (
 //go:embed schema.json
 var schemaBytes []byte
 
+//go:embed event-v2.schema.json
+var eventV2SchemaBytes []byte
+
 //go:embed catalog.json
 var catalogBytes []byte
 var invalid = errors.New("invalid MCP contract")
@@ -27,10 +30,16 @@ func validate(kind string, b []byte) error {
 	if err != nil {
 		return invalid
 	}
-	cached, ok := schemas.Load(kind)
+	selected, cacheKey := schemaBytes, kind
+	if kind == "Event" {
+		if event, ok := v.(map[string]any); ok && event["schema_version"] == float64(2) {
+			selected, cacheKey = eventV2SchemaBytes, "Event-v2"
+		}
+	}
+	cached, ok := schemas.Load(cacheKey)
 	if !ok {
 		var root map[string]any
-		if json.Unmarshal(schemaBytes, &root) != nil {
+		if json.Unmarshal(selected, &root) != nil {
 			return invalid
 		}
 		root["$ref"] = "#/$defs/" + kind
@@ -43,7 +52,7 @@ func validate(kind string, b []byte) error {
 		if err != nil {
 			return invalid
 		}
-		cached, _ = schemas.LoadOrStore(kind, r)
+		cached, _ = schemas.LoadOrStore(cacheKey, r)
 	}
 	if cached.(*jsonschema.Resolved).Validate(v) != nil {
 		return invalid

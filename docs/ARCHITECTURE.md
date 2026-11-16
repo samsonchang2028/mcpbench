@@ -329,3 +329,17 @@ Exact images/CI receipts and snapshots retained in artifacts/admission/t019/.
 T019 acceptance closed: actual scripted invoice/oracle/replay/reset and SDK
 concurrency/timeout checks pass with independent R/V. See state/handoffs/T019.md.
 No native-Qwen success or strategy-comparison claim follows from scripted proof.
+
+
+### Event stream identity (T021)
+
+New telemetry uses separately registered Event v2 with writer-assigned UUIDv4
+`stream_id`; financial/control contracts remain v1. The v1 schema and recorded
+artifacts remain immutable historical evidence. Event identity is `(stream_id,
+sequence)`; call IDs and display event IDs are invocation-local. Evaluator phase
+restarts create new UUIDs and elapsed origins; the continuous MCP process retains
+its identity through verification. Copies preserve identity and duplicate named
+inputs fail aggregation before counts are derived. Durations are unioned only
+inside the same stream/phase/layer, then summed across independent invocations;
+never compare clocks across UUIDs. External interruption correlation names the
+operation's stream explicitly. See [versioned contract](../contracts/v2/event.schema.json).

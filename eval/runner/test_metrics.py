@@ -1,5 +1,7 @@
 """Collector boundary regressions, using public synthetic event data only."""
 import unittest
+from copy import deepcopy
+from uuid import uuid4
 
 from contracts.validate import ContractError, canonical_bytes
 from eval.runner.artifacts import wire_bytes
@@ -70,6 +72,86 @@ class MetricsTests(unittest.TestCase):
         details = attempt_details(streams)
         self.assertIsNone(details['execution']['inference_ms'])
         self.assertEqual(details['execution']['availability']['inference_ms'], 'interrupted')
+
+    def model_stream(self, *, stream_id=None, duration=10):
+        template = harness.LifecycleTests.invoice_trace(None, harness.ScriptedBackend())[0]
+        common = {key: template[key] for key in ('run_id', 'attempt_id', 'timestamp')}
+        start = dict(common, schema_version=2, stream_id=stream_id or str(uuid4()),
+                     event_id='start', sequence=1, source='agent', phase='agent',
+                     status='ok', elapsed_ms=0, event_type='model.started', call_id='model-one',
+                     data=dict(model_digest='a'*64, prompt_hash='b'*64))
+        end = dict(start, event_id='end', sequence=2, elapsed_ms=duration,
+                   event_type='model.completed', data={**start['data'], 'duration_ms': duration,
+                   'prompt_tokens': 11, 'output_tokens': 3, 'counts_unavailable_reason': None})
+        return [start, end]
+
+    def metrics(self, streams):
+        return aggregate_attempt(streams, task_latency_ms=100,
+                                 lifecycle_latency_ms=None, post_agent_ms=20)
+
+    def test_uuid_copies_and_conflicting_events_fail_before_attribution(self):
+        rows = self.model_stream()
+        with self.assertRaises(ContractError):
+            self.metrics({'first': rows, 'copy': deepcopy(rows)})
+        changed = deepcopy(rows)
+        changed[-1]['data']['prompt_tokens'] = 500
+        with self.assertRaises(ContractError):
+            self.metrics({'first': rows, 'conflict': changed})
+        conflict = deepcopy(rows)
+        conflict[-1]['event_id'] = conflict[0]['event_id']
+        with self.assertRaises(ContractError):
+            self.metrics({'bad': conflict})
+        with self.assertRaises(ContractError):
+            self.metrics({'bad': [*rows, deepcopy(rows[-1])]})
+
+    def test_invocations_reuse_call_labels_but_preserve_clocks(self):
+        first, second = self.model_stream(duration=10), self.model_stream(duration=25)
+        self.assertEqual(self.metrics({'agent': first, 'restart': second})['prompt_tokens'], 22)
+        details = attempt_details({'combined': first + second})
+        self.assertEqual(details['execution']['model_calls'], 2)
+        self.assertEqual(details['execution']['inference_ms'], 35)
+        # A real retry is a fresh operation in the same invocation.
+        retry = deepcopy(first)
+        for event in retry:
+            event['sequence'] += 2
+            event['event_id'] += '-retry'
+            event['call_id'] += '-retry'
+            event['elapsed_ms'] += 12
+        self.assertEqual(self.metrics({'agent': first + retry})['prompt_tokens'], 22)
+
+    def test_historical_copy_rejected_without_rewriting(self):
+        rows = self.model_stream()
+        for event in rows:
+            event['schema_version'] = 1
+            event.pop('stream_id')
+        retained = deepcopy(rows)
+        self.assertEqual(self.metrics({'old': rows})['prompt_tokens'], 11)
+        with self.assertRaises(ContractError):
+            self.metrics({'old': rows, 'copy': deepcopy(rows)})
+        self.assertEqual(rows, retained)
+
+    def test_interruption_targets_invocation_not_reused_call(self):
+        from contracts.validate import validate_event_stream
+        first, second = self.model_stream(), self.model_stream()
+        marker = dict(first[0], stream_id=str(uuid4()), source='launcher',
+                      event_id='interrupt', event_type='operation.interrupted',
+                      phase='operations', status='interrupted', elapsed_ms=700,
+                      data=dict(operation_source='agent', operation_stream_id=first[0]['stream_id'],
+                                operation_kind='model', operation_call_id='model-one', reason='deadline'))
+        validate_event_stream([first[0], *second, marker])
+        verification = deepcopy(first[0])
+        verification.update(phase='verification', event_type='tool.started',
+                            data=dict(tool_id='billing_create_draft_invoice', retry_index=0,
+                                      arguments=harness.example('verification-request')['original_arguments']))
+        tool_marker = deepcopy(marker)
+        tool_marker['data']['operation_kind'] = 'tool'
+        details = attempt_details({'combined': [verification, *second, tool_marker]})
+        self.assertEqual(details['verification']['availability']['tool_client_ms'], 'interrupted')
+        self.assertEqual(details['execution']['inference_ms'], 10)
+        wrong = deepcopy(marker)
+        wrong['data']['operation_stream_id'] = second[0]['stream_id']
+        with self.assertRaises(ContractError):
+            validate_event_stream([first[0], *second, wrong])
 
     def test_missing_instrumentation_is_not_zero_duration(self):
         rows = harness.LifecycleTests.invoice_trace(None, harness.ScriptedBackend())

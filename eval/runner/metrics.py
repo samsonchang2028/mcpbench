@@ -5,19 +5,36 @@ agent process. Durations in separate layers are reported separately, never added
 to infer task or lifecycle latency. Financial canonicalization is not used here.
 """
 from copy import deepcopy
+import json
 
 from contracts.validate import ContractError, validate, validate_event_stream
 
 
 def _streams(streams):
-    identity = None
+    """Validate every input before attribution; names cannot mint identity."""
+    identity, owners, legacy = None, {}, set()
+    checked = []
     for name, events in streams.items():
         validate_event_stream(events)
         current = (events[0]['run_id'], events[0]['attempt_id'])
         if identity is not None and current != identity:
             raise ContractError('metrics stream identity')
         identity = current
-        yield name, events
+        stream_ids = {event['stream_id'] for event in events if event['schema_version'] == 2}
+        for stream_id in stream_ids:
+            if stream_id in owners:
+                raise ContractError('duplicate producer stream input')
+            owners[stream_id] = name
+        # Legacy artifacts lack durable invocation identity. Detect copies using
+        # canonical wire content, never fabricate UUIDs or modify evidence.
+        old = [event for event in events if event['schema_version'] == 1]
+        if old:
+            fingerprint = json.dumps(old, sort_keys=True, separators=(',', ':'), allow_nan=False)
+            if fingerprint in legacy:
+                raise ContractError('duplicate historical stream input')
+            legacy.add(fingerprint)
+        checked.append((name, events))
+    return checked
 
 
 def _union(intervals):
@@ -38,6 +55,10 @@ def attempt_details(streams):
     observed, interrupted = set(), set()
     for name, events in _streams(streams):
         intervals = {}
+        operations = {(event.get('stream_id', event['source']),
+                       event['event_type'].split('.')[0], event.get('call_id')): event
+                      for event in events if event['event_type'] in
+                      {'model.started', 'tool.started', 'db.started'}}
         for event in events:
             kind = event['event_type']
             phase = 'verification' if name == 'verifier' or event['phase'] == 'verification' else 'execution'
@@ -52,7 +73,10 @@ def attempt_details(streams):
             if kind == 'operation.interrupted':
                 field = {'model': 'inference_ms', 'db': 'db_ms', 'tool':
                          'tool_client_ms' if data['operation_source'] == 'agent' else 'mcp_ms'}[data['operation_kind']]
-                interrupted.add((phase, field))
+                target = operations[(data.get('operation_stream_id', data['operation_source']),
+                                     data['operation_kind'], data['operation_call_id'])]
+                target_phase = 'verification' if name == 'verifier' or target['phase'] == 'verification' else 'execution'
+                interrupted.add((target_phase, field))
             if kind == 'model.started':
                 bucket['model_calls'] += 1
             if kind == 'tool.started' and client:
@@ -68,7 +92,7 @@ def attempt_details(streams):
                 # Producer-supplied duration includes the measured operation;
                 # elapsed timestamps only locate intervals on that same clock.
                 right = event['elapsed_ms']
-                intervals.setdefault((event['source'], phase, field), []).append(
+                intervals.setdefault((event.get('stream_id', event['source']), phase, field), []).append(
                     (right - data['duration_ms'], right))
         for (_, phase, field), spans in intervals.items():
             result[phase][field] += _union(spans)

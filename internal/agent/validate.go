@@ -17,6 +17,9 @@ import (
 
 //go:embed schema.json
 var schemaBytes []byte
+
+//go:embed event-v2.schema.json
+var eventV2SchemaBytes []byte
 var invalid = errors.New("invalid contract document")
 
 // StrictJSON rejects duplicate keys, noninteger numeric lexical forms, invalid
@@ -30,10 +33,16 @@ func Validate(kind string, b []byte) error {
 	if e != nil {
 		return invalid
 	}
-	cached, ok := resolvedSchemas.Load(kind)
+	selected, cacheKey := schemaBytes, kind
+	if kind == "Event" {
+		if event, ok := v.(map[string]any); ok && event["schema_version"] == float64(2) {
+			selected, cacheKey = eventV2SchemaBytes, "Event-v2"
+		}
+	}
+	cached, ok := resolvedSchemas.Load(cacheKey)
 	if !ok {
 		var root map[string]any
-		if json.Unmarshal(schemaBytes, &root) != nil {
+		if json.Unmarshal(selected, &root) != nil {
 			return invalid
 		}
 		root["$ref"] = "#/$defs/" + kind
@@ -46,7 +55,7 @@ func Validate(kind string, b []byte) error {
 		if e != nil {
 			return fmt.Errorf("schema unavailable: %w", e)
 		}
-		resolvedSchemas.Store(kind, r)
+		resolvedSchemas.Store(cacheKey, r)
 		cached = r
 	}
 	if cached.(*jsonschema.Resolved).Validate(v) != nil {

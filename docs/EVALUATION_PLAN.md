@@ -242,14 +242,23 @@ silent success. T006 fixes finer field/array/string bounds within these ceilings
 ## Structured JSONL and deterministic artifacts
 
 Each line is a JSON object with mandatory `schema_version`, `run_id`, `attempt_id`,
-`event_id`, `source` (`launcher`, `evaluator`, `agent`, `mcp`), source-local increasing
+writer-assigned UUIDv4 `stream_id` in Event v2, `event_id`, `source` (`launcher`,
+`evaluator`, `agent`, `mcp`), stream-local increasing
 `sequence`, UTC `timestamp`, `event_type`, `phase`, `status`, source-local monotonic
 `elapsed_ms` and bounded typed `data`. Use `call_id` and parent call ID when
 applicable. Every start has completion/error or an explicit interrupted marker.
 Never compare monotonic clock origins across producers: the launcher measures
 end-to-end with its own clock; each producer reports local durations.
 
-Example event:
+New invocations/restarts receive a new UUID and local clock. Copies preserve
+identity. Metrics reject repeated producer UUIDs across named inputs and conflicting
+event identities before counting. Interval unions use the UUID clock domain;
+MCP retains its continuous UUID across agent/verifier phases. V2 host interruption
+markers explicitly identify `operation_stream_id`. Historical v1 records remain
+readable; identical legacy inputs are rejected as copies without inventing UUIDs.
+See [Event versioning](../contracts/README.md#event-v2-invocation-identity).
+
+Historical v1 example event:
 
 ```json
 {"schema_version":1,"run_id":"run-example-001","attempt_id":"attempt-example-001","event_id":"agent-0007","source":"agent","sequence":7,"timestamp":"2026-11-07T23:00:00Z","event_type":"tool.completed","phase":"execution","status":"ok","call_id":"call-002","elapsed_ms":1250,"data":{"tool_id":"billing_create_draft_invoice","duration_ms":18,"invoice_id":"INV-EXAMPLE-001","tool_result":{"tool_id":"billing_create_draft_invoice","is_error":false,"result":{"invoice":{"invoice_id":"INV-EXAMPLE-001","customer_id":"CUST-001","invoice_date":"2026-11-07","due_date":"2026-11-21","currency":"USD","status":"draft","subtotal_cents":25000,"tax_cents":0,"total_cents":25000,"created_at":"2026-11-07T23:00:00Z"},"lines":[{"line_id":"LINE-EXAMPLE-001","invoice_id":"INV-EXAMPLE-001","item_id":"SVC-CONSULT","quantity":2,"unit_price_cents":12500,"line_total_cents":25000,"line_number":1}]}}}}

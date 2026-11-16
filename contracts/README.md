@@ -98,3 +98,29 @@ now use25ms inside the existing20–30ms interval. Real increasing observations,
 regressions on either side of that interval and restarted anchors/deadlines have
 regression coverage. Schemas, allowed budgets, business/oracle fixtures and
 reference-byte requirements are unchanged.
+
+## Event v2 invocation identity
+
+New telemetry uses [Event v2](v2/event.schema.json), independently registered and
+hashed in `manifest.json`. The v1 schema, examples and hash remain historical.
+Supporting definitions copied into v2 retain their v1 shapes; v2 registers only
+Event/EventStream, not a new billing or control protocol. Python `validate('Event',
+row)` dispatches on `schema_version`; the Go agent/MCP validators embed the same
+v2 bytes separately. Unknown versions fail closed. `EventStream` may contain
+multiple invocations; each record is checked against its declared version.
+
+A new writer/invocation assigns a fresh UUIDv4 `stream_id`. Event identity is
+`(stream_id, sequence)`; `event_id` is a local display label and must also be
+unique within its stream. Run, attempt and source stay fixed within a stream.
+Calls and monotonic elapsed time are local to that UUID, including across copied
+files. A restarted process starts a new UUID, sequence and clock. The continuously
+running MCP writer retains its UUID and clock through execution and verification.
+V2 host interruption markers require `operation_stream_id` as well as operation
+source/kind/call ID; they close only the specified invocation's open operation.
+Historical v1 records remain valid without UUIDs and are never rewritten.
+
+Aggregation validates all named inputs before counting, rejects any UUID appearing
+under two input names (including partial copies), and rejects reused/conflicting
+event IDs or sequences. Independently named legacy inputs with identical JSON
+content are rejected as copies; v1 cannot prove identity for arbitrary altered or
+partial copies. No UUIDs are manufactured while reading historical records.

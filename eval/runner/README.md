@@ -70,7 +70,9 @@ Artifact publication uses mode0600 temporary files, file/directory fsync and an
 atomic no-replace link. Existing results are never overwritten. File consumption
 rejects symlinks, nonregular files, permissive modes, invalid JSON and byte/hash
 mismatches. Per-record JSON is capped at 1 MiB and the run at 100 MiB. Evaluator
-events are durable separate JSONL records with one persisted source sequence;
+events are durable separate Event v2 JSONL records. Each evaluator phase invocation
+has a fresh UUID, sequence and local clock; persisted earlier events retain their
+original identities without elapsed-time offsets or sequence renumbering;
 captured child streams receive strict complete-stream validation. Incomplete
 traces invalidate comparison independently of the original task verdict.
 

@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -390,5 +391,27 @@ func TestAddSecretsRejectsFailedAndInvalidUTF8(t *testing.T) {
 	w.failure = "write"
 	if err := w.AddSecrets([]string{"new-private-literal"}); err == nil || len(w.options.Secrets) != 0 {
 		t.Fatal("failed writer updated")
+	}
+}
+
+func TestWriterInvocationUUID(t *testing.T) {
+	first, path := makeWriter(t, Options{})
+	if err := first.Emit(failure("synthetic")); err != nil {
+		t.Fatal(err)
+	}
+	if err := first.Close(); err != nil {
+		t.Fatal(err)
+	}
+	second, other := makeWriter(t, Options{})
+	if err := second.Emit(failure("synthetic")); err != nil {
+		t.Fatal(err)
+	}
+	if err := second.Close(); err != nil {
+		t.Fatal(err)
+	}
+	a, b := readEvents(t, path)[0], readEvents(t, other)[0]
+	uuid := regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
+	if !uuid.MatchString(a["stream_id"].(string)) || a["stream_id"] == b["stream_id"] || a["sequence"] != float64(1) || b["sequence"] != float64(1) {
+		t.Fatal("invocation identity")
 	}
 }
