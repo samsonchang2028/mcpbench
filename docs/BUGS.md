@@ -17,14 +17,14 @@ Missing implementation or an unrun test is listed separately from an observed bu
 | BUG-001 | T020 / **Fixed in source** | Unknown/control-tool negatives accepted any error, so outages could falsely pass. The assertion now requires SDK `*jsonrpc.Error`, `CodeInvalidParams` (`-32602`). Eight regression cases cover expected/wrapped errors, nil/typed nil, timeout, connection failure, wrong code and message-only imitation. | Candidate `d71e257`, integrated `41adcb2`; independent [review](../state/reviews/T020-error-repair-review.md) APPROVE and [offline tests](../state/reviews/T020-error-repair-tester.md) PASS. Live negatives remain UNRUN. |
 | BUG-002 | T020 / **Fixed test coverage** | The authentication matrix omitted selected-protocol discovery. It now includes `server/discover` with actual protocol metadata and method-specific request shapes. | Same reviewed/integrated candidate as BUG-001. Auth rejection still precedes SDK dispatch. The expanded live matrix is authored, but actual live execution remains UNRUN; no bypass was demonstrated. |
 
-## Open findings and unaccepted repairs
+## Telemetry repairs now integrated
 
-| ID | Task / status | Problem and impact | Required fix and validation |
+| ID | Task / status | Problem and correction | Evidence and limits |
 | --- | --- | --- | --- |
-| BUG-003 | T021 / **Open** | The same trace supplied under two input names is counted twice. A synthetic reproduction changes prompt/output totals from 11/3 to 22/6. | Assign a stable UUID `stream_id` when each producer invocation starts; preserve it on copies. Validate stream/sequence identity before aggregation, reject duplicated inputs and conflicting events, accept distinct agent/verifier streams and count genuine retries. This contract/producer change is proposed, not implemented. |
-| BUG-004 | T021 / **Candidate, not integrated** | Earlier evaluator summaries reported zero prompt/output tokens despite trace evidence containing 30/8; known-zero versus unknown values and missing-component counts were also wrong. | Candidate `0084f4a` derives metrics from events, preserves known zero values and reports missing components. Independent telemetry tests passed against that candidate, but BUG-003 and remaining acceptance work prevent completion. |
-| BUG-005 | T021 / **Candidate, not integrated** | The integer-only canonical artifact encoder rejects schema-valid fractional metrics such as `0.5`. | Candidate `0084f4a` separates finite JSON artifact serialization from strict financial/hash canonicalization. Require fraction round-trips, NaN/Infinity rejection and unchanged integer financial/hash behavior before acceptance. |
-| BUG-041 | T021 / **Open, P1 in unintegrated candidate** | Evaluator partitions a valid combined trace by source, separating an external interruption marker from the operation it closes. Metrics validation then fails, and failure-summary recovery repeats the same exception, losing the terminal summary/control result. | Preserve correlation-complete metric inputs while retaining the exact-prefix check for final MCP trace replacement. Invalid metrics must produce explicit incomplete evidence and invalid comparison without recursive validation failure or fabricated success. Require actual lifecycle interrupted-trace and malformed-input recovery regressions. [Independent finding](../state/reviews/T021-stream-review.md) at frozen `1373130`; repair/review pending. |
+| BUG-003 | T021 / **Fixed in source** | Copied named traces doubled usage (11/3 became 22/6). New Event v2 writers assign UUIDv4 stream IDs once per invocation; validation scopes identity/sequence/clocks/calls to the stream and rejects duplicated inputs/conflicts before aggregation. Distinct invocations and genuine retries remain counted. | Candidate `b4e6a9b`, integrated through `825380f`; independent [review](../state/reviews/T021-stream-review.md) APPROVE and [40 telemetry tests](../state/reviews/T021-stream-tester.md) PASS. Historical v1 remains readable; equivalent complete legacy copies are detected, but arbitrarily modified/partial legacy copies cannot prove UUID identity. No historical evidence was rewritten. |
+| BUG-004 | T021 / **Fixed in source** | Trace evidence with 30/8 tokens previously produced zero summaries; known-zero/unknown distinctions and missing-component counts were wrong. Aggregation now derives counters from observed events with explicit missing-data handling. | Metrics helper integrated at `a8393be`; cumulative candidate `b4e6a9b` independently reviewed/tested. [Core results](../state/reviews/T021-stream-core-tester.md), [independent telemetry results](../state/reviews/T021-stream-tester.md). Live hosted usage remains unproven. |
+| BUG-005 | T021 / **Fixed in source** | Integer-only artifact encoding rejected valid fractional metrics. A finite JSON wire encoder now accepts schema-valid fractions while financial/hash canonicalization stays strict. | Helper integrated at `a8393be`; independent review and tests cover fractions, NaN/Infinity rejection and preserved integer financial/hash inputs. [Core results](../state/reviews/T021-stream-core-tester.md). |
+| BUG-041 | T021 / **Fixed in source** | Partitioning traces by source detached interruption markers from operations; recursive metrics failure could lose the terminal summary/control result. Correlation-complete groups now survive MCP refresh; corrupt metric inputs persist explicit incomplete/quarantined failure evidence before cleanup. | Original P1 at `1373130`, corrected `b4e6a9b`, integrated `825380f`. [Independent review and recheck](../state/reviews/T021-stream-review.md), [three independent lifecycle regressions](../state/reviews/T021-stream-tester.md) PASS. No successful comparison is inferred from invalid telemetry. |
 
 Evidence for BUG-001/002: [T020 task](../state/task-context/T020.md),
 [current DAG acceptance](TASK_GRAPH.md), and the saved candidate
@@ -34,17 +34,15 @@ Evidence for BUG-003/004/005: [T021 task and reproduced gaps](../state/task-cont
 [independent telemetry tests](../.worktrees/T021/tests/telemetry/).
 Worktree links are local development evidence and may move after integration.
 
-UUID candidate `1373130` passed 40 independent telemetry tests and 178 core Python
-tests, plus all Go packages. Source review still found BUG-041; passing those
-checks does not clear the failure path or authorize integration.
+The original UUID candidate `1373130` passed tests but failed source review on
+BUG-041. Corrective candidate `b4e6a9b` then passed independent source review,
+40 telemetry tests, three targeted lifecycle regressions and 187 core Python
+checks. All Go packages passed on its unchanged Go source; integrated main also
+passed the security Go suite, 40 telemetry tests and five security Python tests.
 
-At the last offline security execution, 11 malicious Runner proposals, eight
-error-classification cases, seven gateway rejections and five Python evidence tests
-passed. Three live suites
-were skipped. At the last independent telemetry execution, 28 tests passed against
-the metrics candidate. Those results do not cover every open finding above and
-do not establish T020/T021 completion. The UUID stream repair remains a candidate until its independent gates pass;
-documenting a proposal alone never proves its implementation.
+These are source/offline fixes. The live security suites remain UNRUN, and no
+OpenRouter adapter, hosted usage/cost or live-model success is established here.
+Details and exact candidate/test revisions remain in the linked reports.
 
 ## Fixed: contracts, grading and database behavior
 

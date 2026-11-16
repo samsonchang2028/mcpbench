@@ -6,7 +6,9 @@ are recorded in state/reviews/T041-planning.md. Apply [OPENROUTER_MIGRATION.md](
 GPT-OSS-20B via a verified strict-ZDR pinned provider, $10 aggregate initial cap;
 Sonnet deferred, Ollama optional/untouched. T020 is BLOCKED on missing live
 evidence; its source false-pass P1 and discovery coverage are repaired at 41adcb2
-with independent R/V. T021 is IMPLEMENTING the UUID stream repair.
+with independent R/V. T021 UUID/metrics/interruption source repairs are integrated
+through825380f with independent R APPROVE/V PASS; actual end-to-end v2 trace
+acceptance remains UNRUN, so T021 stays IMPLEMENTING.
 T042 is dependency-READY but not dispatched; T043–T045 are WAITING. After the
 documentation integration, the user authorized the two focused fixes; root owns
 their disjoint worktree assignments and independent gates. No live hosted

@@ -45,3 +45,25 @@ PYTHONDONTWRITEBYTECODE=1 /home/sfkim/projects/mcpbench/.venv/bin/python -m unit
 ## Limits and remaining evidence
 
 No observed production defect in these 40 checks. Go writer UUID freshness, actual subprocess restart/interruption `operation_stream_id` wiring, and cross-language contract behavior are **UNRUN by this tester**; production-focused tests and independent source review must establish those separately. Existing launcher tests use its synthetic transport/harness and historical fixtures, while the 12 new tests independently exercise Event v2 and the Python writer. These results do not constitute live Go/MCP/database/model/provider integration proof, real-process evaluator restart proof, security acceptance, or approval for startup/inference. Such runtime checks remain outside this admission. Root owns task status, source-review resolution and final integration.
+
+## Follow-up: interruption and quarantine repair candidate
+
+Production was refrozen at **`b4e6a9b9c054d245762d59c3c40348844c8d37c2`**, changing only `eval/runner/lifecycle.py` and its implementation tests atop `1373130`. The independent source reviewer found that source partitioning could break external interruption closure and that invalid metrics could recursively fail quarantine summary publication. The prior 40-test PASS did not cover those paths and is retained above with that limit. No independent test assertions or metadata changed for this follow-up; test tree remains **`4f65ab2a9bdd07a961300de3dffa8ba0789b4cdc`**. Both worktrees were clean and exact HEADs verified before/after checks.
+
+Same admission, pinned interpreter, environment and production candidate CWD as above. Exact independent suite rerun:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 /home/sfkim/projects/mcpbench/.venv/bin/python -m unittest discover -s /home/sfkim/projects/mcpbench/.worktrees/T021/tests/telemetry -p 'test_*.py' -q
+```
+
+Actual result: **40 tests in 4.241 seconds, all PASS, exit 0** (including all 12 UUID regressions).
+
+Independently inspected the three added implementation regressions and ran only those targeted tests, avoiding duplication of root's broader core checks:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 /home/sfkim/projects/mcpbench/.venv/bin/python -m unittest eval.runner.test_lifecycle.LifecycleTests.test_interrupted_v2_operation_retains_summary_and_control_result eval.runner.test_lifecycle.LifecycleTests.test_final_mcp_snapshot_keeps_host_markers_after_original_operations eval.runner.test_lifecycle.LifecycleTests.test_invalid_metric_inputs_quarantine_without_losing_summary_or_resetting -q
+```
+
+Actual result: **3 tests in 0.891 seconds, all PASS, exit 0**. These implementation-authored harness cases validate: external v2 interruption retains control/summary and unknown model usage; final continuous MCP snapshot preserves host interruption correlation while counting verifier tools; malformed metrics quarantine with schema-valid summary, null unavailable measurements and no additional reset/cleanup. These are not independently authored regressions, nor proof of real subprocess behavior.
+
+Updated verdict: **PASS for the 40 independent offline telemetry checks and the three explicitly listed focused implementation regressions on `b4e6a9b`**. No new observed failures. Remaining Go writer/cross-language/live-process/runtime/security limits above remain unchanged; root owns task completion and integration.

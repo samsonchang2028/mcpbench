@@ -26,3 +26,24 @@ PYTHONDONTWRITEBYTECODE=1 /home/sfkim/projects/mcpbench/.worktrees/T008/.venv/bi
   `T021-stream-tester.md` once the test author finishes their frozen run.
 
 Open source-review findings, if any, take precedence over these passing checks.
+
+## Corrective candidate and integrated-main checks
+
+Root independently reran the same core Python command on frozen clean
+`b4e6a9b9c054d245762d59c3c40348844c8d37c2`: **187 tests PASS in 23.482s**.
+Go code is unchanged from independently tested1373130. Source review recheck
+APPROVE and independent40telemetry+3targetedlifecycle PASS are separate reports.
+
+Integrated source helpera8393be/Eventv261fc50a/correction825380f matches reviewed
+candidate bytes for internal/, observability/, contracts/, eval/, launcher/,
+go.mod/go.sum; test tree throughcf42679 matches independent4f65ab2. Approved
+OpenRouter documentation amendments were preserved during merge.
+
+Post-integration cached checks from main:
+- Go `./tests/security` PASS0.163s with the existing pinned singlecore flags and
+  Python bridge; live suites remain gated.
+- Python independent telemetry discovery:40PASS4.153s.
+- Python security evidence discovery:5PASS0.105s.
+
+No image builds, SQL, startup, model/hosted calls or private reads. These results
+clear the bounded source repairs, not the parent tasks' live acceptance gates.

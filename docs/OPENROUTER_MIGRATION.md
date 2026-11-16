@@ -145,10 +145,11 @@ T045 can build its exporter after T023; the user owns chart work independently
 against the frozen export schema. No workers are authorized for runtime work by
 this plan alone.
 
-Existing findings remain open: T020's unknown-tool test accepts transport errors
-as denials and omits selected-protocol discovery coverage; T021's candidate can
-double-count duplicate named trace streams. Resolve and independently revalidate
-them; changing the model does not fix either. Existing local T040 and scripted
+Planning-time findings were T020 transport-error false denials/missing discovery
+coverage and T021 duplicate stream counting. Their source repairs are now reviewed,
+tested and integrated; see [BUGS.md](BUGS.md) for exact evidence and limits. Live
+security and end-to-end v2 trace acceptance remain unrun; changing the model does
+not waive either gate. Existing local T040 and scripted
 T019 results remain historical evidence only. Do not relabel completed tasks as
 hosted validation or discard preserved failed/quarantined runs.
 

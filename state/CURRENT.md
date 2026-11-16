@@ -19,13 +19,15 @@ focused repairs. Source false-pass P1 and discovery coverage fixed by security_f
 at d71e257, integrated at 41adcb2 after independent R APPROVE and root offline V
 PASS. Reports: state/reviews/T020-error-repair-{review,tester}.md. Three live
 security suites remain SKIP/UNRUN; no startup or live proof is inferred.
-T021 IMPLEMENTING: stream_fix owns the UUID Event v2/correlation repair inside
-.worktrees/T021-metrics; stream_regressions owns only a new independent telemetry
-regression file in .worktrees/T021. No overlapping writers. Candidate not accepted.
-Candidate1373130 passed independent all-Go/178-core-Python/40-telemetry checks,
-but source R found BUG-041: source partitioning breaks external interruption
-correlation and recursively loses failure summary/control result. Review is
-CHANGES REQUIRED; author repairs in the same lane before a new independent gate.
+T021 IMPLEMENTING only pending actual end-to-end v2 trace/summary acceptance.
+Metrics helpera8393be, UUID Eventv261fc50a and interruption recovery825380f are
+integrated; independent telemetry tests throughcf42679. Candidateb4e6a9b source
+R APPROVE,40telemetry+3targetedlifecycle+187corePython PASS; all-Go PASS on unchanged
+Go source. Main securityGo+40telemetry+5securityPython PASS after integration.
+Original1373130 P1 and repaired recheck preserved in T021-stream-review.md; core
+and independent reports in T021-stream-core-tester.md/T021-stream-tester.md.
+BUG-003/004/005/041 are fixed in source; no runtime or hosted success inferred.
+All source/test workers are frozen; reservations released after integration.
 T042 dependency-READY but not dispatched; T043–T045 WAITING. Hosted adapter,
 credential/provider/privacy/spend proof and inference remain unimplemented/unrun.
 The bug log is docs/BUGS.md; root owns metadata and all admission/integration.

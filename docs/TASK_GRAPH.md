@@ -4,16 +4,18 @@
 Current status:21 of 45 tasks DONE (T001–T019, T040 and T041). T041's reviewed
 documentation is integrated at 95ba670. T042 is dependency-READY but not dispatched;
 T043–T045 WAITING. The user subsequently authorized the two focused fixes.
-The security repair is integrated at 41adcb2; UUID stream work is in progress.
+The security repair is integrated at 41adcb2; reviewed UUID/metrics repairs are
+integrated through 825380f, with independent tests through cf42679.
 Runtime startup and paid calls remain gated. [OpenRouter migration](OPENROUTER_MIGRATION.md)
 supersedes native-Qwen-first requirements for unfinished work: GPT-OSS-20B first,
 strict ZDR/provider pinning, $10 aggregate initial cap, user-owned graphs.
 T019 deterministic real
 PostgreSQL/MCP/scripted-agent/Python evaluation passed, including expected failure,
 replay, concurrency, timeout retry and exact reset. Source127e06a integrated
-through ecd5d89 with independent R/V and runtime audit. T020 is BLOCKED on a
-missing live proof; its false-pass P1 is resolved in reviewed/tested source. T021 remains IMPLEMENTING with
-duplicate-stream counting unresolved. Neither gate is waived by the model change.
+through ecd5d89 with independent R/V and runtime audit. T020 is BLOCKED on
+missing live proof; its false-pass P1 is resolved in reviewed/tested source. T021
+remains IMPLEMENTING pending actual end-to-end trace/summary acceptance; its
+duplicate-stream and interruption-summary source bugs are fixed. Neither gate is waived by the model change.
 Hosted implementation, inference and later runtime work require their own gates.
 Prior failures and quarantines remain preserved.
 The older access observations below are historical.
@@ -106,7 +108,7 @@ claims that workers are currently running.
 | T018 | Build/start owned test stack and validate DB/oracle / O,V | T007,T010,T011,T015 | P0 | DONE | Sequential bounded build/start of owned test DB only; actual seed/migration/reset/grader adversarial tests pass against PostgreSQL; existing-service health unchanged, ports/limits checked; record results, preserve unrelated volumes. OwnedDB created healthy without host publication;9realPGtests+grant correction+productionbackend lifecycle passed, renewed independent retry3 admission and10realPGtests+productionbackend lifecycle PASS. R APPROVE/T018-backend-reviewer-v2.md,V PASS/T018-tester.md;source047c030+f2c4dc9 integrated0cfdc37+6996d07. Earlier RAM failures retained. |
 | T019 | Deterministic full-stack integration / O,V | T013,T014,T016,T017,T018 | P0 | DONE | Integrate telemetry, run real MCP with scripted model and Python harness; exact 25,000-cent draft graded, wrong writes fail, reset restores seed hash, replay/concurrent duplicate create one row; timeout-after-commit retry safe. Candidate127e06a integratedecd5d89; independent scoped sourceR/V and T019-runtime-tester.md PASS. Three real CLI scenarios plus two SDK regressions, all five cleaned/revoked; root full manifest/redaction/baseline checks PASS. Native inference remains UNRUN. |
 | T020 | Runtime security negative tests / V | T019 | P0 | BLOCKED | Specific-error P1 repaired and discovery coverage added: candidate d71e257 integrated41adcb2, independent source R APPROVE/offline V PASS in state/reviews/T020-error-repair-*.md. Live evidence remains UNRUN. Independent tests/security review and actual isolated runtime proof establish no grader/admin-secret access, denied calls cause zero writes and no model-controlled network/shell tools. Existing host-network residual reach documented. Hosted boundary is separately T044. |
-| T021 | Baseline observability/metrics verification / V | T019 | P0 | IMPLEMENTING | tests/telemetry use known synthetic durations/counts to verify metric attribution, null unavailable tokens/energy, cost denominator and failure records; one complete correlated trace/summary per attempt; tracing failure is visible. |
+| T021 | Baseline observability/metrics verification / V | T019 | P0 | IMPLEMENTING | Reviewed metrics/Event v2 UUID source b4e6a9b integrated through825380f; independent40telemetry+3lifecycle+187corePython and all-Go checks PASS; main telemetry/security checks PASS. tests/telemetry verify known counts/durations, missing data, failed-attempt costs and duplicate rejection. Actual end-to-end v2 trace/summary acceptance remains UNRUN; task not complete. Evidence: state/reviews/T021-stream-*.md. |
 | T022 | Hosted live-call readiness review / O,R,V | T020,T021,T044 | P0 | WAITING | Fresh host admission and DNS/TLS evidence, pinned GPT-OSS-20B provider/retention/price/config identity, verified strict ZDR settings and remaining aggregate spend; all deterministic checks/reviews pass, no open P0/P1, monitoring/abort controls ready. No local model residency prerequisite for hosted-only calls. |
 | T023 | One live OpenRouter draft / O,V | T022 | P1 | WAITING | Pinned openai/gpt-oss-20b emits MCP tool calls and persisted invoice matches independent oracle; replay stable, actual usage/cost/routing and host measurements saved; all charges fit remaining $10 tranche. Failure is retained, never substituted with scripted success or another provider/model. |
 | T024 | Extend to ten executable tools / D,M | T023,T045 | P1 | WAITING | Add seven specified read-only tools from catalog below, project/timesheet migrations/seeds and authorization checks; all ten execute real seeded queries; three-tool invoice unchanged and every tool has success/invalid/denied tests. |
