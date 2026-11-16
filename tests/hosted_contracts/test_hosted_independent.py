@@ -366,6 +366,11 @@ class HostedIndependent(unittest.TestCase):
         admission.update(key_effective_remaining_decimal_usd="0.0000000009",
                          key_effective_remaining_nano_usd=1, grant_nano_usd=1)
         self.reject("HostedAdmission", admission)
+        hidden_fraction = self.fixture("admission")
+        hidden_fraction.update(key_limit_decimal_usd="9.0000000001", key_limit_nano_usd=9000000000,
+                               key_effective_remaining_decimal_usd="9.0000000002",
+                               key_effective_remaining_nano_usd=9000000000)
+        self.reject("HostedAdmission", hidden_fraction)
 
     def test_input_bound_requires_supported_method_and_evidence(self):
         self.mutants("HostedCall", self.fixture("call"), {
