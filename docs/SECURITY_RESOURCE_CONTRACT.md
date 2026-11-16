@@ -1,5 +1,27 @@
 # Security and resource contract — v1
 
+## Current hosted-model amendment — 2026-11-15
+
+[OPENROUTER_MIGRATION.md](OPENROUTER_MIGRATION.md) is the approved direction;
+credential/runtime contracts await T042 and implementation/proof T043–T044.
+Only fictional authorized prompts, schemas and tool results may leave Node 1 via
+the fixed OpenRouter HTTPS adapter. Never send oracle answers, capabilities, API
+keys or DB/control credentials. A dedicated read-only API-key mount requires
+versioned launcher/mount/redaction contracts and new effective-runtime proof.
+Do not infer this from the old three-mount sandbox or enable provider-native tools.
+
+Pin one verified strict-ZDR endpoint with no fallbacks, required parameter support
+and explicit exclusion of Safety Retention in account/guardrail settings. Missing
+proof, unavailable route, unexpected provider or uncertain aggregate spend fails
+closed. $10 is the entire initial tranche, not a per-run limit. T042 defines key
+limits, conservative durable reservations and reconciliation; these are not yet
+implemented. Native Ollama, existing services/volumes and admission thresholds
+remain protected. Existing host-network residual reach is not egress isolation.
+
+T020's false-pass finding and the new hosted boundary both require independent
+review/testing. Earlier authorization/access snapshots below are historical,
+not evidence of current readiness or permission for live hosted execution.
+
 Current authorization: the active v1 goal permits routine eligible DAG work,
 including admitted runtime tasks, without repeated per-wave approval. This changes
 no security boundary, resource threshold or stop condition. Earlier doc-only wave

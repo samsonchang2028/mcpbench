@@ -1,10 +1,18 @@
 # MCPBench execution plan
 
-Current milestone: T001–T019 and T040 are DONE (20 tasks). T019 source and
-real deterministic workflow passed independent review/testing. T020 security and
-T021 metric verification are READY in disjoint test lanes; native readiness T022
-waits for both. Existing homelab services, failed-run schemas and volumes remain
-preserved. The approved gateway is the only loopback publisher.
+Current milestone: T001–T019 and T040 are DONE (20/45 tasks). T041 is CANDIDATE
+pending independent documentation R/V. Apply [OPENROUTER_MIGRATION.md](OPENROUTER_MIGRATION.md):
+GPT-OSS-20B via a verified strict-ZDR pinned provider, $10 aggregate initial cap;
+Sonnet deferred, Ollama optional/untouched. T020 is BLOCKED on a false-pass P1 and
+missing live evidence; T021 IMPLEMENTING with duplicate-stream finding unresolved.
+T042–T045 are WAITING. No live hosted evidence or implementation is claimed.
+Existing services, quarantines, volumes and the loopback-only gateway are preserved.
+
+Precedence: the 2026-11-15 amendment above, OPENROUTER_MIGRATION.md and the current
+DAG supersede all retained authorization/access/status snapshots below. Older
+phrases such as "latest user instruction" or "supersedes ... above" apply only
+to their historical wave, not this amendment. T041 authorizes documentation only:
+no application implementation, paid calls, container operations or goal restart.
 
 This document schedules [TASK_GRAPH.md](TASK_GRAPH.md), which owns IDs, edges,
 priorities, statuses and acceptance criteria. The user approved documentation-only T003–T005 execution. Application
@@ -17,7 +25,7 @@ DAG prerequisites and all relevant admission gates under the active goal. DAG wa
 | --- | --- | --- |
 | M0: verified host and frozen contracts | T001–T007,T040 | Full host inventory and admission, Git access, reviewed versioned product/evaluation/security contracts; no unresolved runtime assumptions masquerade as facts |
 | M1: deterministic invoice slice | T008–T021 | Pinned skeleton, fixture/oracle, real PostgreSQL/MCP and scripted agent checks pass; exact draft and idempotency verified; reset fingerprint stable; runtime security/metrics tests pass |
-| M2: live invoice slice | T022,T023 | One actual Qwen tool-calling task passes independent database oracle under monitoring; trace/model digest/config recorded; replay creates no duplicate |
+| M2: hosted live invoice and first graph dataset | T041–T045,T022,T023 | Reviewed hosted contracts/adapter/boundary, strict ZDR/provider/cap admission, real GPT-OSS-20B invoice passes independent oracle, replay stable; repeated development results and validated CSV/JSON exports include failures. User owns charts; hosted identity/version limitations explicit. |
 | M3: baseline catalog | T024,T025 | Ten executable authorized tools, project/timesheet fixtures and three recorded full-context smoke attempts; failures retained, not reclassified as successes |
 | M4: comparable strategies | T026–T032 | Frozen protocol plus full-context/semantic/hybrid/hierarchical adapters satisfy shared contracts, budgets and ACL tests; complete fairness gate |
 | M5: controlled campaign | T033,T039,T034 | Validated 10/100/1000 catalogs, admitted pilot, frozen repeat counts/order; all planned attempts recorded with state and config hashes |
@@ -25,7 +33,7 @@ DAG prerequisites and all relevant admission gates under the active goal. DAG wa
 
 M0 is complete, including verified model storage and the approved T040 probe.
 M1 remains incomplete at T019–T021's integration/security/metrics gates. M1/M2 remain separate so
-scripted-model success cannot be presented as live Qwen workflow success. No later
+scripted-model success cannot be presented as live hosted workflow success. No later
 milestone waives a failed earlier gate. T035 may proceed alongside the campaign
 after M4; M6 joins it.
 
@@ -39,8 +47,9 @@ after M4; M6 joins it.
 | W3 | T010, T011, T015, T017 | Oracle/fixtures, DB migrations, infrastructure and telemetry have disjoint files; cap at available worker slots. Tests authored before billing code. |
 | W4 | T012 and T016 after T010; T014 after T010; T018 after its four parents | Domain, evaluator and agent can develop separately against frozen contracts. Actual builds/integration are serialized by O on Node 1. |
 | W5 | T013 after T012; then T019 | MCP adapter completes before integration. O alone wires commands, config and telemetry across packages at the join. |
-| W6 | T020 and T021, then T022 | Independent read-only security and telemetry verification; fixes return to file owner. Fresh host/model admission before live call. |
-| W7 | T023 → T024 → T025 → T026 | Serial live proof, catalog extension, baseline and protocol freeze. No embeddings/index build before baseline evidence. |
+| W6 | T020 and T021; T041 → T042 → T043 | T041 docs can proceed despite unresolved runtime gates. T020 security and T021 telemetry have disjoint lanes. T042 shared contracts serialize before T043 agent/launcher edits. Existing P0/P1 stop rules remain. |
+| W6b | T044 after T020,T021,T042,T043 and refreshed T007; then T022 | Independent revised-boundary proof and one admitted harmless hosted probe, then fresh readiness review. No provider fallback, unproven retention or uncertain spend. |
+| W7 | T023 → T045 → T024 → T025 → T026 | Real invoice, repeated three-tool development baseline/exports for user charts, then ten-tool baseline/protocol. No embeddings/index build before baseline evidence. |
 | W8 | T027 and T028 | Selector interface and index artifacts can be independent after frozen protocol. |
 | W9 | T029, T030, T031 | Three selector implementations in disjoint subpackages; shared interfaces frozen. O integrates dependency changes. |
 | W10 | T032 → T033; T035 after T032 | Fairness review joins selectors. Pilot and scoped deterministic faults may be authored in parallel; expensive executions use one resource lease. |
@@ -85,18 +94,49 @@ flowchart TD
     O --> I
     V --> I
     I --> X[T020 / T021: security + metrics]
-    X --> R[T022: readiness]
-    R --> LIVE[T023: live Qwen draft]
+    D --> PLAN[T041: hosted plan]
+    C --> HC[T042: hosted contracts]
+    I --> HC
+    PLAN --> HC
+    HC --> HA[T043: hosted adapter]
+    A --> HA
+    X --> HP[T044: hosted boundary and probe]
+    G --> HP
+    HC --> HP
+    HA --> HP
+    HP --> R[T022: readiness]
+    X --> R
+    R --> LIVE[T023: live hosted draft]
+    LIVE --> EXPORT[T045: repeated baseline and exports]
+    X --> EXPORT
+    EXPORT --> TEN[T024: ten tools]
+    LIVE --> TEN
 ```
 
 The table in TASK_GRAPH.md is authoritative for all edges; the figure groups the
 parallel design/review nodes and omits the redundant T005→T015 edge. Neither Git
 nor host access blocks useful design. Both block a credible live slice. After
-T023 the main chain is T024→T025→T026, joining T027/T028 at the three selectors,
+T023 the main chain is T045→T024→T025→T026, joining T027/T028 at the three selectors,
 then T032→T033→T039→T034. T040 now additionally gates T008. Reporting additionally waits for the fault and concurrency
 branch T035→T036 before T037→T038.
 
 ## Delegation and exclusive file ownership
+
+Hosted migration lanes (T041–T045) supersede older model-specific assignments:
+
+| Owner/task | Exclusive surface | Independent review/testing |
+| --- | --- | --- |
+| Root / T041 | Current planning docs, DAG/state only | Frozen content hashes; R checks scope/security/methodology, V checks edges/counts/links/consistency. No source or runtime. |
+| Contract implementer / T042 | contracts/ version updates and assigned negative fixtures; root serializes shared manifests and contract docs | R verifies credential/spend/privacy boundaries; V exercises adversarial fixtures before adapter implementation. |
+| Adapter implementer / T043 | Proposed internal/openrouter/, assigned internal/agent/, cmd/agent/, launcher/ and config wiring | Start only after T042 freezes; no concurrent writers to shared agent/launcher/schema files. R reviews fixed candidate, V tests fake HTTP/ledger/secret failures. Root assigns exact files first. |
+| Root and independent V / T044 | New tests/openrouter/ and sanitized evidence; root alone operates admitted host resources | No overlap with T020 tests/security/ or T021 tests/telemetry/. New tests prove hosted secret boundary, routing and spending; real probe separately admitted. |
+| Export implementer / T045 | Proposed eval/export/ and export schema/docs | R/V verify all attempts and null/failure/cost semantics against immutable results. Runtime cohort root-only after fresh gates. |
+| User | analysis/notebooks/ and Altair/chart files | No agent edits without explicit assignment; user can work independently after export schema freezes. |
+
+These are planned lanes, not active worker reservations. Shared schemas/config and
+integration remain root-owned and serialized. T042 may be drafted without host
+access after T041; costly validation remains gated. No application implementation
+is dispatched by this documentation update.
 
 Apply [task-classifier](../agents/task-classifier.md) before dispatch. LIGHT
 maintenance uses one implementer and a focused check; obvious cases are classified

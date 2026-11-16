@@ -1,5 +1,33 @@
 # Evaluation plan
 
+## Current model and export amendment — 2026-11-15
+
+Apply [OPENROUTER_MIGRATION.md](OPENROUTER_MIGRATION.md) to current work. The first
+live cohort will use `openai/gpt-oss-20b` through one verified strict-ZDR provider;
+hosted compatibility is UNRUN. Freeze provider/model/settings/cache/retry policy,
+price snapshot and finite budgets before calls; changing them starts a new cohort.
+Preserve independent DB grading, resets, held-out separation and all four strategies.
+Keep historical Ollama/scripted evidence separately labeled. T021's duplicate
+stream finding remains unresolved; no hosted metrics claim follows from it.
+
+T042 defines usage/cost precision and missing-data contracts; T044 validates their
+mapping. Record actual model/provider/generation identity, reported tokens/cache/
+reasoning/cost and client request latency. Do not claim cloud energy or decoding
+speed from local CPU or end-to-end wall time. Failed and uncertain-charge requests
+remain in the aggregate $10 ledger; unresolved usage blocks new spending.
+
+T045 freezes a small repeated full-context development cohort before execution,
+within the remaining budget, then exports one row per planned attempt (including
+failures/not-started attempts with explicit status). CSV/JSON schema documents
+IDs/config/fixture hashes, task-success and comparison-valid flags, failure stage,
+latency components with units, token subtotals/completeness, cost/currency and null
+reasons. Validate exports against immutable results and known synthetic cases;
+never infer success from prose or filter failures away. Do not consume held-outs.
+The user owns Altair graphs/notebooks; agent work supplies data and definitions.
+
+Older candidate/status and native-model observations below are historical; the
+DAG and amendment define current readiness, not those dated observations.
+
 Current milestone: T006 machine-readable contracts and local validation now PASS
 independent review/testing; see contracts/README.md and state/handoffs/T006.md.
 The active v1 goal authorizes routine admitted DAG execution. Earlier documentation-

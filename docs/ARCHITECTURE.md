@@ -1,5 +1,17 @@
 # MCPBench v1 architecture
 
+## Current amendment — 2026-11-15
+
+[OPENROUTER_MIGRATION.md](OPENROUTER_MIGRATION.md) supersedes the model path,
+secret-delivery and hosted-measurement assumptions below. Approved target:
+`openai/gpt-oss-20b` via one pinned strict-ZDR OpenRouter provider, $10 aggregate
+initial spend. Sonnet is deferred; native Ollama remains optional and untouched.
+Go agent/server, Python evaluator, PostgreSQL, approved gateway and four strategies
+remain. T042 freezes new contracts before T043 adapter/launcher changes; T044 proves
+the new boundary. Existing code and completed evidence remain local/scripted.
+Hosted proof is UNRUN. Earlier design/status sections below are historical where
+they conflict with this amendment; they do not authorize the new runtime.
+
 Implementation status: the T006 static contract bundle is now approved under
 contracts/. Runtime components described here are still planned, not proven. T008 now pins
 Go/Python/SDK/protocol and image identities in [DEPENDENCIES.md](DEPENDENCIES.md);
@@ -19,7 +31,7 @@ flowchart TD
     L[Trusted host launcher] -->|prepare and grade/reset phases| E[Python evaluator container]
     L -->|sanitized request / bounded result| A[Go agent container]
     E -->|private benchmark network| P[(PostgreSQL)]
-    A -->|loopback 11434| O[Existing native Ollama / Qwen]
+    A -->|planned HTTPS model adapter| O[OpenRouter / pinned GPT-OSS-20B provider]
     A -->|MCP / loopback candidate 18081| M[Go billing MCP container]
     M -->|private benchmark network| P
     E --> R[Private oracle / summary / snapshots]

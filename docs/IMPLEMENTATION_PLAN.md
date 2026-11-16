@@ -1,5 +1,17 @@
 # Dependency-aware implementation plan
 
+Current model path (2026-11-15): apply [OPENROUTER_MIGRATION.md](OPENROUTER_MIGRATION.md)
+and DAG T041–T045. GPT-OSS-20B via OpenRouter is the first live target; Sonnet is
+deferred and native Ollama remains optional, unchanged. Hosted execution requires
+the revised contracts/adapter/security proof, strict-ZDR pinned provider, private
+key delivery and enforced $10 aggregate ceiling before T022/T023. Preserve all
+existing admission thresholds/stop rules; no local model-storage or residency
+work is needed for a hosted-only call, but project/Docker storage, >=20 GiB available
+RAM, sampling and baseline-health evidence still apply. Local optional experiments
+retain the full model-storage/residency gate. Fresh DNS/TLS/endpoint evidence is an
+additional hosted prerequisite, never permission for a paid call. The coarse P0–P7
+sequence and access snapshots below are historical; TASK_GRAPH.md owns readiness.
+
 Scheduling update (2026-11-07): [TASK_GRAPH.md](TASK_GRAPH.md) is now the
 authoritative task DAG and [EXECUTION_PLAN.md](EXECUTION_PLAN.md) assigns waves,
 ownership and review gates. The coarse sequence below is historical; retain the

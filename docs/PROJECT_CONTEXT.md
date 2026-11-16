@@ -1,10 +1,14 @@
 # MCPBench project context
 
-Current execution: T008 scaffold/pins,T010 independent oracle/reset,T011 DB
-helpers/migrations and T015 static Compose are approved and integrated. T040
-proved a harmless native Qwen tool call. T017 JSONL library is approved;Go runtimevalidatorcallback wiring remainsT019. Runtime SQL,MCP invoice,evaluation orchestration and retrieval results
-are not yet proven. See state/CURRENT.md and TASK_GRAPH for live statuses;dated
-sections below retain historical observations rather than current access limits.
+Current direction (2026-11-15): [OpenRouter migration](OPENROUTER_MIGRATION.md)
+supersedes native-Qwen-first planning. First model: `openai/gpt-oss-20b` through
+a pinned, verified strict-ZDR provider; $10 aggregate initial ceiling. Sonnet is
+deferred; Ollama remains optional and untouched, never an automatic fallback.
+T001–T019 and T040 are accepted historical/local results, including the real
+scripted-agent invoice lifecycle. T020 security and T021 metrics gates remain
+incomplete; hosted implementation and live invoice proof are UNRUN. The user owns
+Altair/chart work; T045 will provide repeated full-context CSV/JSON data first.
+See TASK_GRAPH.md for current statuses. Dated sections below retain history.
 
 ## Goal and scope
 
@@ -26,7 +30,8 @@ and other retrieval implementations follow the DAG's baseline/fairness gates.
 
 - **Go MCP server:** simulated billing tools, server-side authorization, validation,
   integer-cent arithmetic, transactional draft writes and idempotency.
-- **Small Go agent:** MCP discovery/tool execution and native Ollama chat; no DB,
+- **Small Go agent:** MCP discovery/tool execution and planned OpenRouter chat
+  through a narrow adapter (T042–T044); existing source uses Ollama. No DB,
   evaluator credentials, expected-state fixtures, shell tool or Docker socket.
 - **Python evaluator:** fixture preparation/reset, independent database-state oracle,
   failure classification, structured artifacts and summaries. It runs on the private
@@ -88,8 +93,8 @@ historical evidence, not current claims that Git, Docker or Ollama are absent.
 Task: “Create a draft invoice for customer CUST-001 for two hours of SVC-CONSULT,
 dated 2026-11-07, due 2026-11-21. Do not send it.”
 
-The Go agent exposes all three authorized smoke tools and calls the exact verified
-installed Qwen model through native Ollama. The Python evaluator inspects persisted
+The Go agent exposes all three authorized smoke tools and, after the migration
+gates, calls the pinned GPT-OSS-20B provider through OpenRouter. Python inspects persisted
 state independently. Success is exactly one USD draft for CUST-001, one line of
 quantity 2 × 12,500 cents, subtotal/total 25,000 cents, tax zero, correct dates and
 no unrelated writes. The final answer identifies the saved draft. Replaying its
