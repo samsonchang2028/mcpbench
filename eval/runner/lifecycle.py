@@ -332,11 +332,9 @@ class Evaluator:
                           db_pass=db.passed, answer_pass=answer.passed, budget_pass=budget_ok,
                           agent=agent, exit=record, failures=failures, trace_ok=trace_ok,
                           unauthorized=unauthorized)
-        # Invocation names retain source-local sequence/clock identity. The MCP
-        # stream is replaced by its complete final snapshot after verification.
-        self.state['metric_streams'] = {
-            source: [event for event in events if event['source'] == source]
-            for source in {event['source'] for event in events}}
+        # Keep host interruption markers with the operations they close. UUIDs
+        # retain independent clocks inside this correlation-complete input.
+        self.state['metric_streams'] = {'execution': events} if events else {}
         self.files.write('evidence/original.json', {k: self.state[k] for k in
                          ('original_pass', 'db_pass', 'answer_pass', 'budget_pass', 'failures', 'trace_ok')})
         self.event('grading.completed', 'grading', {'workflow_kind': self.request['workflow_kind'], 'task_success': original, 'original_assertions':
@@ -368,6 +366,8 @@ class Evaluator:
     def finalize(self, prior):
         original = self.state['original_pass']
         require(original is prior['original_pass'], 'original_changed')
+        # Reject corrupt metric inputs before processing verifier evidence or cleanup.
+        attempt_details(self.state.get('metric_streams', {}))
         verification = prior['action'] == 'verify'
         result, replay, verifier_settled, calls = None, None, None, 0
         receipt = self.state['receipt']
@@ -403,16 +403,23 @@ class Evaluator:
                 verifier = self.files.read_jsonl('events/verifier.jsonl')
                 mcp = self.files.read_jsonl('events/mcp-final.jsonl')
                 for rows in (verifier, mcp):
-                    validate_event_stream(rows)
                     require(all((event['run_id'], event['attempt_id']) ==
                                 (self.scope.run_id, self.scope.attempt_id) for event in rows), 'metric_scope')
                 require(all(event['source'] == 'agent' and event['phase'] == 'verification'
                             for event in verifier), 'verifier_trace_authority')
                 require(all(event['source'] == 'mcp' for event in mcp), 'mcp_trace_authority')
-                require(mcp[:len(streams.get('mcp', []))] == streams.get('mcp', []), 'mcp_trace_prefix')
-                streams.update(verifier=verifier, mcp=mcp)
+                original_events = [event for rows in streams.values() for event in rows]
+                original_mcp = [event for event in original_events if event['source'] == 'mcp']
+                require(mcp[:len(original_mcp)] == original_mcp, 'mcp_trace_prefix')
+                # Replace the continuous MCP snapshot, retaining host markers and
+                # their target operations together. Never renumber raw events.
+                execution = original_events + mcp[len(original_mcp):]
+                validate_event_stream(execution)
+                validate_event_stream(verifier)
+                self.state['metric_streams'] = {'execution': execution, 'verifier': verifier}
             except Exception:
                 artifact_complete = False
+        attempt_details(self.state.get('metric_streams', {}))
         if not artifact_complete:
             self.state['failures'].append(failure('operations', 'artifact_incomplete'))
         # Preserve settled state, original and verification before any reset.
@@ -441,6 +448,7 @@ class Evaluator:
                                      artifact_complete, comparison, not cleaned, calls, verification_assertions)
         eref = self.files.write('evidence/evaluation.json', evaluation, contract='EvaluationResult')
         metrics = evaluation['metrics']
+        artifact_complete = evaluation['artifact_complete']
         self.files.write('evidence/metrics-availability.json', {
             'schema_version': 1, 'trace_complete': artifact_complete,
             'cpu_ms': 'not_measured', 'lifecycle_latency_ms': 'host_summary_separate_scope',
@@ -449,7 +457,9 @@ class Evaluator:
             'required_tool_recall': 'measured' if metrics['required_tool_recall'] is not None else 'selection_or_required_set_unavailable',
             'prompt_tokens': 'partial_or_unavailable' if metrics['missing_token_components'] else 'reported',
             'output_tokens': 'partial_or_unavailable' if metrics['missing_token_components'] else 'reported'})
-        self.files.write('evidence/metrics-details.json', attempt_details(self.state.get('metric_streams', {})))
+        details = ({'schema_version': 1, 'status': 'unavailable', 'reason': 'invalid_metric_streams'}
+                   if self.state.get('metric_error') else attempt_details(self.state.get('metric_streams', {})))
+        self.files.write('evidence/metrics-details.json', details)
         # Final result publication is part of evidence; the final manifest is saved
         # after the result and excludes only its own bytes, avoiding self hashing.
         row = self.result('complete' if cleaned else 'quarantine', original=original, receipt=receipt,
@@ -478,11 +488,22 @@ class Evaluator:
                                 (not original or self.request['workflow_kind'] == 'read_only') else
                                 'not_started' if not record else 'settlement_unknown')
         post = self.budget.observation()['elapsed_ms'] if self.budget else None
-        metrics = aggregate_attempt(self.state.get('metric_streams', {}),
-                       task_latency_ms=record['duration_ms'] if record else None,
-                       lifecycle_latency_ms=None, post_agent_ms=post,
-                       required_tool_ids=self.task.get('required_tool_ids'),
-                       relevant_tool_ids=self.task.get('relevant_tool_ids'))
+        metric_options = dict(task_latency_ms=record['duration_ms'] if record else None,
+                              lifecycle_latency_ms=None, post_agent_ms=post,
+                              required_tool_ids=self.task.get('required_tool_ids'),
+                              relevant_tool_ids=self.task.get('relevant_tool_ids'))
+        try:
+            metrics = aggregate_attempt(self.state.get('metric_streams', {}), **metric_options)
+        except Exception:
+            # Preserve malformed evidence, but do not revalidate it while writing
+            # the failed summary (including invoke's quarantine recovery path).
+            self.state['metric_error'] = 'invalid_metric_streams'
+            self.state['trace_ok'] = False
+            failures = self.state.setdefault('failures', [])
+            if not any(row['code'] == 'artifact_incomplete' for row in failures):
+                failures.append(failure('operations', 'artifact_incomplete'))
+            artifacts = comparison = False
+            metrics = aggregate_attempt({}, **metric_options)
         # Frozen verifier result is authoritative even for legacy in-memory
         # harnesses without a separate verifier JSONL. Costs use JSONL when present.
         metrics.update(unauthorized_executions=self.state.get('unauthorized', 0), verifier_calls=calls)

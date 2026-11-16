@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from uuid import uuid4
 
 from contracts.validate import canonical_hash, load_file, payload_hash, validate
 from eval.grading.test_oracle import case, trace
@@ -157,6 +158,109 @@ class LifecycleTests(unittest.TestCase):
             if not malformed_verifier:
                 inputs['verifier_result'] = vref
         return self.evaluator(backend).invoke(self.request('finalize', backend, prior, inputs))
+
+    def interrupted_invoice_trace_rows(self, rows):
+        for event in rows:
+            event.update(schema_version=2, stream_id='12345678-1234-4234-8234-123456789abc')
+        start = dict(rows[0], stream_id=str(uuid4()), source='agent',
+                     event_id='model-start', call_id='model-one', event_type='model.started',
+                     phase='agent', sequence=1, elapsed_ms=0,
+                     data=dict(model_digest='a'*64, prompt_hash='b'*64))
+        marker = dict(start, stream_id=str(uuid4()), source='launcher', event_id='host-interrupt',
+                      event_type='operation.interrupted', phase='operations', status='interrupted',
+                      elapsed_ms=1000, data=dict(operation_stream_id=start['stream_id'],
+                      operation_source='agent', operation_kind='model', operation_call_id='model-one',
+                      reason='deadline'))
+        marker.pop('call_id')
+        return [start, *rows, marker]
+
+
+    def test_interrupted_v2_operation_retains_summary_and_control_result(self):
+        b = ScriptedBackend()
+        self.invoice_trace = lambda backend, original=self.invoice_trace: self.interrupted_invoice_trace_rows(original(backend))
+        p = self.prepare(b)
+        g = self.grade(b, p, timeout=True)
+        self.assertEqual(g['action'], 'finalize', g)
+        self.assertFalse(g['original_pass'])
+        f = self.finish(b, g)
+        self.assertEqual(f['action'], 'complete', f)
+        self.assertEqual(self.files.load('control/finalize-result.json', 'ControlResult'), f)
+        summary = self.files.read(f['outputs']['evaluation'], 'EvaluationResult')
+        self.assertFalse(summary['task_success'])
+        self.assertTrue(summary['artifact_complete'])
+        self.assertIsNone(summary['metrics']['prompt_tokens'])
+        self.assertEqual(summary['metrics']['missing_token_components'], 2)
+        details = self.files.load('evidence/metrics-details.json')
+        self.assertEqual(details['execution']['availability']['inference_ms'], 'interrupted')
+
+    def test_final_mcp_snapshot_keeps_host_markers_after_original_operations(self):
+        from unittest.mock import patch
+        b = ScriptedBackend()
+        self.invoice_trace = lambda backend, original=self.invoice_trace: self.interrupted_invoice_trace_rows(original(backend))
+        p = self.prepare(b)
+        g = self.grade(b, p)
+        self.assertEqual(g['action'], 'verify', g)
+        saved = self.files.load('private/settle-grade-state.json')
+        mcp = [event for event in saved['metric_streams']['execution'] if event['source'] == 'mcp']
+        verifier = deepcopy(mcp)
+        verifier_id = str(uuid4())
+        suffix = deepcopy(mcp)
+        for index, (client, server) in enumerate(zip(verifier, suffix), 1):
+            client.update(stream_id=verifier_id, source='agent', phase='verification')
+            server.update(sequence=index+len(mcp), phase='verification')
+            server['event_id'] += '-verification'
+            server['call_id'] += '-verification'
+        load, read = self.files.load, self.files.read_jsonl
+        def production_trace_config(path, *args, **kwargs):
+            value = load(path, *args, **kwargs)
+            if path == 'private/settle-grade-state.json':
+                value['config']['trace_paths'] = ['events/agent.jsonl', 'events/mcp.jsonl']
+            return value
+        def final_trace(path):
+            if path == 'events/verifier.jsonl':
+                return verifier
+            if path == 'events/mcp-final.jsonl':
+                return mcp + suffix
+            return read(path)
+        with patch.object(self.files, 'load', side_effect=production_trace_config), patch.object(self.files, 'read_jsonl', side_effect=final_trace):
+            f = self.finish(b, g)
+        self.assertEqual(f['action'], 'complete', f)
+        summary = self.files.read(f['outputs']['evaluation'], 'EvaluationResult')
+        self.assertTrue(summary['task_success'])
+        self.assertTrue(summary['comparison_valid'])
+        self.assertTrue(summary['artifact_complete'])
+        self.assertEqual(self.files.load('evidence/metrics-details.json')['verification']['tool_calls'], 1)
+
+    def test_invalid_metric_inputs_quarantine_without_losing_summary_or_resetting(self):
+        from unittest.mock import patch
+        b = ScriptedBackend()
+        p = self.prepare(b)
+        g = self.grade(b, p)
+        self.assertEqual(g['action'], 'verify', g)
+        load = self.files.load
+        def malformed_metrics(path, *args, **kwargs):
+            value = load(path, *args, **kwargs)
+            if path == 'private/settle-grade-state.json':
+                value['metric_streams'] = {'malformed': [{'schema_version': 2}]}
+            return value
+        with patch.object(self.files, 'load', side_effect=malformed_metrics):
+            f = self.finish(b, g)
+        self.assertEqual(f['action'], 'quarantine', f)
+        self.assertEqual(self.files.load('control/finalize-result.json', 'ControlResult'), f)
+        summary = self.files.load('evidence/finalize-quarantine-evaluation.json', 'EvaluationResult')
+        self.assertFalse(summary['artifact_complete'])
+        self.assertFalse(summary['comparison_valid'])
+        self.assertTrue(summary['quarantined'])
+        self.assertEqual(summary['overall_status'], 'failed')
+        self.assertTrue(any(row['code'] == 'artifact_incomplete' and row['disposition'] == 'terminal'
+                            for row in summary['failures']))
+        for field in ('prompt_tokens', 'output_tokens', 'cost_usd', 'energy_joules', 'lifecycle_latency_ms'):
+            self.assertIsNone(summary['metrics'][field])
+        self.assertEqual(summary['metrics']['missing_token_components'], 2)
+        self.assertEqual(b.calls.count('reset'), 1)
+        self.assertNotIn('seal-verifier', b.calls)
+        self.assertNotIn('cleaned', b.calls)
+        self.assertFalse((self.files.root / 'evidence/evaluation.json').exists())
 
     def test_evaluator_phases_have_distinct_streams_and_local_sequences(self):
         from contracts.validate import validate_event_stream
