@@ -35,7 +35,7 @@ R APPROVE, independent23 adversarial+209 rootcorePython PASS, both CLIs VALID;
 historical10hashes unchanged. Lost prior job1845 result was not assumed; fresh
 209run completed23.857s. Go code unchanged from prior all-Go compatibility PASS.
 Earlier premature acceptance/reopening and BUG042–045 findings remain documented.
-T043 dependency-READY for offline adapter/hostledger/launcher; T044–T045 WAITING.
+T043 IMPLEMENTING offline adapter/hostledger/launcher in exclusive lanes; T044–T045 WAITING.
 Actual credentials/mounts/durable storage/provider/privacy/spend enforcement and
 inference remain UNRUN; no runtime evidence is inferred from fictional examples.
 Source/review/test workers finished and reservations released.
@@ -69,3 +69,9 @@ Current-state verification proves all five completed scopes cleaned/revoked.
 User edits docs/architecture-diagram.html deletion, WORKFLOW.md/assets are unrelated;
 preserve, never stage them. Next source work uses disjoint tests/security and
 telemetry lanes; root retains all shared code/runtime/status ownership.
+
+## T043 dispatch
+Shared wire/artifact interface and lanes frozen in state/task-context/T043.md.
+Go owner: internal/openrouter, agent/cmd and narrow writer accessor. Host owner:
+launcher/evaluator metrics and versioned hosted-only integration metadata.
+Independent tester: tests/openrouter + tests/hosted_runtime. No paid/runtime work.

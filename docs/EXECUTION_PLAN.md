@@ -13,7 +13,7 @@ T042 final ingress correction ae5449f is accepted atd1b27f9 after R APPROVE,
 23 independent adversarial+209 core Python PASS and both CLIs VALID. Earlier
 initial acceptance/reopening for BUG045 remains documented; the final interface
 supplies concrete pre-call data through the same four-mount boundary. T043 is
-READY for offline implementation; T044–T045 WAITING. No real provider/key/privacy/
+IMPLEMENTING offline in Go and Python host lanes; T044–T045 WAITING. No real provider/key/privacy/
 storage/spend enforcement or live-model success is claimed by these contracts.
 Existing services, quarantines, volumes and the loopback-only gateway are preserved.
 
