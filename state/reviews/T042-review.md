@@ -195,3 +195,64 @@ pre-call entry independently of final-output validation; reject missing/mismatch
 config, admission, grant, launch or reserved-ledger identity and implicit local
 fallback. Root has assigned this repair; review remains open until a new frozen
 candidate and independent evidence are available.
+
+## BUG045 successor review — ae5449f
+
+Frozen candidate: `ae5449ff8ecbba0dc1b794f8958a2701b84c0aa3`, inspected in
+`.worktrees/T042-contracts` against parent
+`eceb345270282980bf9957aabc763ec58932c4f6`. Current independent source-review
+verdict: **APPROVE**. BUG045 is resolved at the contract boundary for this
+revision. No new P0/P1 was identified. The earlier findings and CHANGES REQUIRED
+verdicts above remain historical evidence; this review does not mark T042 DONE.
+
+- `HostedInvocation` is closed and separately registered. Its actual request,
+  config, admission, own fresh reserved grant and reserved-ledger hash arrive at
+  the existing request mount. Neither prior ledger rows nor final calls, trace,
+  result or ledger_after are required by `validate_hosted_invocation`. Both public
+  module exports reach the same shape-first semantic validation path.
+- `contracts/hosted_validate.py:211` checks config/admission hashes, run/attempt/
+  grant identity, evidence-hash agreement, admission-relative freshness, exact
+  raw key capacity arithmetic, zero settled/full outstanding state, empty prior
+  request/generation IDs, complete eight-call prefunding and public/config budget
+  agreement. Closed component schemas retain fixed route/backend/settings and
+  policy. The reserved-ledger hash cannot be the pre-reservation hash. Actual
+  inclusion/authenticity cannot be proved from a receipt alone, and is correctly
+  assigned to trusted host durable admission rather than claimed by this API.
+- `contracts/hosted_validate.py:233` binds all duplicated bundle input objects
+  to the invocation, the grant to the appended reserved-ledger row and the
+  reserved-ledger hash to that full snapshot. Launch hashes the entire canonical
+  invocation and checks the request mount size against the same canonical byte
+  length. Existing canonicalization emits UTF-8 compact sorted JSON without a
+  trailing newline. The protocol requires those exact bytes at the mount and
+  explicitly distinguishes pretty-printed examples from mounted bytes.
+- There is no hash cycle: config -> admission (which references ledger_before)
+  -> reserved grant/ledger -> invocation -> launch. The invocation contains no
+  launch or final-output reference. Bundle linkage retains consecutive ledger
+  transitions and preservation of all past rows outside the agent envelope.
+- The protocol now specifies strict bounded discriminator dispatch before key
+  access, terminal rejection of malformed/unknown hosted inputs, no local retry
+  fallback and an exact legacy-schema-only local branch when kind is absent.
+  The verifier retains its existing model-free request contract. Four mounts,
+  exact argv and empty environment are retained; no private credential value,
+  oracle field, aggregate ledger history or extra service/channel was introduced.
+  These are explicit T043 implementation requirements, not implemented CLI proof.
+- BUG042 exact raw decimal comparisons, BUG043 invalid-response retention and
+  terminal/comparison restrictions, and BUG044 retained charged transient retry
+  completion logic are unchanged. The affected drift fixture now rebinds its
+  invocation after changing admission inputs. The new focused cases cover
+  pre-output validation, closed discriminator/private boundary, mismatched
+  bindings, stale metadata, insufficient prefunding and bundle/launch substitution.
+- All eleven changed paths are within contracts. Historical `contracts/v1` and
+  `contracts/v2` have no diff against `7936cc9`. The hosted schema SHA-256 observed
+  with `sha256sum` is
+  `b53d7f57a6b8030c71570ea5324c6b69cce8bdf7604ccdd7f7bd4b0f48bec114`,
+  matching its manifest. The frozen worktree remained clean during inspection.
+
+This reviewer used read-only source/Git/hash inspection and wrote only this
+appendix; no tests, Python imports, startup, private material, credential or
+network operations were executed. Independent tester results and root regression
+checks remain separate required acceptance evidence. Schema validity does not
+prove actual mounted bytes/ownership/isolation, current-clock freshness, provider
+policy or key enforcement, durable reservations, non-replay or aggregate capacity;
+T043/T044 must implement and prove those gates before any hosted execution. This
+source approval authorizes no task completion, startup or paid call.

@@ -56,7 +56,7 @@ Details and exact candidate/test revisions remain in the linked reports.
 
 | ID | Task / status | Problem and correction required | Evidence and limits |
 | --- | --- | --- | --- |
-| BUG-045 | T042 / **Open, P1; task reopened before adapter dispatch** | HostedRequest includes only config/admission hashes and a grant ID, but the fixed four-mount launch provides no actual config/admission/grant objects for the agent before its first call. The adapter cannot recover those values from hashes. Initial task acceptance missed this end-to-end prerequisite. | Root completion audit and [independent confirmation](../state/reviews/T042-review.md) at `eceb345`. Add a closed HostedInvocation envelope inside the existing request file, dedicated pre-call validation and launch/bundle bindings. No additional mount, full ledger history, secret value, or implicit local fallback. No adapter or hosted call was started. |
+| BUG-045 | T042 / **Fixed in source after reopening** | The fixed launch supplied only config/admission hashes, not the actual pre-call values. A closed HostedInvocation now carries concrete request/config/admission and one reserved grant through the existing request file; pure validation works before calls/results exist and binds launch/bundle/hash/size. | Original eceb345; corrected ae5449f integratedd1b27f9. [Independent review](../state/reviews/T042-review.md) APPROVE, [23 independent tests](../state/reviews/T042-tester.md) and209 core Python PASS. No additional mount, global ledger history, secret value or implicit local fallback; actual runtime remains T043/T044. |
 
 ## Fixed: contracts, grading and database behavior
 

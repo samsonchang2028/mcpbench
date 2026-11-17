@@ -1,7 +1,7 @@
 # Hosted protocol v1 (T042)
 
-T042 accepted these offline contracts at source `eceb345`, integrated through
-`c6ff8e0`. They are not an implemented T043 adapter or a live provider/key/privacy/
+T042 accepted the final offline contracts at source `ae5449f`, integrated at
+`d1b27f9` after correcting the pre-call invocation boundary. They are not an implemented T043 adapter or a live provider/key/privacy/
 spend attestation. See [acceptance evidence](../state/handoffs/T042.md). All example identities, evidence
 hashes, endpoints beneath the provider slug, and prices are fictional. Historical
 v1 and Event v2 retain their exact bytes and meaning. Business rows, invoice

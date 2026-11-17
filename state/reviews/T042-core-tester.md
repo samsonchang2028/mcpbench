@@ -39,3 +39,18 @@ Source integrated e368ea6/60db967/c6ff8e0; independent fixtures throughcc6b8dc.
 Main contracts/Makefile exactly matched reviewed source and tests/hosted_contracts
 matched independentc9d3c35 before acceptance-status documentation updates. Main
 independent discovery:20PASS0.754s; HostedBundle CLI:VALID. No runtime operations.
+
+## BUG045 final ingress revalidation — 2026-11-17
+
+The previous core job1845 handle was missing when resumed; no final result was
+assumed. Root obtained fresh60.335s admission with24.11GiB minimum RAM, adequate
+disk, zero swap and unchanged27-container baseline in
+artifacts/admission/t042-offline-20261117.json, then reran the same core command
+on clean ae5449ff8ecbba0dc1b794f8958a2701b84c0aa3: **209 PASS in23.857s**.
+Source stayed frozen/clean. No Go/app source or historical contract changes.
+
+Source integratedd1b27f9 and independenttestsa8330f6 through4dcbcb7. Final
+independent23-adversarial and both CLI checks are in T042-tester.md; source
+APPROVE recheck in T042-review.md. Main invocation/contract/test bytes matched
+frozen candidates before acceptance metadata edits; operator examples remain
+fictional and actual enforcement is UNRUN.

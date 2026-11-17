@@ -10,7 +10,7 @@ authorization only. The user subsequently resumed the goal and explicitly approv
 integrating these documents only: "Integrate docs only; I’ll own the fixes."
 This grants no runtime startup or paid-call authorization.
 
-21/45 DONE: T001–T019,T040,T041. T042 reopened after initial acceptance. Reviewed T041 content integrated at 95ba670;
+22/45 DONE: T001–T019,T040,T041,T042. Final BUG045 correction accepted. Reviewed T041 content integrated at 95ba670;
 all 12 frozen file hashes matched independent R APPROVE/V PASS evidence, and root
 rechecked all 45 DAG nodes/references/cycles before integration. See
 state/reviews/T041-planning.md and state/handoffs/T041.md.
@@ -28,16 +28,17 @@ Original1373130 P1 and repaired recheck preserved in T021-stream-review.md; core
 and independent reports in T021-stream-core-tester.md/T021-stream-tester.md.
 BUG-003/004/005/041 are fixed in source; no runtime or hosted success inferred.
 All source/test workers are frozen; reservations released after integration.
-T042 REOPENED/IMPLEMENTING: initial eceb345 source and c9d3c35 fixtures integrated
-throughc6ff8e0/cc6b8dc after R/V, but root pre-adapter completion audit found BUG045:
-HostedRequest carries hashes only, with no allowed channel for concrete config,
-admission and grant before first call. Initial DONE was premature; original
-review/test evidence remains scoped to its checked behaviors.
-Corrective HostedInvocation inside existing request.json adds bound config,
-admission and single reserved grant, not full ledger history. No extra mount,
-port/service or backend fallback. Source/test workers resumed in their exclusive
-T042 worktrees; new independent R/V required before T043. T043–T045 WAITING.
-Actual runtime/provider/key/storage/spend enforcement and inference still UNRUN.
+T042 DONE final: ingress correction ae5449ff8ecbba0dc1b794f8958a2701b84c0aa3
+integratedd1b27f9; independent tests a8330f6 through4dcbcb7. Fresh2026-11-17 sample
+60.335s/min24.11GiB/diskpass/zeroswap/27baselineunchanged admitted cached tests.
+R APPROVE, independent23 adversarial+209 rootcorePython PASS, both CLIs VALID;
+historical10hashes unchanged. Lost prior job1845 result was not assumed; fresh
+209run completed23.857s. Go code unchanged from prior all-Go compatibility PASS.
+Earlier premature acceptance/reopening and BUG042–045 findings remain documented.
+T043 dependency-READY for offline adapter/hostledger/launcher; T044–T045 WAITING.
+Actual credentials/mounts/durable storage/provider/privacy/spend enforcement and
+inference remain UNRUN; no runtime evidence is inferred from fictional examples.
+Source/review/test workers finished and reservations released.
 The bug log is docs/BUGS.md; root owns metadata and all admission/integration.
 The current wave completed contracts/offline fixtures; runtime remains gated. No inference
 since T040 harmless native probe is claimed by the preserved evidence below.

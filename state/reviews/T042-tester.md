@@ -1,8 +1,9 @@
 # T042 independent tester evidence
 
-Status: independent expanded acceptance **PASS** on repaired frozen candidate
-`eceb345270282980bf9957aabc763ec58932c4f6` (20 tests). The original candidate's
-17-test PASS and subsequent review-regression FAIL remain recorded below.
+Status: **REOPENED / BUG045 ingress repair pending**. Root identified that the
+four-mount launch supplied hashes without concrete hosted runtime inputs. The
+20-test PASS on `eceb345270282980bf9957aabc763ec58932c4f6` does not cover or clear
+this new P1 gap. Earlier PASS and FAIL observations remain recorded below.
 No runtime or paid-call claim.
 
 ## Scope and identity
@@ -149,3 +150,76 @@ not establish exhaustive correctness, authenticated external evidence, real key
 or file enforcement, runtime durability, provider eligibility or live success;
 those checks remain **UNRUN**. Root owns core-suite results, review disposition,
 integration and task status.
+
+## BUG045 ingress repair — reopened acceptance
+
+Root found that the four-mount launch provided hosted hashes without the concrete
+configuration/admission/reserved-grant inputs required before the first call.
+The earlier 20-test PASS was insufficient for this new gap and is not used as
+evidence that ingress was executable.
+
+Renewed offline execution admission:
+`artifacts/admission/t042-offline-reopen-20261116.json` (root supplied PASS:
+60.257-second sample, minimum 24.17 GiB available RAM, disk thresholds met, no
+swap activity during the sample, existing 27-container baseline unchanged).
+
+Independent tests add three ingress methods and include the new invocation in
+positive/offline/closed-object checks. Coverage includes standalone validation
+before outputs/calls/results exist; required concrete request/config/admission
+and single reserved grant; exact hosted discriminator; amount/identity/hash
+cross-binding; exclusion of oracle/secret/full-ledger-history/output extras;
+and bundle/launch/request-mount byte/hash binding while retaining four mounts.
+Existing positive fixture helpers synchronize the invocation only when they
+legitimately modify its inputs; negative assertions remain strict.
+
+Inflight repaired-source feedback run: same command and production CWD above,
+**23 tests PASS**, `Ran 23 tests in 1.102s`, exit 0. This run does not claim a
+frozen production candidate. Final expanded acceptance awaits source freeze.
+
+## BUG045 frozen ingress acceptance — 2026-11-17
+
+Independent tester verdict: **PASS for the required T042 static contract surface**.
+This supersedes the reopened/pending status for that surface only; all earlier
+observed failures and inflight results above remain historical evidence.
+
+- Frozen production HEAD: `ae5449ff8ecbba0dc1b794f8958a2701b84c0aa3` in
+  `/home/sfkim/projects/mcpbench/.worktrees/T042-contracts`.
+- Frozen independent test HEAD: `a8330f6fd7ea0078487f9d3797221f78de1736ca` in
+  `/home/sfkim/projects/mcpbench/.worktrees/T042-tests`.
+- Both exact HEADs and empty `git status --short` were independently verified
+  immediately before and after all three commands. Neither source nor tests
+  changed. No test/production edits were made for this acceptance run.
+- Execution waited for root's fresh PASS admission at
+  `artifacts/admission/t042-offline-20261117.json`, timestamp
+  `2026-11-17T19:23:34.598503+00:00`: 60.335-second sample, minimum 24.11 GiB
+  available RAM, project/Docker disk above 20 GiB, unchanged swap counters and
+  unchanged 27-container baseline. The receipt was read before execution.
+
+Exact commands, all run from production CWD
+`/home/sfkim/projects/mcpbench/.worktrees/T042-contracts`:
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 /home/sfkim/projects/mcpbench/.worktrees/T008/.venv/bin/python -W error::ResourceWarning -m unittest discover -s /home/sfkim/projects/mcpbench/.worktrees/T042-tests/tests/hosted_contracts -v
+PYTHONDONTWRITEBYTECODE=1 /home/sfkim/projects/mcpbench/.worktrees/T008/.venv/bin/python -W error::ResourceWarning -m contracts.validate HostedInvocation contracts/hosted/v1/invocation.example.json
+PYTHONDONTWRITEBYTECODE=1 /home/sfkim/projects/mcpbench/.worktrees/T008/.venv/bin/python -W error::ResourceWarning -m contracts.validate HostedBundle contracts/hosted/v1/bundle.example.json
+```
+
+Actual results: **23 tests PASS**, `Ran 23 tests in 1.126s`, `OK`, exit 0;
+Invocation CLI `VALID: HostedInvocation`, exit 0; Bundle CLI
+`VALID: HostedBundle`, exit 0. ResourceWarning was promoted to an error in all
+three invocations. The import-origin assertion passed against production CWD.
+
+| Criterion | Result | Observed evidence and limit |
+| --- | --- | --- |
+| Complete pre-call ingress | PASS | Standalone invocation validates before outputs/calls/results exist; missing concrete inputs, wrong discriminator, and private/history/output extras reject |
+| Config/admission/grant binding and prefunding | PASS | Identity, hashes, evidence, amounts and fresh single reserved receipt mutations reject |
+| Existing request mount binds actual invocation | PASS | Bundle substitution, invocation hash, reserved-ledger hash and canonical byte-size mutations reject; four mounts retained |
+| Historical contract/invoice compatibility | PASS | All ten independently pinned historical SHA-256 values match |
+| Route/policy/settings, secrets, exact lifetime money, usage, retry/crash and TTL contracts | PASS | All previous independent adversarial methods pass, including BUG042 and typed invalid-response/retry regressions |
+| CLI registration and offline examples | PASS | Both documented invocation/bundle CLI checks accept; positive fixture checks run with socket creation forbidden |
+| Actual credentials, provider/key/privacy enforcement, file mounts, runtime dispatch/storage/durability and live inference | UNRUN | T043/T044; static acceptance cannot establish external truth or runtime enforcement |
+
+No new defect was observed. This run does not claim exhaustive correctness or
+actual pre-call execution by a wired agent. Source review is separate, and the
+core Python suite is root-owned; this tester does not claim the stopped prior
+209-test job produced a final result. Root owns integration and task status.
