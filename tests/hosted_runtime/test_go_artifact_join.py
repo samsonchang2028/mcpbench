@@ -1,15 +1,16 @@
 """Consume actual Go fake-transport output unchanged; never provider proof."""
 from copy import deepcopy
+from datetime import datetime, timezone
 import hashlib
 import os
 from pathlib import Path
 import tempfile
 import unittest
 
-from contracts.validate import canonical_bytes, canonical_hash, load_file
+from contracts.validate import canonical_bytes, canonical_hash, load_file, validate
 from eval.runner.artifacts import Artifacts
 from eval.runner.hosted import collect_hosted_bundle, hosted_metrics, join_evaluation, read_jsonl
-from launcher.hosted_ledger import HostedLedger
+from launcher.hosted_ledger import HostedLedger, LedgerError
 
 
 @unittest.skipUnless(os.environ.get('MCPBENCH_T043_GO_SAMPLE'), 'explicit actual Go sample directory required')
@@ -98,6 +99,35 @@ class GoArtifactJoinIndependent(unittest.TestCase):
                 self.assertEqual(grant['settled_nano_usd'], 0 if self.expected_unknown else self.expected_cost)
                 self.assertEqual(grant['state'], 'unknown' if self.expected_unknown else 'settled')
                 self.assertEqual(grant['outstanding_nano_usd'], grant['granted_nano_usd'] if self.expected_unknown else 0)
+                # A fresh next-attempt fixture binds to the reopened snapshot;
+                # stale hashes, duplicate IDs and mismatched proofs cannot be
+                # alternative reasons for the unknown-charge rejection.
+                admission = deepcopy(self.invocation['admission'])
+                admission.update(run_id='run-independent-next',attempt_id='attempt-independent-next',
+                                 grant_id='grant-independent-next',ledger_hash=canonical_hash(after))
+                now = datetime.now(timezone.utc).isoformat().replace('+00:00','Z')
+                for field in ('admitted_at','endpoint_checked_at','privacy_checked_at','compatibility_checked_at','key_checked_at'):
+                    admission[field] = now
+                config = self.invocation['config']
+                validate('HostedConfig', config)
+                validate('HostedAdmission', admission)
+                self.assertEqual(admission['ledger_hash'],canonical_hash(ledger.snapshot()))
+                self.assertEqual(admission['config_hash'],canonical_hash(config))
+                self.assertEqual(admission['key_ref'],key_ref)
+                for field in ('endpoint_evidence_hash','privacy_evidence_hash','compatibility_evidence_hash'):
+                    self.assertEqual(admission[field],config[field])
+                self.assertTrue(all(g['grant_id']!=admission['grant_id'] and
+                                   (g['run_id'],g['attempt_id'])!=(admission['run_id'],admission['attempt_id'])
+                                   for g in after['grants']))
+                if self.expected_unknown:
+                    with self.assertRaises(LedgerError):
+                        ledger.reserve(config,admission)
+                    self.assertEqual(ledger.snapshot(),after)
+                else:
+                    before_next,reserved_next,_ = ledger.reserve(config,admission)
+                    self.assertEqual(before_next,after)
+                    self.assertEqual(reserved_next['grants'][:-1],after['grants'])
+                    self.assertEqual(reserved_next['grants'][-1]['state'],'reserved')
 
 
 @unittest.skipUnless(os.environ.get('MCPBENCH_T043_GO_PREFLIGHT_INITIAL'), 'explicit initial preflight Go sample required')
