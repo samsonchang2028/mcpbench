@@ -53,13 +53,19 @@ func terminalStatus(ctx context.Context) string {
 	return "failed"
 }
 func (r Runner) Run(ctx context.Context, q AgentRequest, a AuthInput) (out AgentResult, err error) {
+	return r.run(ctx, q, a, false, nil)
+}
+func (r Runner) run(ctx context.Context, q AgentRequest, a AuthInput, hosted bool, caller Caller) (out AgentResult, err error) {
 	out = AgentResult{1, q.RunID, q.AttemptID, "failed", FinalAnswer{RecordIDs: []string{}}, Counts{}}
 	b, _ := json.Marshal(q)
-	if Validate("AgentRequest", b) != nil || q.Strategy != "full_context" || validateAuth(a, q.RunID, q.AttemptID, "agent") != nil || r.Model == nil || r.Tools == nil || r.Events == nil {
+	if (!hosted && Validate("AgentRequest", b) != nil) || q.Strategy != "full_context" || validateAuth(a, q.RunID, q.AttemptID, "agent") != nil || (r.Model == nil && caller == nil) || r.Tools == nil || r.Events == nil {
 		return out, invalid
 	}
 	if strings.Contains(q.Prompt, a.Capability) || strings.Contains(q.Prompt, a.IdempotencyKey) {
 		return out, invalid
+	}
+	if caller == nil {
+		caller = nativeAdapter{r.Model, q.Model, q.Budgets}
 	}
 	ctx, cancel := context.WithTimeout(ctx, time.Duration(q.Budgets.TaskTimeoutMS)*time.Millisecond)
 	defer cancel()
@@ -126,28 +132,41 @@ func (r Runner) Run(ctx context.Context, q AgentRequest, a AuthInput) (out Agent
 		prompt, _ := json.Marshal(req)
 		// A byte per token upper bound fails conservatively without truncation. The
 		// server's actual prompt count is checked too; no tokenizer is claimed here.
-		if len(prompt)+q.Budgets.OutputTokens > q.Budgets.ContextTokens {
+		if !hosted && len(prompt)+q.Budgets.OutputTokens > q.Budgets.ContextTokens {
 			return fail("context_overflow")
 		}
 		call := fmt.Sprintf("model-%d", out.Counts.ModelCalls+1)
 		ph := hash(prompt)
-		if e := emit(r.Events, "model.started", "agent", "ok", call, map[string]any{"model_digest": q.Model.Digest, "prompt_hash": ph}); e != nil {
-			return out, e
+		if !hosted {
+			if e := emit(r.Events, "model.started", "agent", "ok", call, map[string]any{"model_digest": q.Model.Digest, "prompt_hash": ph}); e != nil {
+				return out, e
+			}
 		}
+		modelRetry := false
+	modelAttempt:
 		out.Counts.ModelCalls++
 		start := time.Now()
 		mctx, mcancel := context.WithTimeout(ctx, time.Duration(q.Budgets.ModelTimeoutMS)*time.Millisecond)
-		resp, e := r.Model.Chat(mctx, req)
+		resp, e := caller.Complete(mctx, Call{Messages: messages, Tools: tools, CallID: call, Retry: modelRetry})
 		modelErr := mctx.Err()
 		mcancel()
 		duration := float64(time.Since(start).Microseconds()) / 1000
 		if e != nil || modelErr != nil {
+			var charged ChargedTransient
+			if hosted && errors.As(e, &charged) && charged.ChargedTransient() && out.Counts.Retries < q.Budgets.TransientRetries && out.Counts.ModelCalls < q.Budgets.ModelTurns && ctx.Err() == nil {
+				out.Counts.Retries++
+				modelRetry = true
+				call = fmt.Sprintf("model-%d", out.Counts.ModelCalls+1)
+				goto modelAttempt
+			}
 			code := "protocol_error"
 			if errors.Is(modelErr, context.DeadlineExceeded) {
 				code = "model_timeout"
 			}
-			if e := emit(r.Events, "model.failed", "agent", "error", call, map[string]any{"duration_ms": duration, "failure": tree(failure(code, "agent", call, "terminal")), "prompt_tokens": nil, "output_tokens": nil, "counts_unavailable_reason": "missing_response"}); e != nil {
-				return out, e
+			if !hosted {
+				if e := emit(r.Events, "model.failed", "agent", "error", call, map[string]any{"duration_ms": duration, "failure": tree(failure(code, "agent", call, "terminal")), "prompt_tokens": nil, "output_tokens": nil, "counts_unavailable_reason": "missing_response"}); e != nil {
+					return out, e
+				}
 			}
 			if code == "model_timeout" {
 				out.Status = "timeout"
@@ -166,8 +185,10 @@ func (r Runner) Run(ctx context.Context, q AgentRequest, a AuthInput) (out Agent
 		if pt != nil && ot != nil {
 			missing = nil
 		}
-		if e := emit(r.Events, "model.completed", "agent", "ok", call, map[string]any{"model_digest": q.Model.Digest, "prompt_hash": ph, "duration_ms": duration, "prompt_tokens": pt, "output_tokens": ot, "counts_unavailable_reason": missing}); e != nil {
-			return out, e
+		if !hosted {
+			if e := emit(r.Events, "model.completed", "agent", "ok", call, map[string]any{"model_digest": q.Model.Digest, "prompt_hash": ph, "duration_ms": duration, "prompt_tokens": pt, "output_tokens": ot, "counts_unavailable_reason": missing}); e != nil {
+				return out, e
+			}
 		}
 		if resp.PromptEvalCount != nil && *resp.PromptEvalCount > q.Budgets.ContextTokens || resp.EvalCount != nil && *resp.EvalCount > q.Budgets.OutputTokens {
 			return fail("context_overflow")
@@ -285,6 +306,13 @@ func (r Runner) Run(ctx context.Context, q AgentRequest, a AuthInput) (out Agent
 					return out, e
 				}
 				if transient && retry == 0 && out.Counts.Retries < q.Budgets.TransientRetries && out.Counts.ToolCalls < q.Budgets.ToolCalls && ctx.Err() == nil {
+					if hosted {
+						marker := failure(code, "execution", id, "recovered")
+						marker.Reason = "transient_tool_retry"
+						if e := emit(r.Events, "failure", "execution", "error", id, map[string]any{"failure": tree(marker)}); e != nil {
+							return out, e
+						}
+					}
 					out.Counts.Retries++
 					out.Counts.ToolCalls++
 					continue

@@ -399,3 +399,6 @@ func (w *Writer) AddSecrets(secrets []string) error {
 	w.options.Secrets = append(w.options.Secrets, secrets...)
 	return nil
 }
+
+// StreamID identifies this writer for cross-artifact joins.
+func (w *Writer) StreamID() string { w.mu.Lock(); defer w.mu.Unlock(); return w.streamID }

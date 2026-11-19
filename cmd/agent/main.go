@@ -3,9 +3,12 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"mcpbench/internal/agent"
+	"mcpbench/internal/hosted"
 	"mcpbench/internal/ollama"
+	"mcpbench/internal/openrouter"
 	"mcpbench/observability"
 	"os"
 	"os/signal"
@@ -41,6 +44,24 @@ func executeWithConnector(args []string, connect func(context.Context, agent.Aut
 	if e != nil {
 		return e
 	}
+	parsed, e := hosted.Parse(request, true)
+	if e != nil {
+		return e
+	}
+	object, ok := parsed.(map[string]any)
+	if !ok {
+		return hosted.ErrInvalid
+	}
+	var invocation hosted.Object
+	if _, present := object["kind"]; present {
+		if args[0] != "run" {
+			return hosted.ErrInvalid
+		}
+		invocation, e = hosted.ValidateInvocation(request, time.Now())
+		if e != nil {
+			return e
+		}
+	}
 	secret, e := agent.ReadDocument(args[4])
 	if e != nil {
 		return e
@@ -57,8 +78,15 @@ func executeWithConnector(args []string, connect func(context.Context, agent.Aut
 	var q agent.AgentRequest
 	var v agent.VerificationRequest
 	if args[0] == "run" {
-		if e = agent.Decode("AgentRequest", request, &q); e != nil {
-			return e
+		if invocation == nil {
+			if e = agent.Decode("AgentRequest", request, &q); e != nil {
+				return e
+			}
+		} else {
+			raw, _ := hosted.Canonical(invocation["request"])
+			if json.Unmarshal(raw, &q) != nil {
+				return hosted.ErrInvalid
+			}
 		}
 		if auth.Mode != "agent" || auth.RunID != q.RunID || auth.AttemptID != q.AttemptID {
 			return fmt.Errorf("auth mismatch")
@@ -85,20 +113,55 @@ func executeWithConnector(args []string, connect func(context.Context, agent.Aut
 		ctx, stop = context.WithDeadline(ctx, deadline)
 		defer stop()
 	}
-	w, e := observability.New(filepath.Join(args[6], "events.jsonl"), observability.Context{RunID: auth.RunID, AttemptID: auth.AttemptID, Source: "agent"}, observability.Options{Validate: agent.ValidateEvent, Secrets: []string{auth.Capability, auth.IdempotencyKey}})
+	secrets := []string{auth.Capability, auth.IdempotencyKey}
+	key := ""
+	if invocation != nil {
+		key, e = openrouter.ReadKey()
+		if e != nil {
+			return e
+		}
+		secrets = append(secrets, key)
+	}
+	w, e := observability.New(filepath.Join(args[6], "events.jsonl"), observability.Context{RunID: auth.RunID, AttemptID: auth.AttemptID, Source: "agent"}, observability.Options{Validate: agent.ValidateEvent, Secrets: secrets})
 	if e != nil {
 		return e
 	}
 	defer w.Close()
+	var client *openrouter.Client
+	if invocation != nil {
+		client, e = openrouter.New(invocation, key, args[6], w.StreamID(), secrets, openrouter.Options{StartedAt: entered, Identity: openrouter.GenerationIdentityCollector(key, secrets, nil)})
+		if e != nil {
+			return e
+		}
+		defer client.Close()
+	}
 	connectionCtx, stop := context.WithTimeout(ctx, 5*time.Second)
 	tools, e := connect(connectionCtx, auth)
 	stop()
 	if e != nil {
+		if client != nil {
+			r := agent.AgentResult{SchemaVersion: 1, RunID: auth.RunID, AttemptID: auth.AttemptID, Status: "failed", FinalAnswer: agent.FinalAnswer{RecordIDs: []string{}}}
+			f := agent.Failure{Stage: "agent", Code: "protocol_error", Reason: "protocol_error", Attribution: "observed", Disposition: "terminal"}
+			if err := w.Emit(observability.Record{Type: "failure", Phase: "agent", Status: "error", Data: map[string]any{"failure": jsonTree(f)}}); err != nil {
+				return err
+			}
+			if err := w.Emit(observability.Record{Type: "agent.finished", Phase: "agent", Status: "ok", Data: map[string]any{"result": jsonTree(r)}}); err != nil {
+				return err
+			}
+			return publishHosted(args[6], w, client, r)
+		}
 		return e
 	}
 	defer tools.Close()
 	var result any
 	status := "failed"
+	if invocation != nil {
+		r, err := (agent.HostedRunner{Caller: client, Tools: tools, Events: w}).RunHosted(ctx, invocation, auth)
+		if err != nil {
+			return err
+		}
+		return publishHosted(args[6], w, client, r)
+	}
 	if args[0] == "run" {
 		r, err := (agent.Runner{Model: ollama.New(), Tools: tools, Events: w}).Run(ctx, q, auth)
 		e = err
@@ -120,6 +183,35 @@ func executeWithConnector(args []string, connect func(context.Context, agent.Aut
 		return e
 	}
 	if status != "completed" {
+		return fmt.Errorf("execution failed")
+	}
+	return nil
+}
+
+func jsonTree(v any) map[string]any {
+	b, _ := json.Marshal(v)
+	var m map[string]any
+	json.Unmarshal(b, &m)
+	return m
+}
+func publishHosted(dir string, w *observability.Writer, client *openrouter.Client, r agent.AgentResult) error {
+	if e := w.Close(); e != nil {
+		return e
+	}
+	if e := agent.WriteResult(dir, r); e != nil {
+		return e
+	}
+	hr := client.Result(r)
+	if e := hosted.Shape("HostedResult", hr); e != nil {
+		return e
+	}
+	if e := client.Close(); e != nil {
+		return e
+	}
+	if e := agent.WriteNamedResult(dir, "hosted-result.json", hr); e != nil {
+		return e
+	}
+	if r.Status != "completed" {
 		return fmt.Errorf("execution failed")
 	}
 	return nil
