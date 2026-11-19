@@ -197,6 +197,11 @@ func Canonical(v any) ([]byte, error) {
 				if !utf8.ValidString(k.String()) {
 					return false
 				}
+				for _, r := range k.String() {
+					if r > 127 {
+						return false
+					}
+				}
 				if !check(v.MapIndex(k)) {
 					return false
 				}

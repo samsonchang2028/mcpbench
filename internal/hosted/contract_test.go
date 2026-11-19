@@ -12,19 +12,19 @@ func TestCanonicalEscapesAndNumbers(t *testing.T) {
 	if e != nil || string(b) != "{\"n\":9007199254740991,\"text\":\"<>&\u2028\u2029é😀\\\\u2028\"}" {
 		t.Fatalf("%q %v", b, e)
 	}
-	for _, v := range []any{Object{"n": float64(1)}, Object{"n": json.Number("1e0")}} {
+	for _, v := range []any{Object{"é": 1}, Object{"n": float64(1)}, Object{"n": json.Number("1e0")}} {
 		if _, e := Canonical(v); e == nil {
 			t.Fatal("unsupported canonical value")
 		}
 	}
 }
 
-func TestCanonicalUnicodeKeysAndNegativeZero(t *testing.T) {
+func TestCanonicalUnicodeValuesAndNegativeZero(t *testing.T) {
 	// Python: json.dumps(json.loads(...), ensure_ascii=False, sort_keys=True,
-	// separators=(',', ':')). Unicode tool-argument names are valid JSON keys.
-	v := Object{"é": json.Number("-0"), "😀": Object{"零": json.Number("-0")}, "a": 1}
+	// separators=(',', ':')). The frozen contract requires ASCII object keys.
+	v := Object{"n": json.Number("-0"), "nested": Object{"zero": json.Number("-0")}, "text": "é😀零"}
 	b, e := Canonical(v)
-	if e != nil || string(b) != `{"a":1,"é":0,"😀":{"零":0}}` {
+	if e != nil || string(b) != `{"n":0,"nested":{"zero":0},"text":"é😀零"}` {
 		t.Fatalf("%q %v", b, e)
 	}
 }
