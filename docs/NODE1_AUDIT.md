@@ -162,3 +162,25 @@ state/audits/2026-11-08-T040-retry-result.json retain evidence. Independent revi
 APPROVE and tester14-check PASS in state/reviews/T040-retry-*.md complete T040.
 This proves a harmless native tool call, not MCP invoice/benchmark functionality.
 All future costly operations still require fresh admission and their DAG gates.
+
+## Read-only readiness refresh — 2026-11-19
+
+Evidence: `artifacts/admission/t020-t021-resource-20261119.json`. Sixty seconds
+with2-second samples: available RAM minimum23.999GiB, relevant disks>=20GiB,
+zero swap delta. All27 container states/health/OOM flags unchanged against both
+sample start and the earlier T043 baseline. Existing Immich ML unhealthy state
+is retained, not treated as a new regression. Docker daemon responds normally.
+
+Ollama read-only tags: qwen3.5:latest and qwen3.5:9b; no model resident at api/ps.
+No generation, pull, unloading or configuration call was made. Owned DB CID
+86a17f3d5a78 remains on internal mcpbench_db (172.19.0.0/16); owned mcpbench_front
+172.20.0.0/24 retained. Both networks report project=mcpbench. Port18081 currently
+has no listening socket; no binding change made. Locked Go/Debian/Python base
+images all exist locally. Existing synthetic launcher config checked tool-side:
+mode0600, service file0600, private control/artifact directories0700, UID1000,
+no symlinks in final sources. No credential values were read or displayed.
+
+These observations support planning the T021 scripted runtime refresh. Full
+build/start admission still requires source/image/limit checks and scoped resource
+identities; no live model/provider proof follows. T020 different-tenant positive
+fixture preparation is blocked by the existing singleton frozen fixture path.

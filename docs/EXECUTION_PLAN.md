@@ -1,6 +1,6 @@
 # MCPBench execution plan
 
-Current milestone: T001–T019 and T040–T042 are DONE (22/45 tasks). T041's reviewed
+Current milestone: T001–T019 and T040–T043 are DONE (23/45 tasks). T041's reviewed
 documentation is integrated at 95ba670; R APPROVE/V PASS and exact hash verification
 are recorded in state/reviews/T041-planning.md. Apply [OPENROUTER_MIGRATION.md](OPENROUTER_MIGRATION.md):
 GPT-OSS-20B via a verified strict-ZDR pinned provider, $10 aggregate initial cap;
@@ -13,7 +13,9 @@ T042 final ingress correction ae5449f is accepted atd1b27f9 after R APPROVE,
 23 independent adversarial+209 core Python PASS and both CLIs VALID. Earlier
 initial acceptance/reopening for BUG045 remains documented; the final interface
 supplies concrete pre-call data through the same four-mount boundary. T043 is
-IMPLEMENTING offline in Go and Python host lanes; T044–T045 WAITING. No real provider/key/privacy/
+DONE offline at candidate `68c9a465`, integrated `e4dbf6a`; independent review
+and Go/Python tests passed, including actual artifact joins and durable accounting.
+T044–T045 WAITING. No real provider/key/privacy/
 storage/spend enforcement or live-model success is claimed by these contracts.
 Existing services, quarantines, volumes and the loopback-only gateway are preserved.
 
