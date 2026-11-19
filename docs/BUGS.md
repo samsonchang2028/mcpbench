@@ -131,6 +131,22 @@ Details and exact candidate/test revisions remain in the linked reports.
 | BUG-048 | Fixed contract / candidate runtime | Equating global retry count to model retries rejects a valid tool retry. Bound the model component and reconcile tool retry markers against actual core events. | Contract `8fc6adb` integrated `05488af` after independent review and 91 checks; runtime reconciliation remains in host worktree pending final cross-component review/testing. |
 | BUG-049 | Open fixture defect | Synthetic Go sample changed admission/grant bindings while retaining an old reserved-ledger hash. The host correctly rejects it. Regenerate consistent fictional inputs and ledger receipts; never repair recorded run evidence silently. | Cross-component sample is not acceptance evidence until regenerated and independently checked. |
 
+## Additional T043 candidate findings
+
+- **BUG-050 — Candidate:** JSON-escaped secrets could enter a response hash before
+  literal redaction. Go candidate `86229cf` hashes recursively sanitized parsed
+  JSON, or a closed failure projection when parsing fails. Independent review and
+  final cross-component tests remain pending; this is not an accepted fix yet.
+- **BUG-051 — Candidate regression:** accepting Unicode object keys in Go
+  canonicalization contradicted the frozen ASCII-key rule in `contracts/PROTOCOL.md`
+  and Python validator. Independent tester retained the specified rejection;
+  author is restoring it while retaining correct negative-zero normalization.
+- **BUG-052 — Open P2:** after a valid known-cost ledger settlement, an acknowledgment
+  write failure reports `reservation_released=False` even though settlement
+  succeeded. Independent static review found the durable validated bundle and
+  exact cost settlement prevent a spending-cap bypass; error-status truthfulness
+  still needs correction. No new durable spending guard is required for this alone.
+
 ## Updating this log
 
 Keep IDs stable. Add the trigger, impact, smallest correction and evidence for each

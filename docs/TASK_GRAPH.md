@@ -3,7 +3,7 @@
 
 Current status:22 of 45 tasks DONE (T001–T019, T040–T042). T041's reviewed
 documentation is integrated at 95ba670. T042 final ingress correction ae5449f is integrated atd1b27f9 after independent
-review/testing, including pre-call validation. T043 is IMPLEMENTING in disjoint Go/Python host lanes; T044–T045 remain WAITING. The user subsequently authorized the two focused fixes.
+review/testing, including pre-call validation. T043 is IMPLEMENTING in disjoint Go/Python host lanes; T044–T045 remain WAITING. On 2026-11-19, scoped contract errata integrated at `05488af` after independent review and 91 passing checks; Go/host candidates still require final integration and independent validation. The user subsequently authorized the two focused fixes.
 The security repair is integrated at 41adcb2; reviewed UUID/metrics repairs are
 integrated through 825380f, with independent tests through cf42679.
 Runtime startup and paid calls remain gated. [OpenRouter migration](OPENROUTER_MIGRATION.md)
