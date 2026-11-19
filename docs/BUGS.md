@@ -1,6 +1,6 @@
 # MCPBench bugs: fixed and open
 
-Last reconciled: 2026-11-15. This is the bug history, not a replacement for the
+Last reconciled: 2026-11-19. This is the bug history, not a replacement for the
 [task graph](TASK_GRAPH.md). Entries summarize confirmed findings from retained
 reviews, tests and diagnoses. Historical fixes retain the scope of their evidence:
 an offline contract check does not prove a live model workflow.
@@ -114,13 +114,22 @@ Details and exact candidate/test revisions remain in the linked reports.
 - **T020 live evidence is missing:** offline negatives do not establish actual
   agent mounts, UID/capabilities, secret isolation or zero database writes after
   rejected calls. The live suites and effective-container proof remain unrun.
-- **OpenRouter is planned, not implemented:** adapter, API-key isolation, provider
+- **OpenRouter implementation is in progress:** adapter, API-key isolation, provider
   eligibility, spend accounting and hosted invoice success still need their DAG
   gates. These are unfinished features, not newly discovered bugs.
 - **Host constraints are not MCPBench regressions:** the NVIDIA driver/library
   mismatch and unhealthy Immich ML service were preexisting observations. Resource
   admission failures must not be bypassed or disguised as an application fix.
   Evidence: [Node 1 audit](NODE1_AUDIT.md).
+
+## T043 findings and scoped corrections
+
+| ID | Status | Trigger, impact and correction | Evidence / remaining gate |
+| --- | --- | --- | --- |
+| BUG-046 | Fixed contract | Requiring directory `st_nlink == 1` rejects ordinary Linux output directories. Record actual positive directory counts; retain exactly one link for regular files. | Candidate `8fc6adb` integrated `05488af`; independent [review](../state/reviews/T043-contract-errata-review.md) APPROVE and [91 checks](../state/reviews/T043-contract-errata-tester.md) PASS. Actual runtime mount proof remains gated. |
+| BUG-047 | Candidate | ArtifactRef validation of bare child-output/proof filenames rejects valid collection and private configuration. Use guarded file readers without weakening general artifact references. | Python host worktree correction; final candidate review/testing pending. |
+| BUG-048 | Fixed contract / candidate runtime | Equating global retry count to model retries rejects a valid tool retry. Bound the model component and reconcile tool retry markers against actual core events. | Contract `8fc6adb` integrated `05488af` after independent review and 91 checks; runtime reconciliation remains in host worktree pending final cross-component review/testing. |
+| BUG-049 | Open fixture defect | Synthetic Go sample changed admission/grant bindings while retaining an old reserved-ledger hash. The host correctly rejects it. Regenerate consistent fictional inputs and ledger receipts; never repair recorded run evidence silently. | Cross-component sample is not acceptance evidence until regenerated and independently checked. |
 
 ## Updating this log
 

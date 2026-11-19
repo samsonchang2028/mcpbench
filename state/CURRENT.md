@@ -75,3 +75,23 @@ Shared wire/artifact interface and lanes frozen in state/task-context/T043.md.
 Go owner: internal/openrouter, agent/cmd and narrow writer accessor. Host owner:
 launcher/evaluator metrics and versioned hosted-only integration metadata.
 Independent tester: tests/openrouter + tests/hosted_runtime. No paid/runtime work.
+
+## Active resume — 2026-11-19
+
+T043 remains IMPLEMENTING, 22/45 tasks DONE. No prior subagents survived at
+revalidation; existing worktrees preserved. Fresh independent reviewer approved
+contract errata `8fc6adb` (BUG046/048); tester assigned and Go/host authors resumed
+with disjoint ownership. No candidate integration or T043 completion yet.
+First admission `artifacts/admission/t043-offline-20261119.json` passed RAM/disk/
+27-container stability but recorded nine swap-in pages, so tests held. A second
+60-second sample is in progress. No paid inference, Docker changes or key access.
+See state/agents/T043.md and docs/BUGS.md for pending findings.
+
+Second resource sample `t043-offline-20261119-02.json` passed all gates with
+minimum24.003GiB RAM, zero swap delta and stable27-container inventory. Admitted
+cached offline checks only; independent contract tester running first. Both failed
+and successful admission records retained. Real provider/runtime gates unchanged.
+
+Scoped contract errata integrated `05488af` after independent R APPROVE/V91 PASS
+(9 new +59 contract +23 adversarial). BUG046 contract fixed; BUG048 runtime join
+still requires full T043 proof. Source work remains unintegrated, 22/45 DONE.
