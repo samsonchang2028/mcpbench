@@ -3,7 +3,8 @@
 ## Current hosted-model amendment — 2026-11-15
 
 [OPENROUTER_MIGRATION.md](OPENROUTER_MIGRATION.md) is the approved direction;
-credential/runtime contracts await T042 and implementation/proof T043–T044.
+credential contracts are frozen under T042 and offline implementation passed
+T043; actual runtime/provider proof remains T044.
 Only fictional authorized prompts, schemas and tool results may leave Node 1 via
 the fixed OpenRouter HTTPS adapter. Never send oracle answers, capabilities, API
 keys or DB/control credentials. A dedicated read-only API-key mount requires
@@ -14,8 +15,8 @@ Pin one verified strict-ZDR endpoint with no fallbacks, required parameter suppo
 and explicit exclusion of Safety Retention in account/guardrail settings. Missing
 proof, unavailable route, unexpected provider or uncertain aggregate spend fails
 closed. $10 is the entire initial tranche, not a per-run limit. T042 defines key
-limits, conservative durable reservations and reconciliation; these are not yet
-implemented. Native Ollama, existing services/volumes and admission thresholds
+limits, conservative durable reservations and reconciliation; T043 implements them with independent offline validation; real deployment
+and provider enforcement remain unverified under T044. Native Ollama, existing services/volumes and admission thresholds
 remain protected. Existing host-network residual reach is not egress isolation.
 
 T020's false-pass finding and the new hosted boundary both require independent
@@ -25,7 +26,7 @@ not evidence of current readiness or permission for live hosted execution.
 Current authorization: the active v1 goal permits routine eligible DAG work,
 including admitted runtime tasks, without repeated per-wave approval. This changes
 no security boundary, resource threshold or stop condition. Earlier doc-only wave
-limits are historical; T001 still blocks full runtime admission.
+limits are historical; current DAG prerequisites and fresh admission govern runtime work.
 
 Status: T005 documentation candidate. These are required design/test behaviors,
 not claims that benchmark containers, authorization or full admission have passed.

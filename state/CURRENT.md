@@ -116,3 +116,18 @@ No paid inference, real key read, native Ollama modification or Docker mutation
 in this wave. Hosted provider/privacy/key-ceiling/identity truth and effective
 runtime isolation remain T044 UNRUN. Next: refresh admission for T020 live
 security/T021 v2 trace proof; T044 waits these gates, then T022/T023 follow DAG.
+
+## Next runtime gates — 2026-11-19
+
+Fresh resource-only admission `artifacts/admission/t020-t021-resource-20261119.json`
+PASS: min23.999GiB RAM, zero swap, disk>=20GiB,27baseline states unchanged;
+Ollama tags available but no model loaded. OwnedDB86a17f3d5a78 and both owned
+networks verified read-only; port18081 free. T020 blocked specifically because
+trusted fixture preparation cannot make the required second valid tenant; no
+relabeling/bypass performed. Proposed allowlisted fixture extension needs review
+and the user's security-sensitive-change approval gate before implementation.
+
+T021 runtime refresh proceeding independently. First bounded offline MCP image
+build failed at locked module download because Docker builder had no module
+cache; retained log artifacts/admission/t021-20261119/mcp-build.log. No image
+startup, inference or service change resulted. This is not a passing build.

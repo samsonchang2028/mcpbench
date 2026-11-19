@@ -111,6 +111,11 @@ Details and exact candidate/test revisions remain in the linked reports.
   allowlist; hashing private bytes must stay tool-side without displaying values.
   This records the incident rather than claiming an application leak was fixed.
   Evidence: [T019 handoff](../state/handoffs/T019.md).
+- **T020 fixture prerequisite:** live cross-tenant proof needs two independently
+  valid tenants. The existing trusted `db.manage.fixture()` singleton and metadata
+  checks intentionally reject a second tenant. This is unfinished test support,
+  not a demonstrated isolation breach. Do not relabel a fixture or bypass the
+  check; review an allowlisted fixture extension before execution.
 - **T020 live evidence is missing:** offline negatives do not establish actual
   agent mounts, UID/capabilities, secret isolation or zero database writes after
   rejected calls. The live suites and effective-container proof remain unrun.
