@@ -144,3 +144,69 @@ func TestIndependentHostedSharedACLAndInputValidation(t *testing.T) {
 		})
 	}
 }
+
+func TestIndependentPreflightRejectionCountsOnlyDispatchedRequests(t *testing.T) {
+	for _, later := range []bool{false, true} {
+		name := "initial"
+		if later {
+			name = "after-known-charge"
+		}
+		t.Run(name, func(t *testing.T) {
+			inv := freshInvocation(t)
+			if !later {
+				hosted.Obj(inv, "request")["prompt"] = strings.Repeat("p", 7168)
+			}
+			request := hosted.Obj(inv, "request")
+			auth := agent.AuthInput{SchemaVersion: 1, RunID: hosted.Str(request, "run_id"), AttemptID: hosted.Str(request, "attempt_id"), Mode: "agent", Capability: strings.Repeat("a", 64), IdempotencyKey: "idem-fictional-preflight"}
+			output := t.TempDir()
+			writer, err := observability.New(filepath.Join(output, "events.jsonl"), observability.Context{RunID: auth.RunID, AttemptID: auth.AttemptID, Source: "agent"}, observability.Options{Validate: agent.ValidateEvent})
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { writer.Close() })
+			raw, err := os.ReadFile("../../contracts/v2/event.example.json")
+			if err != nil {
+				t.Fatal(err)
+			}
+			var fixture map[string]any
+			if err = json.Unmarshal(raw, &fixture); err != nil {
+				t.Fatal(err)
+			}
+			envelope, _ := json.Marshal(fixture["data"].(map[string]any)["tool_result"])
+			tools := &independentTools{}
+			if err = json.Unmarshal(envelope, &tools.result); err != nil {
+				t.Fatal(err)
+			}
+			sends := 0
+			client, err := openrouter.New(inv, fictionalKey, output, writer.StreamID(), nil, openrouter.Options{Identity: identity, Transport: roundTrip(func(r *http.Request) (*http.Response, error) {
+				sends++
+				if !later || sends != 1 {
+					t.Fatal("preflight refusal dispatched an extra request")
+				}
+				args := `{"customer_id":"CUST-001","invoice_date":"2026-11-07","due_date":"2026-11-21","lines":[{"item_id":"SVC-CONSULT","quantity":2}]}`
+				message := map[string]any{"role": "assistant", "content": "", "reasoning": strings.Repeat("r", 7168), "tool_calls": []any{map[string]any{"id": "fictional-preflight-tool", "type": "function", "function": map[string]any{"name": agent.CreateTool, "arguments": args}}}}
+				encoded, _ := json.Marshal(message)
+				return response(200, strings.Replace(goodResponse, `{"role":"assistant","content":"Created fictional draft."}`, string(encoded), 1)), nil
+			})})
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { client.Close() })
+			result, err := (agent.HostedRunner{Caller: client, Tools: tools, Events: writer}).RunHosted(context.Background(), inv, auth)
+			if err != nil {
+				t.Fatal(err)
+			}
+			expected := 0
+			if later {
+				expected = 1
+			}
+			usage := client.Result(result)["usage"].([]hosted.Object)
+			if result.Status == "completed" || sends != expected || len(usage) != expected || result.Counts.ModelCalls != expected {
+				t.Fatalf("phantom preflight request: status=%s sends=%d usage=%d model_calls=%d expected=%d", result.Status, sends, len(usage), result.Counts.ModelCalls, expected)
+			}
+			if later && usage[0]["cost_nano_usd"] != int64(220) {
+				t.Fatal("known prior charge was lost")
+			}
+		})
+	}
+}

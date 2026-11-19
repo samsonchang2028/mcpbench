@@ -3,17 +3,23 @@ from copy import deepcopy
 import hashlib
 import os
 from pathlib import Path
+import tempfile
 import unittest
 
 from contracts.validate import canonical_bytes, canonical_hash, load_file
 from eval.runner.artifacts import Artifacts
 from eval.runner.hosted import collect_hosted_bundle, hosted_metrics, join_evaluation, read_jsonl
+from launcher.hosted_ledger import HostedLedger
 
 
 @unittest.skipUnless(os.environ.get('MCPBENCH_T043_GO_SAMPLE'), 'explicit actual Go sample directory required')
 class GoArtifactJoinIndependent(unittest.TestCase):
+    sample_env = 'MCPBENCH_T043_GO_SAMPLE'
+    expected_calls, expected_cost, expected_eligible = 4, 880, True
+    expected_unknown = False
+
     def setUp(self):
-        self.root = Path(os.environ['MCPBENCH_T043_GO_SAMPLE'])
+        self.root = Path(os.environ[self.sample_env])
         self.original = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                          for p in self.root.iterdir() if p.is_file()}
         self.files = Artifacts(self.root)
@@ -46,14 +52,16 @@ class GoArtifactJoinIndependent(unittest.TestCase):
         bundle = self.collect()
         self.assertEqual(bundle['result']['agent_result'], load_file(self.root/'result.json'))
         metrics = hosted_metrics(bundle)
-        self.assertEqual(metrics['model_calls'], 4)
-        self.assertEqual(metrics['cost_nano_usd'], 880)
-        self.assertEqual(metrics['prompt_tokens'], 400)
-        self.assertEqual(metrics['completion_tokens'], 40)
-        self.assertEqual(metrics['total_tokens'], 440)
+        self.assertEqual(metrics['model_calls'], self.expected_calls)
+        self.assertEqual(metrics['cost_nano_usd'], self.expected_cost)
+        self.assertEqual(metrics['prompt_tokens'], None if self.expected_unknown else self.expected_calls * 100)
+        self.assertEqual(metrics['completion_tokens'], None if self.expected_unknown else self.expected_calls * 10)
+        self.assertEqual(metrics['total_tokens'], None if self.expected_unknown else self.expected_calls * 110)
         self.assertEqual(metrics['retries'], 0)
-        self.assertTrue(bundle['result']['comparison_valid'])
-        self.assertEqual(bundle['ledger_after']['grants'][-1]['outstanding_nano_usd'], 0)
+        self.assertEqual(bundle['result']['comparison_valid'], self.expected_eligible)
+        self.assertEqual(bundle['result']['agent_result']['counts']['model_calls'], self.expected_calls)
+        grant = bundle['ledger_after']['grants'][-1]
+        self.assertEqual(grant['outstanding_nano_usd'], grant['granted_nano_usd'] if self.expected_unknown else 0)
         self.assertFalse(any(e['event_type'].startswith('model.') for e in self.streams['agent']))
 
     def test_actual_go_eligibility_is_only_evaluator_conjunct(self):
@@ -66,10 +74,46 @@ class GoArtifactJoinIndependent(unittest.TestCase):
                 original = deepcopy(evaluation)
                 result, metrics = join_evaluation(evaluation, bundle, self.streams)
                 self.assertEqual(evaluation, original)
-                self.assertTrue(result['comparison_valid'])
+                self.assertEqual(result['comparison_valid'], self.expected_eligible)
                 self.assertEqual(result['db_oracle_pass'], db_pass)
                 self.assertEqual(result['task_success'], db_pass)
-                self.assertEqual(metrics['cost_nano_usd'], 880)
+                self.assertEqual(metrics['cost_nano_usd'], self.expected_cost)
                 evaluation['comparison_valid'] = False
                 result, _ = join_evaluation(evaluation, bundle, self.streams)
                 self.assertFalse(result['comparison_valid'])
+
+    def test_actual_go_accounting_settles_durably_with_correct_hold(self):
+        bundle = self.collect()
+        key_ref = self.invocation['admission']['key_ref']
+        with tempfile.TemporaryDirectory(prefix='mcpbench-go-join-ledger-') as temporary:
+            root = Path(temporary) / 'ledger'
+            with HostedLedger.create(root, key_ref=key_ref) as ledger:
+                before, reserved, _ = ledger.reserve(self.invocation['config'], self.invocation['admission'])
+                self.assertEqual(before, self.before)
+                self.assertEqual(reserved, self.reserved)
+                after = ledger.settle(bundle)
+            with HostedLedger.open(root, key_ref=key_ref) as ledger:
+                self.assertEqual(ledger.snapshot(), after)
+                grant = after['grants'][-1]
+                self.assertEqual(grant['settled_nano_usd'], 0 if self.expected_unknown else self.expected_cost)
+                self.assertEqual(grant['state'], 'unknown' if self.expected_unknown else 'settled')
+                self.assertEqual(grant['outstanding_nano_usd'], grant['granted_nano_usd'] if self.expected_unknown else 0)
+
+
+@unittest.skipUnless(os.environ.get('MCPBENCH_T043_GO_PREFLIGHT_INITIAL'), 'explicit initial preflight Go sample required')
+class InitialPreflightGoJoinIndependent(GoArtifactJoinIndependent):
+    sample_env = 'MCPBENCH_T043_GO_PREFLIGHT_INITIAL'
+    expected_calls, expected_cost, expected_eligible = 0, 0, True
+
+
+@unittest.skipUnless(os.environ.get('MCPBENCH_T043_GO_PREFLIGHT_LATER'), 'explicit later preflight Go sample required')
+class LaterPreflightGoJoinIndependent(GoArtifactJoinIndependent):
+    sample_env = 'MCPBENCH_T043_GO_PREFLIGHT_LATER'
+    expected_calls, expected_cost, expected_eligible = 1, 220, True
+
+
+@unittest.skipUnless(os.environ.get('MCPBENCH_T043_GO_LOST_REPLY'), 'explicit lost-reply Go sample required')
+class LostReplyGoJoinIndependent(GoArtifactJoinIndependent):
+    sample_env = 'MCPBENCH_T043_GO_LOST_REPLY'
+    expected_calls, expected_cost, expected_eligible = 1, None, False
+    expected_unknown = True
