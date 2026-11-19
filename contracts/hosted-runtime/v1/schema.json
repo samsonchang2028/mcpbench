@@ -1,0 +1,299 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mcpbench.local/contracts/hosted-runtime/v1/schema.json",
+  "$defs": {
+    "HostedRuntimeTask": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1,
+          "type": "integer"
+        },
+        "kind": {
+          "const": "mcpbench.hosted-runtime-task",
+          "type": "string"
+        },
+        "task_id": {
+          "$ref": "https://mcpbench.local/contracts/v1/schema.json#/$defs/Identifier"
+        },
+        "source_task_hash": {
+          "$ref": "https://mcpbench.local/contracts/v1/schema.json#/$defs/SHA256"
+        },
+        "budgets": {
+          "type": "object",
+          "properties": {
+            "context_tokens": {
+              "const": 8192,
+              "type": "integer"
+            },
+            "output_tokens": {
+              "const": 1024,
+              "type": "integer"
+            },
+            "model_turns": {
+              "const": 8,
+              "type": "integer"
+            },
+            "tool_calls": {
+              "const": 12,
+              "type": "integer"
+            },
+            "tool_timeout_ms": {
+              "const": 5000,
+              "type": "integer"
+            },
+            "db_timeout_ms": {
+              "const": 5000,
+              "type": "integer"
+            },
+            "model_timeout_ms": {
+              "const": 120000,
+              "type": "integer"
+            },
+            "task_timeout_ms": {
+              "const": 300000,
+              "type": "integer"
+            },
+            "transient_retries": {
+              "const": 1,
+              "type": "integer"
+            },
+            "post_agent_timeout_ms": {
+              "const": 30000,
+              "type": "integer"
+            },
+            "verification_operation_ms": {
+              "const": 5000,
+              "type": "integer"
+            },
+            "verification_calls": {
+              "const": 2,
+              "type": "integer"
+            },
+            "verification_retries": {
+              "const": 0,
+              "type": "integer"
+            },
+            "artifact_bytes": {
+              "const": 104857600,
+              "type": "integer"
+            },
+            "document_bytes": {
+              "const": 1048576,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "context_tokens",
+            "output_tokens",
+            "model_turns",
+            "tool_calls",
+            "tool_timeout_ms",
+            "db_timeout_ms",
+            "model_timeout_ms",
+            "task_timeout_ms",
+            "transient_retries",
+            "post_agent_timeout_ms",
+            "verification_operation_ms",
+            "verification_calls",
+            "verification_retries",
+            "artifact_bytes",
+            "document_bytes"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "task_id",
+        "source_task_hash",
+        "budgets"
+      ],
+      "additionalProperties": false
+    },
+    "HostedEvaluatorConfig": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1,
+          "type": "integer"
+        },
+        "kind": {
+          "const": "mcpbench.hosted-evaluator-config",
+          "type": "string"
+        },
+        "mapping": {
+          "$ref": "https://mcpbench.local/contracts/v1/schema.json#/$defs/RunMapping"
+        },
+        "idempotency_key": {
+          "$ref": "https://mcpbench.local/contracts/v1/schema.json#/$defs/Identifier"
+        },
+        "trace_paths": {
+          "const": [
+            "events/agent.jsonl",
+            "events/mcp.jsonl"
+          ]
+        },
+        "runtime_task": {
+          "$ref": "#/$defs/HostedRuntimeTask"
+        },
+        "hosted_config_hash": {
+          "$ref": "https://mcpbench.local/contracts/v1/schema.json#/$defs/SHA256"
+        },
+        "hosted_config": {
+          "type": "object"
+        },
+        "invocation": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "mapping",
+        "idempotency_key",
+        "trace_paths",
+        "runtime_task",
+        "hosted_config_hash",
+        "hosted_config",
+        "invocation"
+      ],
+      "additionalProperties": false
+    },
+    "HostedRuntimeManifest": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1,
+          "type": "integer"
+        },
+        "kind": {
+          "const": "mcpbench.hosted-runtime-manifest",
+          "type": "string"
+        },
+        "run_id": {
+          "$ref": "https://mcpbench.local/contracts/v1/schema.json#/$defs/Identifier"
+        },
+        "attempt_id": {
+          "$ref": "https://mcpbench.local/contracts/v1/schema.json#/$defs/Identifier"
+        },
+        "source_task_hash": {
+          "$ref": "https://mcpbench.local/contracts/v1/schema.json#/$defs/SHA256"
+        },
+        "runtime_task_hash": {
+          "$ref": "https://mcpbench.local/contracts/v1/schema.json#/$defs/SHA256"
+        },
+        "fixture_hash": {
+          "$ref": "https://mcpbench.local/contracts/v1/schema.json#/$defs/SHA256"
+        },
+        "evaluator_config_hash": {
+          "$ref": "https://mcpbench.local/contracts/v1/schema.json#/$defs/SHA256"
+        },
+        "hosted_config_hash": {
+          "$ref": "https://mcpbench.local/contracts/v1/schema.json#/$defs/SHA256"
+        },
+        "invocation_hash": {
+          "$ref": "https://mcpbench.local/contracts/v1/schema.json#/$defs/SHA256"
+        },
+        "budgets": {
+          "type": "object",
+          "properties": {
+            "context_tokens": {
+              "const": 8192,
+              "type": "integer"
+            },
+            "output_tokens": {
+              "const": 1024,
+              "type": "integer"
+            },
+            "model_turns": {
+              "const": 8,
+              "type": "integer"
+            },
+            "tool_calls": {
+              "const": 12,
+              "type": "integer"
+            },
+            "tool_timeout_ms": {
+              "const": 5000,
+              "type": "integer"
+            },
+            "db_timeout_ms": {
+              "const": 5000,
+              "type": "integer"
+            },
+            "model_timeout_ms": {
+              "const": 120000,
+              "type": "integer"
+            },
+            "task_timeout_ms": {
+              "const": 300000,
+              "type": "integer"
+            },
+            "transient_retries": {
+              "const": 1,
+              "type": "integer"
+            },
+            "post_agent_timeout_ms": {
+              "const": 30000,
+              "type": "integer"
+            },
+            "verification_operation_ms": {
+              "const": 5000,
+              "type": "integer"
+            },
+            "verification_calls": {
+              "const": 2,
+              "type": "integer"
+            },
+            "verification_retries": {
+              "const": 0,
+              "type": "integer"
+            },
+            "artifact_bytes": {
+              "const": 104857600,
+              "type": "integer"
+            },
+            "document_bytes": {
+              "const": 1048576,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "context_tokens",
+            "output_tokens",
+            "model_turns",
+            "tool_calls",
+            "tool_timeout_ms",
+            "db_timeout_ms",
+            "model_timeout_ms",
+            "task_timeout_ms",
+            "transient_retries",
+            "post_agent_timeout_ms",
+            "verification_operation_ms",
+            "verification_calls",
+            "verification_retries",
+            "artifact_bytes",
+            "document_bytes"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "run_id",
+        "attempt_id",
+        "source_task_hash",
+        "runtime_task_hash",
+        "fixture_hash",
+        "evaluator_config_hash",
+        "hosted_config_hash",
+        "invocation_hash",
+        "budgets"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

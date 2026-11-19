@@ -1,0 +1,113 @@
+"""Synthetic hosted launch lifecycle: no Docker, SQL service, network or real key."""
+from copy import deepcopy
+from datetime import timedelta
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from uuid import uuid4
+
+from contracts.validate import canonical_bytes, canonical_hash, load_bytes, load_file
+from contracts.hosted_runtime_validate import runtime_task, validate as runtime_validate
+from eval.runner.artifacts import Artifacts
+from eval.runner.test_lifecycle import ScriptedBackend
+from eval.runner import test_lifecycle as lifecycle_fixtures
+from launcher.hosted import HostedLauncher, HostedDockerTransport, PinnedEvidenceStore, PrivateSources
+from launcher.hosted_ledger import HostedLedger
+from launcher.test_run import ScriptedTransport, Clock
+from launcher.transport import Outcome
+
+ROOT=Path(__file__).resolve().parents[1]
+
+
+class FakeProofs:
+    def verify(self,*_): pass
+
+
+class SyntheticLauncher(HostedLauncher):
+    def admission_from_proofs(self,config,mapping,before,now):
+        value=load_file(ROOT/'contracts/hosted/v1/admission.example.json')
+        value.update(run_id=mapping['run_id'],attempt_id=mapping['attempt_id'],ledger_hash=canonical_hash(before),config_hash=canonical_hash(config))
+        for name in ('admitted_at','endpoint_checked_at','privacy_checked_at','compatibility_checked_at','key_checked_at'):
+            value[name]=now.isoformat().replace('+00:00','Z')
+        return value
+
+
+class SyntheticTransport(ScriptedTransport):
+    def bind_hosted(self,sources,launch): self.launch=launch
+    def execute(self,child,phase,paths,timeout,quota):
+        if child!='agent':
+            outcome=super().execute(child,phase,paths,timeout,quota)
+            if child=='verifier':
+                target=paths['verifier-output']/'transport/events.jsonl'
+                events=[load_bytes(line) for line in target.read_bytes().splitlines()]
+                stream=str(uuid4())
+                for event in events:event.update(schema_version=2,stream_id=stream)
+                target.write_bytes(b''.join(canonical_bytes(e)+b'\n' for e in events))
+            return outcome
+        self.calls.append((child,phase,timeout))
+        invocation=load_bytes((paths['agent-input']/'transport/request.json').read_bytes())
+        base=load_file(ROOT/'contracts/hosted/v1/bundle.example.json')
+        request=invocation['request']
+        bind={key:request[key] for key in ('run_id','attempt_id','config_hash','admission_hash','grant_id')}
+        result=deepcopy(base['result']);result.update(bind)
+        result['agent_result'].update(run_id=request['run_id'],attempt_id=request['attempt_id'])
+        self.backend.tables=deepcopy(self.backend.saved['tables'])
+        result['agent_result']['final_answer']['invoice_id']=self.backend.saved['tables']['invoices'][0]['invoice_id']
+        agent_stream,hosted_stream=str(uuid4()),str(uuid4())
+        calls=deepcopy(base['calls'])
+        for call in calls:call.update(bind,stream_id=hosted_stream,agent_stream_id=agent_stream)
+        records=deepcopy(base['trace']['records'])
+        for event in records:event.update(bind,stream_id=hosted_stream,agent_stream_id=agent_stream)
+        core=dict(schema_version=2,stream_id=agent_stream,run_id=request['run_id'],attempt_id=request['attempt_id'],
+                  source='agent',timestamp=self.clock.wall().isoformat().replace('+00:00','Z'),event_id='agent-1',sequence=1,
+                  event_type='agent.finished',phase='agent',status='ok',elapsed_ms=20,data={'result':result['agent_result']})
+        output=Artifacts(paths['agent-output'])
+        output.write('transport/result.json',result['agent_result'],contract='AgentResult')
+        output.write('transport/hosted-result.json',result,contract='HostedResult')
+        for name,rows in [('events.jsonl',[core]),('hosted-events.jsonl',records),('hosted-calls.jsonl',calls)]:
+            output.write_bytes('transport/'+name,b''.join(canonical_bytes(row)+b'\n' for row in rows))
+        mcp=lifecycle_fixtures.LifecycleTests.invoice_trace(None,self.backend)
+        mcp_stream=str(uuid4())
+        for row in mcp:row.update(schema_version=2,stream_id=mcp_stream)
+        Artifacts(paths['mcp-output']).write_bytes('trace/events.jsonl',b''.join(canonical_bytes(e)+b'\n' for e in mcp))
+        self.clock.now+=.001
+        return Outcome(0,True,'exited',None,self.clock.now)
+
+
+class HostedTests(unittest.TestCase):
+    def test_runtime_metadata_retains_frozen_oracle_hash(self):
+        backend=ScriptedBackend();config=load_file(ROOT/'contracts/hosted/v1/config.example.json')
+        task=runtime_task(backend.task,config)
+        self.assertEqual(task['source_task_hash'],canonical_hash(backend.task))
+        self.assertEqual(task['budgets']['context_tokens'],8192)
+        self.assertEqual(backend.task['budgets']['context_tokens'],4096)
+        task['budgets']['output_tokens']=512
+        with self.assertRaises(ValueError):runtime_validate('HostedRuntimeTask',task)
+
+    def test_default_missing_proof_store_fails_closed(self):
+        with tempfile.TemporaryDirectory() as root:
+            with self.assertRaises(ValueError):PinnedEvidenceStore(root,{})
+
+    @unittest.skipUnless(os.getuid()==1000 and os.getgid()==1000,'fixed launch identity requires UID/GID1000')
+    def test_complete_hosted_lifecycle_preserves_oracle_and_exact_cost(self):
+        with tempfile.TemporaryDirectory() as root:
+            os.chmod(root,0o700);root=Path(root)
+            keyroot=root/'keys';keyroot.mkdir(mode=0o700)
+            key=keyroot/'fictional';key.write_bytes(b'FICTIONAL-TEST-NOT-A-CREDENTIAL');key.chmod(0o400)
+            parent=root/'runs';parent.mkdir(mode=0o700)
+            clock=Clock();backend=ScriptedBackend();transport=SyntheticTransport(clock,backend)
+            operator=dict(hosted_config=load_file(ROOT/'contracts/hosted/v1/config.example.json'),key_ref='fictional-key-reference',key_source_root=str(keyroot),key_file='fictional')
+            with HostedLedger.create(root/'ledger',key_ref=operator['key_ref']) as ledger:
+                launcher=SyntheticLauncher(parent,transport,ledger,operator,proofs=FakeProofs(),monotonic=clock.mono,wall=clock.wall)
+                final=launcher.run(backend.task,backend.fixture,dict(mapping=deepcopy(backend.mapping),idempotency_key=backend.scope.idempotency_key),{'database.json':b'{}','controller.pgpass':b'fictional-controller','grader.pgpass':b'fictional-grader'})
+                evaluation=Artifacts(launcher.paths['evaluator']).read(final['outputs']['evaluation'],'EvaluationResult')
+                self.assertTrue(final['original_pass'])
+                self.assertTrue(evaluation['comparison_valid'])
+                self.assertEqual(evaluation['metrics']['cost_usd'],0.000000220)
+                self.assertEqual(ledger.snapshot()['grants'][0]['settled_nano_usd'],220)
+                self.assertEqual(backend.tables,backend.seed)
+                command=HostedDockerTransport({'agent':'sha256:'+'a'*64,'evaluator':'sha256:'+'b'*64,'mcp':'sha256:'+'c'*64,'gateway':'sha256:'+'d'*64},'/fictional/service')
+                command.bind_hosted(launcher.sources,transport.launch)
+                verifier=command.command('verifier','verify',launcher.paths)
+                self.assertNotIn('openrouter-api-key',' '.join(verifier))

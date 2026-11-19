@@ -181,7 +181,7 @@ class Launcher:
         source_ref = self.files.reference(request_ref['path'])
         if source_ref != request_ref:
             raise ValueError('request_binding')
-        request = self.files.read(request_ref, 'AgentRequest' if kind=='agent' else 'VerificationRequest')
+        request = self.files.read(request_ref, self.agent_request_contract() if kind=='agent' else 'VerificationRequest')
         auth = self.files.load(auth_path, 'AuthInput')
         if (auth['run_id'],auth['attempt_id'],auth['mode']) != (self.run_id,self.attempt,'agent' if kind=='agent' else 'verify'):
             raise ValueError('auth_binding')
@@ -190,10 +190,12 @@ class Launcher:
         inputs.secrets = tuple(self.secrets)
         inputs.write_bytes('transport/request.json', (self.files.root/request_ref['path']).read_bytes())
         inputs.write_bytes('transport/auth.json', (self.files.root/auth_path).read_bytes())
+        self.before_child(kind, inputs, request)
         self.trace_control('execution' if kind=='agent' else 'verification')
         start = self.mono()
         outcome = self.transport.execute(kind, 'run' if kind=='agent' else 'verify', self.paths,
                                          self.remaining(300 if kind=='agent' else 5), self.quota)
+        self.observe_child_outcome(kind, outcome, start)
         ended = outcome.ended_monotonic
         if not start <= ended <= self.mono():
             raise ValueError('process_clock')
@@ -250,6 +252,21 @@ class Launcher:
         fd = os.open(target.root,os.O_RDONLY|os.O_DIRECTORY)
         try: os.fsync(fd)
         finally: os.close(fd)
+
+    def agent_request_contract(self):
+        return 'AgentRequest'
+
+    def before_child(self, kind, inputs, request):
+        pass
+
+    def observe_child_outcome(self, kind, outcome, started):
+        pass
+
+    def after_agent_evidence(self, output):
+        pass
+
+    def execution_metadata(self, config):
+        return dict(model=config['model'])
 
     def run(self, task, fixture, config, control_files):
         lifecycle_start = self.mono()
@@ -314,6 +331,7 @@ class Launcher:
                 validate_event_stream(rows)
                 if not rows or any((e['run_id'],e['attempt_id'])!=(self.run_id,self.attempt) for e in rows):raise ValueError('trace_scope')
             except Exception:trace_error=True
+            self.after_agent_evidence(agent_output)
             settled = self.request('settle-grade',prepared,agent_inputs)
             if trace_error:raise ValueError('original_trace_incomplete')
             verifier_inputs = {}
@@ -342,7 +360,7 @@ class Launcher:
             # finish. Keep that immutable result and report the parent's actual
             # measured scope separately, without changing frozen control messages.
             summary = dict(**self.identity, fixture_hash=canonical_hash(fixture),
-                model=config['model'], images=dict(getattr(self.transport, 'images', {})),
+                **self.execution_metadata(config), images=dict(getattr(self.transport, 'images', {})),
                 evaluation_ref={**final['outputs']['evaluation'],
                                 'path': 'evaluator/' + final['outputs']['evaluation']['path']},
                 lifecycle_latency_ms=max(0, measured_end-lifecycle_start)*1000,

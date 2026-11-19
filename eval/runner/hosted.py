@@ -1,0 +1,193 @@
+"""Validate hosted artifacts and join their eligibility with independent grading."""
+from copy import deepcopy
+import os
+import stat
+
+from contracts.validate import canonical_hash, load_bytes, validate, validate_event_stream
+from contracts.hosted_validate import TOKEN_FIELDS
+
+
+def _parent(files, path):
+    if '/' not in path:
+        if path not in {'result.json','hosted-result.json','hosted-calls.jsonl','hosted-events.jsonl','events.jsonl'}:
+            raise ValueError('hosted_artifact_name')
+        return os.open(files.root,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW),path
+    return files._parent(path)
+
+
+def read_json(files, path, contract):
+    directory,name=_parent(files,path)
+    try:
+        fd=os.open(name,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK,dir_fd=directory)
+        with os.fdopen(fd,'rb') as stream:
+            info=os.fstat(stream.fileno())
+            if not stat.S_ISREG(info.st_mode) or info.st_uid!=os.getuid() or stat.S_IMODE(info.st_mode)!=0o600 or info.st_nlink!=1:
+                raise ValueError('hosted_artifact_boundary')
+            raw=stream.read(1024**2+1)
+        value=load_bytes(raw)
+        validate(contract,value)
+        return value
+    finally:os.close(directory)
+
+
+def read_jsonl(files, path, contract):
+    directory, name = _parent(files,path)
+    try:
+        fd = os.open(name,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK,dir_fd=directory)
+        rows = []
+        with os.fdopen(fd,'rb') as stream:
+            info = os.fstat(stream.fileno())
+            if not stat.S_ISREG(info.st_mode) or info.st_uid!=os.getuid() or stat.S_IMODE(info.st_mode)!=0o600 or info.st_nlink!=1 or info.st_size>1024**2:
+                raise ValueError('hosted_artifact_boundary')
+            while True:
+                line = stream.readline(1024**2+1)
+                if not line: break
+                if not line.endswith(b'\n') or len(line)>1024**2 or len(rows)>=10000:
+                    raise ValueError('hosted_trace_limit')
+                row = load_bytes(line)
+                if contract: validate(contract,row)
+                rows.append(row)
+        return rows
+    finally:
+        os.close(directory)
+
+
+def settlement_snapshot(reserved, calls, result):
+    """Proposed snapshot only; durable ledger independently validates the bundle."""
+    after = deepcopy(reserved)
+    after.update(sequence=reserved['sequence']+1,previous_hash=canonical_hash(reserved))
+    grant = after['grants'][-1]
+    usage = result['usage']
+    known = sum(row['cost_nano_usd'] for row in usage if row['cost_nano_usd'] is not None)
+    uncertain = (not result['trace_complete'] or any(row['cost_nano_usd'] is None for row in usage)
+                 or any(row['dispatch_at_ms'] is None for row in calls))
+    grant.update(settled_nano_usd=known,outstanding_nano_usd=grant['granted_nano_usd']-known if uncertain else 0,
+                 state='unknown' if uncertain else 'settled',request_ids=[row['request_id'] for row in calls],
+                 generation_ids=[row['generation_id'] for row in usage if row['generation_id'] is not None])
+    return after
+
+
+def join_core(bundle, streams):
+    """Core UUIDs retain their own clocks. Hosted requests are counted only once."""
+    validate('HostedBundle',bundle)
+    seen, rows = set(), []
+    for events in streams.values():
+        if not events: raise ValueError('hosted_core_missing')
+        validate_event_stream(events)
+        ids = {row.get('stream_id') for row in events}
+        if None in ids or seen & ids: raise ValueError('hosted_core_duplicate')
+        seen |= ids; rows.extend(events)
+    scope = tuple(bundle['request'][key] for key in ('run_id','attempt_id'))
+    if any(tuple(row[key] for key in ('run_id','attempt_id'))!=scope for row in rows):
+        raise ValueError('hosted_core_scope')
+    if any(row['event_type'].startswith('model.') for row in rows):
+        raise ValueError('hosted_legacy_model_telemetry')
+    agent_ids = {row['stream_id'] for row in rows if row['source']=='agent' and row['phase']!='verification'}
+    hosted_ids = {row['stream_id'] for row in bundle['trace']['records']}
+    if seen & hosted_ids: raise ValueError('hosted_core_uuid_reuse')
+    if any(call['agent_stream_id'] not in agent_ids for call in bundle['calls']):
+        raise ValueError('hosted_core_link')
+    finished = [row for row in rows if row['source']=='agent' and row['phase']!='verification' and row['event_type']=='agent.finished']
+    if bundle['result']['trace_complete'] and len(finished)!=1:
+        raise ValueError('hosted_core_terminal')
+    if finished and finished[0]['data']['result'] != bundle['result']['agent_result']:
+        raise ValueError('hosted_core_result')
+    model_retries=sum(call['retry_of'] is not None for call in bundle['calls'])
+    tool_retries=0
+    for stream_id in agent_ids:
+        events=[row for row in rows if row['stream_id']==stream_id]
+        linked_retries=set()
+        for index,event in enumerate(events):
+            failure=event['data'].get('failure') or {}
+            if failure.get('reason') != 'transient_tool_retry':continue
+            if not (event['event_type']=='failure' and event['phase']=='execution' and event['status']=='error'
+                    and failure.get('stage')=='execution' and failure.get('code') in {'db_error','tool_timeout'}
+                    and failure.get('disposition')=='recovered' and failure.get('attribution')=='observed'
+                    and failure.get('call_id')==event.get('call_id') and index>0):
+                raise ValueError('hosted_tool_retry_marker')
+            prior=events[index-1]
+            if prior['event_type']!='tool.failed' or prior.get('call_id')!=event.get('call_id'):
+                raise ValueError('hosted_tool_retry_failure')
+            starts=[row for row in events[:index] if row['event_type']=='tool.started' and row.get('call_id')==event.get('call_id')]
+            following_index=next((i for i in range(index+1,len(events)) if events[i]['event_type']=='tool.started'),None)
+            following=None if following_index is None else events[following_index]
+            if len(starts)!=1 or following is None or following.get('call_id')==event.get('call_id'):
+                raise ValueError('hosted_tool_retry_link')
+            if following['data']['retry_index']!=1 or any(starts[0]['data'][key]!=following['data'][key] for key in ('tool_id','arguments')):
+                raise ValueError('hosted_tool_retry_payload')
+            if starts[0]['data']['retry_index']!=0 or following_index in linked_retries:
+                raise ValueError('hosted_tool_retry_link')
+            linked_retries.add(following_index)
+            tool_retries+=1
+        observed_retries={i for i,event in enumerate(events) if event['event_type']=='tool.started' and event['data']['retry_index']!=0}
+        if observed_retries!=linked_retries:
+            raise ValueError('hosted_tool_retry_unmarked')
+    if model_retries+tool_retries != bundle['result']['agent_result']['counts']['retries']:
+        raise ValueError('hosted_global_retries')
+    return True
+
+
+def collect_hosted_bundle(output, *, invocation, launch, ledger_before, ledger_reserved, core_streams):
+    """Missing AgentResult is an error, never an invented failed/success result."""
+    agent = read_json(output,'result.json','AgentResult')
+    result = read_json(output,'hosted-result.json','HostedResult')
+    if result['agent_result'] != agent: raise ValueError('hosted_agent_result_binding')
+    calls = read_jsonl(output,'hosted-calls.jsonl','HostedCall')
+    trace = dict(schema_version=1,records=read_jsonl(output,'hosted-events.jsonl',None))
+    bundle = dict(schema_version=1,invocation=deepcopy(invocation),config=invocation['config'],
+                  admission=invocation['admission'],request=invocation['request'],launch=deepcopy(launch),
+                  calls=calls,trace=trace,result=result,ledger_before=deepcopy(ledger_before),
+                  ledger_reserved=deepcopy(ledger_reserved),ledger_after=settlement_snapshot(ledger_reserved,calls,result))
+    validate('HostedBundle',bundle)
+    join_core(bundle,core_streams)
+    return bundle
+
+
+def hosted_metrics(bundle):
+    validate('HostedBundle',bundle)
+    usage = bundle['result']['usage']
+    costs = [row['cost_nano_usd'] for row in usage]
+    exact = sum(value for value in costs if value is not None)
+    result = dict(schema_version=1,model_calls=len(usage),failed_model_calls=sum(row['status']!='success' for row in usage),
+                  retries=sum(call['transient_retry'] for call in bundle['calls']),
+                  cost_nano_usd=None if any(v is None for v in costs) else exact,
+                  known_cost_nano_usd=exact,missing_cost_calls=sum(v is None for v in costs),
+                  cost_usd=None if any(v is None for v in costs) else exact/1_000_000_000,
+                  cost_usd_scope='presentation_only',trace_complete=bundle['result']['trace_complete'])
+    for field in TOKEN_FIELDS:
+        values = [row[field] for row in usage]
+        result[field] = None if any(v is None for v in values) else sum(values)
+        result['known_'+field] = sum(v for v in values if v is not None)
+        result['missing_'+field+'_calls'] = sum(v is None for v in values)
+    records = bundle['trace']['records']
+    by_request = {}
+    for row in records: by_request.setdefault(row['request_id'],{})[row['phase']]=row['elapsed_ms']
+    durations = [p['settled']-p['dispatched'] for p in by_request.values() if 'settled' in p and 'dispatched' in p]
+    result['request_wall_ms'] = sum(durations) if len(durations)==len(usage) else None
+    return result
+
+
+def join_evaluation(evaluation, bundle, streams):
+    """Preserve database/answer/task outcome; hosted validity is only a conjunct."""
+    result = deepcopy(evaluation)
+    eligible, metrics = False, None
+    try:
+        join_core(bundle,streams)
+        eligible = bundle['result']['comparison_valid'] and bundle['result']['trace_complete']
+        metrics = hosted_metrics(bundle)
+    except (ValueError,KeyError,TypeError):
+        pass
+    result['comparison_valid'] = bool(result['comparison_valid'] and eligible)
+    result['artifact_complete'] = bool(result['artifact_complete'] and metrics is not None and bundle['result']['trace_complete'])
+    if result.get('overall_status')=='passed' and not result['comparison_valid']:
+        result['overall_status']='failed'
+    if metrics is not None:
+        target=result['metrics']
+        target.update(cost_usd=metrics['cost_usd'],cost_basis='hosted provider reported nanoUSD (presentation projection)' if metrics['cost_usd'] is not None else None)
+        # Existing metric names describe prompt/output only; subsets stay separate.
+        for old,new in [('prompt_tokens','prompt_tokens'),('output_tokens','completion_tokens')]:
+            if old in target: target[old]=metrics[new]
+        target['known_prompt_tokens']=metrics['known_prompt_tokens']
+        target['known_output_tokens']=metrics['known_completion_tokens']
+        target['missing_token_components']=metrics['missing_prompt_tokens_calls']+metrics['missing_completion_tokens_calls']
+    return result,metrics

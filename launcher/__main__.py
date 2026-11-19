@@ -31,6 +31,8 @@ def private_bytes(path):
 
 def main(argv=None):
     args=sys.argv[1:] if argv is None else argv
+    if len(args)==2 and args[0]=='--hosted-config':
+        return hosted_main(args[1])
     if len(args)!=2 or args[0]!='--config':
         print('mcpbench: expected private launcher config',file=sys.stderr);return 2
     try:
@@ -74,6 +76,40 @@ def main(argv=None):
         return 0
     except Exception:
         print('mcpbench: integration failed; preserve attempt and inspect quarantine',file=sys.stderr)
+        return 1
+
+
+def hosted_main(path):
+    """Explicit operator entry; only invoke after the applicable runtime gate."""
+    from .hosted import HostedDockerTransport, HostedLauncher, load_operator
+    from .hosted_ledger import HostedLedger
+    try:
+        operator=load_operator(path)
+        if operator['task_id'] not in {'smoke-invoice','baseline-invoice','baseline-project','baseline-time'}:
+            raise ValueError('unregistered_task')
+        task=load_file(ROOT/'eval/fixtures/v1/tasks'/(operator['task_id']+'.json'))
+        fixture=load_file(ROOT/'eval/fixtures/v1/fixture.json')
+        run_id='run-'+secrets.token_hex(12);attempt='attempt-'+secrets.token_hex(12)
+        mapping=dict(schema_version=1,run_id=run_id,attempt_id=attempt,tenant_id=fixture['tenant_id'],
+            principal_id=task['principal_id'],allowed_tools=task['permitted_tools'],
+            schema_name='r_'+hashlib.sha256(run_id.encode()).hexdigest()[:32],phase='prepared',generation=0,
+            not_after=utc(datetime.now(timezone.utc)+timedelta(seconds=300)),agent_token_sha256=None,
+            verifier_token_sha256=None,verifier_scope=None,lock_marker=0,workflow_kind=task['expected_state']['kind'])
+        validate('RunMapping',mapping)
+        service=Path(operator['service_passfile']);Artifacts(service.parent)
+        info=service.lstat()
+        if not stat.S_ISREG(info.st_mode) or stat.S_IMODE(info.st_mode)!=0o600 or info.st_uid!=os.getuid() or info.st_nlink!=1:
+            raise ValueError('service_credential')
+        control={name:private_bytes(Path(operator['control_source'])/name) for name in ('database.json','controller.pgpass','grader.pgpass')}
+        driver=HostedDockerTransport(operator['images'],service)
+        driver.metadata=dict(images=operator['images'],backend='openrouter',native_inference=False,scripted=False)
+        with HostedLedger.open(operator['ledger_root'],key_ref=operator['key_ref']) as ledger:
+            launcher=HostedLauncher(operator['artifacts_parent'],driver,ledger,operator)
+            result=launcher.run(task,fixture,dict(mapping=mapping,idempotency_key='idem-'+secrets.token_hex(12)),control)
+        print(json.dumps(dict(run_id=run_id,original_pass=result['original_pass'],backend='openrouter')))
+        return 0
+    except Exception:
+        print('mcpbench: hosted run blocked or incomplete; preserve ledger and attempt',file=sys.stderr)
         return 1
 
 
