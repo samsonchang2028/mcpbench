@@ -147,6 +147,14 @@ Details and exact candidate/test revisions remain in the linked reports.
   exact cost settlement prevent a spending-cap bypass; error-status truthfulness
   still needs correction. No new durable spending guard is required for this alone.
 
+- **BUG-053 — Open P1:** the shared hosted loop increments `model_calls` before
+  the adapter can reject an oversized payload without HTTP. A valid failed result
+  then disagrees with zero (or fewer prior) call/usage records, so host settlement
+  rejects it and holds the grant even when dispatched charges are known. Correct
+  actual-dispatch accounting without decrementing ambiguous transport failures;
+  test initial and later-turn preflight rejection. Independent finding:
+  [Go review](../state/reviews/T043-go-review.md). T043 acceptance remains blocked.
+
 ## Updating this log
 
 Keep IDs stable. Add the trigger, impact, smallest correction and evidence for each
