@@ -227,5 +227,16 @@
         "file": "hosted/v1/invocation.example.json"
       }
     ]
+  },
+  "hosted_runtime_v1": {
+    "schema_file": "hosted-runtime/v1/schema.json",
+    "schema_id": "https://mcpbench.local/contracts/hosted-runtime/v1/schema.json",
+    "schema_sha256": "e837460870245ac876348444ce5024bd4cf14d36535b9f439f38ce080d2f6dc7",
+    "entrypoints": [
+      "HostedRuntimeTask",
+      "HostedEvaluatorConfig",
+      "HostedRuntimeManifest"
+    ],
+    "examples": []
   }
 }

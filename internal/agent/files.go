@@ -52,6 +52,14 @@ func safePath(path string) error {
 // WriteResult uses a same-directory fsynced temporary file and an atomic hard
 // link publication, which unlike os.Rename cannot replace an existing result.
 func WriteResult(dir string, v any) error {
+	return WriteNamedResult(dir, "result.json", v)
+}
+
+// WriteNamedResult atomically publishes one fixed output artifact.
+func WriteNamedResult(dir, name string, v any) error {
+	if name != "result.json" && name != "hosted-result.json" {
+		return invalid
+	}
 	if safePath(dir) != nil {
 		return invalid
 	}
@@ -69,8 +77,8 @@ func WriteResult(dir string, v any) error {
 	if e != nil {
 		return invalid
 	}
-	name := f.Name()
-	defer os.Remove(name)
+	tempName := f.Name()
+	defer os.Remove(tempName)
 	if e = f.Chmod(0600); e == nil {
 		_, e = f.Write(b)
 	}
@@ -81,7 +89,7 @@ func WriteResult(dir string, v any) error {
 	if e != nil || ce != nil {
 		return invalid
 	}
-	if e = os.Link(name, filepath.Join(dir, "result.json")); e != nil {
+	if e = os.Link(tempName, filepath.Join(dir, name)); e != nil {
 		return invalid
 	}
 	if d.Sync() != nil {
@@ -97,7 +105,7 @@ func CheckOutput(dir string) error {
 	if e != nil || !s.IsDir() {
 		return invalid
 	}
-	for _, name := range []string{"result.json", "events.jsonl"} {
+	for _, name := range []string{"result.json", "events.jsonl", "hosted-result.json", "hosted-events.jsonl", "hosted-calls.jsonl"} {
 		if _, e := os.Lstat(filepath.Join(dir, name)); !os.IsNotExist(e) {
 			return invalid
 		}

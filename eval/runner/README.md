@@ -98,3 +98,20 @@ loading, redaction, path integrity, file bounds and nonblocking FIFO rejection.
 Real PostgreSQL grants/transactions/late commits, mounts, runtime telemetry,
 launcher transport and live model execution remain **UNRUN** in T016. T018/T019
 must establish those under their own gates; fake ACKs do not prove SQL fencing.
+
+Hosted mode uses explicit `HostedEvaluatorConfig` metadata and its private hash;
+HostedConfig has its own separate public hash. Frozen oracle tasks and invoice
+arithmetic remain unchanged. Runtime budgets come from HostedRuntimeTask rather
+than the source task's historical local budgets. `hosted.collect_hosted_bundle`
+validates the five fixed hosted/core artifacts, exact AgentResult equality,
+ledger transitions and independent core writer identities. Hosted calls never
+enter the legacy EventStream as local model events. The host must publish durable
+settlement acknowledgment before the evaluator admits the bundle's eligibility.
+
+`hosted_metrics` counts all requests including failures/retries, preserves missing
+usage, and sums authoritative integer nanoUSD. Token reasoning/cache fields are
+subsets and are never added a second time. Hosted request durations use only the
+hosted clock. Core tool/DB/retrieval timings retain their own clocks. The legacy
+cost_usd metric is only a finite presentation projection of exact totals.
+Hosted comparison validity is a necessary conjunction with the existing independent
+DB/answer/replay/cleanup comparison; it cannot change the original task verdict.

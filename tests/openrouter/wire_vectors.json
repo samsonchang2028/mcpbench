@@ -1,0 +1,9 @@
+[
+  {"name":"html","input":"{\"z\":\"<>&\",\"a\":\"</script>\"}","canonical":"{\"a\":\"</script>\",\"z\":\"<>&\"}"},
+  {"name":"unicode-values","input":"{\"text\":\"한국어 café 😀 𝄞\"}","canonical":"{\"text\":\"한국어 café 😀 𝄞\"}"},
+  {"name":"line-separators","input":"{\"text\":\"\u2028\u2029\"}","canonical":"{\"text\":\"\u2028\u2029\"}"},
+  {"name":"combining-no-normalization","input":"{\"text\":\"é é\"}","canonical":"{\"text\":\"é é\"}"},
+  {"name":"sorted-nested","input":"{\"z\": [3, {\"b\":false,\"a\":null}], \"a\": true}","canonical":"{\"a\":true,\"z\":[3,{\"a\":null,\"b\":false}]}"},
+  {"name":"integer-bounds","input":"{\"z\":9007199254740991,\"a\":-9007199254740991}","canonical":"{\"a\":-9007199254740991,\"z\":9007199254740991}"},
+  {"name":"control-escapes","input":"{\"text\":\"\\b\\f\\n\\r\\t\\u0000\\\"\\\\/\"}","canonical":"{\"text\":\"\\b\\f\\n\\r\\t\\u0000\\\"\\\\/\"}"}
+]

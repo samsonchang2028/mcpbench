@@ -182,3 +182,59 @@ and imposes a six-second hop deadline. It preserves MCP Host/Origin/auth and
 content types, strips HTTP hop headers, follows no redirects, and disables
 connection reuse and request replay. The actual pinned SDK loopback test uses
 both real HTTP hops and verifies discovery, structured results and revocation.
+
+## Hosted implementation (offline T043)
+
+The explicit production entry is `python -m launcher --hosted-config PRIVATE_JSON`.
+Do not invoke it before the resource/connectivity and T044 provider/key/privacy
+runtime gates. It constructs `HostedLauncher`, `HostedDockerTransport`,
+`PinnedEvidenceStore` and an already provisioned `HostedLedger.open(...)`.
+Importing these modules performs no runtime, key read or network operation.
+
+The closed operator JSON (`load_operator`) uses schema_version1,
+kind `mcpbench.hosted-operator`, pinned images, service_passfile, control_source,
+artifacts_parent, ledger_root, key_ref, key_source_root, key_file, evidence_root,
+evidence_pins, hosted_config and task_id. All source roots are trusted absolute
+paths, not model input; key_file is one fixed basename. The key reference must
+match the ledger's durable identity. Provisioning is explicit
+`HostedLedger.create(new_private_directory, key_ref=...)`; opening never
+initializes or repairs missing state. Preserve the entire ledger and tip.
+
+Evidence pins contain exactly endpoint/privacy/compatibility/key, each with
+`file` equal to that name plus `.json` and `sha256` of canonical receipt bytes.
+Each private 0600 receipt has exactly schema_version1, kind, source, checked_at,
+and claims. Endpoint/key source is `authenticated_provider_metadata`;
+privacy/compatibility source is `reviewed_operator_evidence`. Claims must equal
+the exact corresponding config/admission fields checked by PinnedEvidenceStore.
+These labels and pins establish declared review and file integrity; **they do
+not independently authenticate provider responses**. T044 must collect and
+independently review actual provenance before provisioning the trusted pins.
+Fictional example references are rejected in production. Missing/stale proofs
+block admission. Tests inject fictional collectors only through trusted code.
+
+The aggregate SQLite ledger is host-only, serializes sessions across processes,
+uses FULL synchronous transactions, stores every canonical chained snapshot and
+pins its key/tranche/sequence/hash in a separately fsynced tip. A commit/tip crash
+window fails closed on reopen. A reserved or unknown grant blocks every further
+attempt, even if the child crashed before any call. Only a fully validated bundle
+can settle the grant. No deletion, reconciliation or second tranche is exposed.
+Restoring both trusted database and tip with privileged access defeats local
+rollback detection; the independently verified dedicated lifetime provider key
+cap is also required. SQLite temp/journal files stay inside the private directory.
+
+The agent receives canonical HostedInvocation bytes **without a trailing newline**
+through its existing request mount, separate AuthInput, output, and the fixed
+read-only key mount. The host verifies and holds open each source inode until child
+completion; Docker bind sources reference those held descriptors. Only agent/run
+gets the fourth mount; verifier remains model-free. Files require UID/GID1000,
+exact mode0600 (key0400), regular type and nlink1; private containment parents are
+0700 and symlink-free. Output directories record actual positive st_nlink;
+size_bytes0 means not applicable for a directory, not its physical st_size.
+Effective daemon mounts/redaction remain T044 UNRUN.
+
+Collection retains result.json, events.jsonl, hosted-result.json,
+hosted-events.jsonl and hosted-calls.jsonl in the existing output directory.
+Missing AgentResult stays missing; malformed/partial evidence retains the entire
+remaining reservation and makes comparison invalid. Exact nanoUSD is authoritative;
+USD float metrics are presentation projections. Database grading, verifier fences,
+reset and business verdicts remain independent of hosted eligibility.

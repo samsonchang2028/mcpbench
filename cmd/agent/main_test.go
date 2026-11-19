@@ -171,3 +171,29 @@ validate_event_stream(es)
 		})
 	}
 }
+
+func TestHostedDiscriminatorFailsBeforeConnection(t *testing.T) {
+	for _, body := range []string{`{"schema_version":1,"kind":"unknown"}`, `{"schema_version":2,"kind":"mcpbench.hosted-invocation"}`, `{"schema_version":1,"kind":"mcpbench.hosted-invocation"}`, `{"schema_version":1,"config_hash":"bad","budgets":{}}`} {
+		dir := t.TempDir()
+		request := filepath.Join(dir, "request.json")
+		auth := filepath.Join(dir, "auth.json")
+		out := filepath.Join(dir, "out")
+		os.Mkdir(out, 0700)
+		os.WriteFile(request, []byte(body), 0600)
+		os.WriteFile(auth, []byte(`{}`), 0600)
+		n := 0
+		connector := func(context.Context, agent.AuthInput) (toolConnection, error) { n++; return nil, nil }
+		for _, mode := range []string{"run", "verify"} {
+			if e := executeWithConnector([]string{mode, "--request", request, "--auth", auth, "--output", out}, connector); e == nil {
+				t.Fatal("accepted malformed hosted dispatch")
+			}
+		}
+		if n != 0 {
+			t.Fatal("connected before input validation")
+		}
+		entries, _ := os.ReadDir(out)
+		if len(entries) != 0 {
+			t.Fatal("published invalid input")
+		}
+	}
+}

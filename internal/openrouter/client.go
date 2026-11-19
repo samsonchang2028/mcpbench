@@ -1,0 +1,404 @@
+// Package openrouter implements a serial, non-streaming, fixed-route hosted adapter.
+package openrouter
+
+import (
+	"bytes"
+	"context"
+	"crypto/rand"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"mcpbench/internal/agent"
+	"mcpbench/internal/hosted"
+	"mcpbench/observability"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+	"unicode/utf8"
+)
+
+const Endpoint = "https://openrouter.ai/api/v1/chat/completions"
+const KeyPath = "/run/secrets/openrouter-api-key"
+
+var errCall = errors.New("hosted request failed")
+
+// Identity must originate from authenticated generation/endpoint metadata tied
+// to this generation and model. A display name is never a provider slug.
+type Identity struct{ GenerationID, ModelID, ProviderSlug, Version, EvidenceHash string }
+type IdentityCollector func(context.Context, string) (Identity, error)
+
+// Options are code-level dependency seams. No endpoint or key path override is
+// accepted by the command or invocation. Tests supply fictional credentials.
+type Options struct {
+	Transport http.RoundTripper
+	Identity  IdentityCollector
+	Now       func() time.Time
+	StartedAt time.Time
+}
+type Client struct {
+	retries             int
+	invocation          hosted.Object
+	config              hosted.Object
+	key                 string
+	secrets             []string
+	http                *http.Client
+	identity            IdentityCollector
+	now                 func() time.Time
+	started             time.Time
+	stream, agentStream string
+	trace, calls        *os.File
+	usage               []hosted.Object
+	records, callRows   []hosted.Object
+	priorPayload        []byte
+	privateMessages     map[int]hosted.Object
+	previousRequest     string
+	stopped, broken     bool
+}
+
+func uuid() string {
+	var b [16]byte
+	if _, e := rand.Read(b[:]); e != nil {
+		return ""
+	}
+	b[6] = (b[6] & 15) | 64
+	b[8] = (b[8] & 63) | 128
+	return fmt.Sprintf("%x-%x-%x-%x-%x", b[:4], b[4:6], b[6:8], b[8:10], b[10:])
+}
+func New(inv hosted.Object, key, output, agentStream string, secrets []string, opt Options) (*Client, error) {
+	now := opt.Now
+	if now == nil {
+		now = time.Now
+	}
+	raw, e := hosted.Canonical(inv)
+	if e != nil {
+		return nil, hosted.ErrInvalid
+	}
+	validated, e := hosted.ValidateInvocation(raw, now())
+	if e != nil {
+		return nil, e
+	}
+	inv = validated
+	if key == "" || len(key) > 4096 || (!utf8.ValidString(key) || strings.ContainsAny(key, "\r\n\x00")) || agentStream == "" {
+		return nil, hosted.ErrInvalid
+	}
+	transport := opt.Transport
+	if transport == nil {
+		transport = &http.Transport{Proxy: nil, ResponseHeaderTimeout: 120 * time.Second}
+	}
+	c := &Client{invocation: inv, config: hosted.Obj(inv, "config"), key: key, secrets: append(append([]string{}, secrets...), key), http: &http.Client{Transport: transport, Timeout: 120 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return errCall }}, identity: opt.Identity, now: now, started: now(), stream: uuid(), agentStream: agentStream, usage: []hosted.Object{}, records: []hosted.Object{}, callRows: []hosted.Object{}, privateMessages: map[int]hosted.Object{}}
+	if !opt.StartedAt.IsZero() {
+		c.started = opt.StartedAt
+	}
+	if c.stream == "" || c.stream == agentStream {
+		return nil, errCall
+	}
+	c.trace, e = os.OpenFile(filepath.Join(output, "hosted-events.jsonl"), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if e != nil {
+		return nil, errCall
+	}
+	c.calls, e = os.OpenFile(filepath.Join(output, "hosted-calls.jsonl"), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if e != nil {
+		c.trace.Close()
+		return nil, errCall
+	}
+	d, e := os.Open(output)
+	if e != nil {
+		c.Close()
+		return nil, errCall
+	}
+	e = d.Sync()
+	d.Close()
+	if e != nil {
+		c.Close()
+		return nil, errCall
+	}
+	return c, nil
+}
+func (c *Client) Close() error {
+	var e, error2 error
+	if c.trace != nil {
+		e = c.trace.Close()
+		c.trace = nil
+	}
+	if c.calls != nil {
+		error2 = c.calls.Close()
+		c.calls = nil
+	}
+	if e != nil || error2 != nil {
+		return errCall
+	}
+	return nil
+}
+func (c *Client) elapsed() int64 { return max(0, c.now().Sub(c.started).Milliseconds()) }
+func (c *Client) clean(s string) string {
+	v, e := observability.Redact(s, c.secrets)
+	if e != nil {
+		return observability.Redacted
+	}
+	return v.(string)
+}
+func (c *Client) base() hosted.Object {
+	q := hosted.Obj(c.invocation, "request")
+	m := hosted.Object{}
+	for _, k := range []string{"run_id", "attempt_id", "config_hash", "grant_id", "admission_hash"} {
+		m[k] = q[k]
+	}
+	return m
+}
+func (c *Client) write(f *os.File, row hosted.Object) error {
+	b, e := hosted.Canonical(row)
+	if e != nil || len(b) > 1048576 {
+		c.broken = true
+		return errCall
+	}
+	if f == nil {
+		c.broken = true
+		return errCall
+	}
+	n, e := f.Write(append(b, '\n'))
+	if e != nil || n != len(b)+1 || f.Sync() != nil {
+		c.broken = true
+		return errCall
+	}
+	return nil
+}
+func (c *Client) event(call hosted.Object, phase string, ms int64) error {
+	r := c.base()
+	for _, k := range []string{"stream_id", "agent_stream_id", "call_id", "request_id"} {
+		r[k] = call[k]
+	}
+	r["sequence"] = len(c.records) + 1
+	r["phase"] = phase
+	r["elapsed_ms"] = ms
+	if e := c.write(c.trace, r); e != nil {
+		return e
+	}
+	c.records = append(c.records, r)
+	return nil
+}
+func (c *Client) payload(call agent.Call) ([]byte, error) {
+	messages := []any{}
+	for i, m := range call.Messages {
+		row := hosted.Object{"role": m.Role, "content": m.Content}
+		if m.ToolCallID != "" {
+			row["tool_call_id"] = m.ToolCallID
+		}
+		if len(m.ToolCalls) > 0 {
+			t := []any{}
+			for _, tc := range m.ToolCalls {
+				t = append(t, hosted.Object{"id": tc.ID, "type": "function", "function": hosted.Object{"name": tc.Function.Name, "arguments": string(tc.Function.Arguments)}})
+			}
+			row["tool_calls"] = t
+		}
+		if p, ok := c.privateMessages[i]; ok {
+			for k, v := range p {
+				row[k] = v
+			}
+		}
+		messages = append(messages, row)
+	}
+	rates := hosted.Obj(c.config, "token_rates_nano_usd_per_million")
+	price := func(k string) json.Number {
+		return json.Number(fmt.Sprintf("%d.%09d", hosted.Int(rates, k)/1000000000, hosted.Int(rates, k)%1000000000))
+	}
+	p := hosted.Object{"model": "openai/gpt-oss-20b", "messages": messages, "tools": call.Tools, "stream": false, "max_tokens": 1024, "temperature": 0, "reasoning": hosted.Object{"effort": "low"}, "usage": hosted.Object{"include": true}, "provider": hosted.Object{"only": []string{hosted.Str(c.config, "provider_slug")}, "allow_fallbacks": false, "require_parameters": true, "zdr": true, "data_collection": "deny", "max_price": hosted.Object{"prompt": price("prompt"), "completion": price("completion")}}}
+	raw, e := wireJSON(p)
+	if e != nil {
+		return nil, e
+	}
+	for _, secret := range c.secrets {
+		if secret != "" && bytes.Contains(raw, []byte(secret)) {
+			return nil, errCall
+		}
+	}
+	if len(raw)+512 > 7168 {
+		return nil, errCall
+	}
+	return raw, nil
+}
+
+type chargedError struct{}
+
+func (chargedError) Error() string          { return "hosted charged transient failure" }
+func (chargedError) ChargedTransient() bool { return true }
+
+type preflightError struct{}
+
+func (preflightError) Error() string       { return "hosted request rejected before dispatch" }
+func (preflightError) NotDispatched() bool { return true }
+
+func (c *Client) Complete(ctx context.Context, in agent.Call) (agent.Reply, error) {
+	var out agent.Reply
+	remaining := max(0, 300000-c.elapsed())
+	ctx, taskCancel := context.WithTimeout(ctx, time.Duration(remaining)*time.Millisecond)
+	defer taskCancel()
+	ctx, cancel := context.WithTimeout(ctx, 120*time.Second)
+	defer cancel()
+	if c.stopped || c.broken {
+		return out, errCall
+	}
+	if len(c.usage) >= 8 || c.elapsed() > 300000 || ctx.Err() != nil {
+		return out, preflightError{}
+	}
+	payload, e := c.payload(in)
+	if e != nil {
+		return out, preflightError{}
+	}
+	if len(c.usage) > 0 && c.usage[len(c.usage)-1]["error_kind"] == "transient" && !in.Retry {
+		c.stopped = true
+		return out, preflightError{}
+	}
+	if in.Retry {
+		if c.retries >= 1 {
+			return out, preflightError{}
+		}
+		if len(c.usage) == 0 || c.usage[len(c.usage)-1]["error_kind"] != "transient" || !bytes.Equal(payload, c.priorPayload) {
+			return out, preflightError{}
+		}
+	}
+	if in.Retry {
+		c.retries++
+	}
+	c.priorPayload = append([]byte{}, payload...)
+	bound, e := hosted.CallBound(c.config)
+	if e != nil || int64(len(c.callRows)+1)*bound > hosted.Int(hosted.Obj(c.invocation, "admission"), "grant_nano_usd") {
+		return out, preflightError{}
+	}
+	id := uuid()
+	if id == "" {
+		return out, preflightError{}
+	}
+	call := c.base()
+	call["schema_version"] = 1
+	call["stream_id"] = c.stream
+	call["agent_stream_id"] = c.agentStream
+	call["call_id"] = in.CallID
+	call["request_id"] = id
+	call["index"] = len(c.callRows) + 1
+	call["retry_of"] = nil
+	if in.Retry {
+		call["retry_of"] = c.previousRequest
+	}
+	call["transient_retry"] = in.Retry
+	call["input_tokens_upper_bound"] = len(payload) + 512
+	call["input_bound_method"] = "conservative_byte_bound"
+	call["input_bound_evidence_hash"] = hosted.CanonicalHash(hosted.Object{"method": "one-token-per-byte-plus-wire-framing", "payload_hash": hosted.Hash(payload), "framing_bytes": 512, "bound": len(payload) + 512})
+	call["prompt_hash"] = hosted.Hash(payload)
+	call["payload_hash"] = hosted.Hash(payload)
+	call["reserved_nano_usd"] = bound
+	call["reserved_at_ms"] = c.elapsed()
+	call["dispatch_at_ms"] = c.elapsed()
+	call["requested_context_tokens"] = 8192
+	call["requested_completion_tokens"] = 1024
+	call["requested_model_id"] = "openai/gpt-oss-20b"
+	call["requested_provider_slug"] = c.config["provider_slug"]
+	// The complete call intent and both phase records must survive before HTTP.
+	if hosted.Shape("HostedCall", call) != nil {
+		return out, preflightError{}
+	}
+	if e = c.write(c.calls, call); e != nil {
+		return out, e
+	}
+	c.callRows = append(c.callRows, call)
+	if e = c.event(call, "reserved", call["reserved_at_ms"].(int64)); e != nil {
+		return out, e
+	}
+	if e = c.event(call, "dispatched", call["dispatch_at_ms"].(int64)); e != nil {
+		return out, e
+	}
+	c.previousRequest = id
+	req, e := http.NewRequestWithContext(ctx, "POST", Endpoint, bytes.NewReader(payload))
+	if e != nil {
+		return out, errCall
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+c.key)
+	resp, e := c.http.Do(req)
+	if e != nil {
+		u := c.blank(id, in.CallID, "unknown", "transport_unknown", "response_lost")
+		c.usage = append(c.usage, u)
+		c.stopped = true
+		c.event(call, "unknown", c.elapsed())
+		return out, errCall
+	}
+	body, e := io.ReadAll(io.LimitReader(resp.Body, 1048577))
+	resp.Body.Close()
+	if e != nil || len(body) > 1048576 {
+		u := c.blank(id, in.CallID, "unknown", "transport_unknown", "response_lost")
+		c.usage = append(c.usage, u)
+		c.stopped = true
+		c.event(call, "unknown", c.elapsed())
+		return out, errCall
+	}
+	out, u, private := c.decode(ctx, body, resp.StatusCode, id, in.CallID, len(payload)+512)
+	c.usage = append(c.usage, u)
+	phase := "settled"
+	if u["cost_nano_usd"] == nil {
+		phase = "unknown"
+	}
+	if e = c.event(call, phase, c.elapsed()); e != nil {
+		c.stopped = true
+		return agent.Reply{}, e
+	}
+	if u["status"] == "success" {
+		if private != nil {
+			c.privateMessages[len(in.Messages)] = private
+		}
+		return out, nil
+	}
+	if u["status"] == "failure" && u["error_kind"] == "transient" && u["cost_nano_usd"] != nil {
+		return out, chargedError{}
+	}
+	c.stopped = true
+	return agent.Reply{}, errCall
+}
+func (c *Client) blank(id, call, status, kind, reason string) hosted.Object {
+	u := hosted.Object{"schema_version": 1, "currency": "USD", "cost_unit": "nanoUSD", "error_kind": kind, "request_id": id, "call_id": call, "status": status, "invalid_response": nil}
+	for f, r := range map[string]string{"generation_id": "generation_missing_reason", "model_id": "model_missing_reason", "provider_slug": "provider_missing_reason", "upstream_version": "version_missing_reason", "identity_evidence_hash": "identity_missing_reason", "usage_evidence_hash": "usage_missing_reason", "cost_nano_usd": "cost_missing_reason"} {
+		u[f] = nil
+		u[r] = reason
+	}
+	u["cost_decimal_usd"] = nil
+	for _, k := range tokenFields {
+		u[k] = nil
+		u[k+"_missing_reason"] = reason
+	}
+	return u
+}
+
+var tokenFields = []string{"prompt_tokens", "completion_tokens", "total_tokens", "reasoning_tokens", "cache_read_tokens", "cache_write_tokens"}
+
+func (c *Client) Result(result agent.AgentResult) hosted.Object {
+	m := c.base()
+	m["schema_version"] = 1
+	m["agent_result"] = result
+	m["usage"] = c.usage
+	m["task_elapsed_ms"] = c.elapsed()
+	m["trace_complete"] = !c.broken
+	valid := !c.broken && !c.stopped
+	for i, u := range c.usage {
+		if u["cost_nano_usd"] == nil || u["identity_evidence_hash"] == nil || u["status"] == "invalid_response" || u["status"] == "unknown" {
+			valid = false
+		}
+		if u["status"] == "failure" {
+			if u["error_kind"] != "transient" || i+1 >= len(c.usage) || c.usage[i+1]["status"] != "success" || c.callRows[i+1]["retry_of"] != u["request_id"] {
+				valid = false
+			}
+		}
+	}
+	m["comparison_valid"] = valid
+	return m
+}
+
+func wireJSON(v any) ([]byte, error) {
+	var b bytes.Buffer
+	e := json.NewEncoder(&b)
+	e.SetEscapeHTML(false)
+	if err := e.Encode(v); err != nil {
+		return nil, errCall
+	}
+	return bytes.TrimSuffix(b.Bytes(), []byte("\n")), nil
+}

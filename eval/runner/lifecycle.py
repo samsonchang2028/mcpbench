@@ -212,7 +212,13 @@ class Evaluator:
         self.task = self.files.read(req['inputs']['task'], 'Task')
         self.fixture = self.files.read(req['inputs']['fixture'], 'Fixture')
         self.config = self.files.read(req['inputs']['config'])
-        require(set(self.config) == {'mapping', 'idempotency_key', 'model', 'trace_paths'}, 'config_fields')
+        hosted = self.config.get('kind') == 'mcpbench.hosted-evaluator-config'
+        if hosted:
+            from contracts.hosted_runtime_validate import validate as validate_runtime
+            validate_runtime('HostedEvaluatorConfig', self.config)
+            require(self.config['runtime_task']['source_task_hash'] == canonical_hash(self.task), 'hosted_source_task')
+        else:
+            require(set(self.config) == {'mapping', 'idempotency_key', 'model', 'trace_paths'}, 'config_fields')
         validate_task_fixture(self.task, self.fixture)
         require(canonical_hash(self.task) == req['task_hash'] and canonical_hash(self.config) == req['config_hash'], 'input_hash')
         require(self.task['task_id'] == req['task_id'] and self.task['expected_state']['kind'] == req['workflow_kind'], 'task_binding')
@@ -231,10 +237,22 @@ class Evaluator:
         agent = dict(schema_version=1, run_id=self.scope.run_id, attempt_id=self.scope.attempt_id,
                      task_id=self.task['task_id'], prompt=self.task['prompt'], strategy='full_context',
                      catalog_id='billing-baseline', catalog_hash=canonical_hash(CATALOG),
-                     principal_id=self.task['principal_id'], model=self.config['model'], budgets=self.task['budgets'])
-        ref = self.files.write('agent/request.json', agent, contract='AgentRequest')
+                     principal_id=self.task['principal_id'], budgets=self.runtime_budgets())
+        if hosted:
+            invocation = self.config['invocation']
+            public = invocation['request']
+            require(all(public[k] == v for k, v in agent.items()), 'hosted_public_request')
+            ref = self.files.write_bytes('agent/request.json', canonical_bytes(invocation))
+        else:
+            agent['model'] = self.config['model']
+            ref = self.files.write('agent/request.json', agent, contract='AgentRequest')
         self.mint('agent', None)
         return self.result('execute_agent', outputs={'agent_request': ref})
+
+    def runtime_budgets(self):
+        if self.config.get('kind') == 'mcpbench.hosted-evaluator-config':
+            return self.config['runtime_task']['budgets']
+        return self.task['budgets']
 
     def mint(self, mode, verification):
         capability = secrets.token_hex(32)
@@ -301,10 +319,10 @@ class Evaluator:
             events = self.traces()
         except Exception:
             trace_ok = False
-        budget_ok = record['duration_ms'] <= self.task['budgets']['task_timeout_ms']
+        budget_ok = record['duration_ms'] <= self.runtime_budgets()['task_timeout_ms']
         if agent:
             counts = agent['counts']
-            budget_ok = budget_ok and all(counts[key] <= self.task['budgets'][bound] for key, bound in
+            budget_ok = budget_ok and all(counts[key] <= self.runtime_budgets()[bound] for key, bound in
                                          (('model_calls', 'model_turns'), ('tool_calls', 'tool_calls'), ('retries', 'transient_retries')))
         read_ok = self.task['expected_state']['kind'] != 'read_only' or grade_read_trace(self.task, events, self.scope).passed
         unauthorized = sum(1 for e in events if e['source'] == 'mcp' and e['event_type'] == 'tool.completed' and
@@ -452,7 +470,7 @@ class Evaluator:
         self.files.write('evidence/metrics-availability.json', {
             'schema_version': 1, 'trace_complete': artifact_complete,
             'cpu_ms': 'not_measured', 'lifecycle_latency_ms': 'host_summary_separate_scope',
-            'cost_usd': 'no_declared_rate', 'energy_joules': 'not_metered',
+            'cost_usd': ('reported_hosted_nano_usd_projection' if self.state.get('hosted_metrics') and metrics['cost_usd'] is not None else 'partial_or_unavailable' if self.config.get('kind') == 'mcpbench.hosted-evaluator-config' else 'no_declared_rate'), 'energy_joules': 'not_metered',
             'retrieval_precision': 'measured' if metrics['retrieval_precision'] is not None else 'selection_or_gold_unavailable',
             'required_tool_recall': 'measured' if metrics['required_tool_recall'] is not None else 'selection_or_required_set_unavailable',
             'prompt_tokens': 'partial_or_unavailable' if metrics['missing_token_components'] else 'reported',
@@ -517,5 +535,17 @@ class Evaluator:
                    failures=self.state.get('failures', []), original_assertions=[
                        assertion('db-oracle', flags['db_oracle_pass']), assertion('answer', flags['answer_pass'])],
                    verification_assertions=verification_assertions, metrics=metrics)
+        if self.config.get('kind') == 'mcpbench.hosted-evaluator-config':
+            from .hosted import join_evaluation
+            bundle = None
+            try:
+                bundle = self.files.load('evidence/hosted-bundle.json', 'HostedBundle')
+                require(bundle['invocation'] == self.config['invocation'], 'hosted_evaluator_binding')
+                settled = self.files.load('evidence/hosted-settled.json')
+                require(settled == dict(schema_version=1,ledger_hash=canonical_hash(bundle['ledger_after'])), 'hosted_durable_settlement')
+            except Exception:
+                bundle = None
+            row, hosted = join_evaluation(row, bundle, self.state.get('metric_streams', {}))
+            self.state['hosted_metrics'] = hosted
         validate('EvaluationResult', row)
         return row
