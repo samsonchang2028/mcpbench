@@ -333,9 +333,12 @@ def _bundle(b):
     require(cursor == len(records), 'hosted unmatched trace event')
     require(retries <= 1, 'hosted retry budget exceeded')
     counts = result['agent_result']['counts']
-    require(counts['model_calls'] == len(usages) and counts['retries'] == retries and counts['tool_calls'] <= 12, 'hosted invocation count mismatch')
+    # AgentResult counts the shared model+tool retry budget. This model-only
+    # evidence can bound its component; the runtime collector checks tool retries
+    # against core execution events rather than inventing model retry records.
+    require(counts['model_calls'] == len(usages) and retries <= counts['retries'] <= config['transient_retries'] and counts['tool_calls'] <= 12, 'hosted invocation count mismatch')
     budgets = request['budgets']
-    require(counts['model_calls'] <= budgets['model_turns'] and counts['tool_calls'] <= budgets['tool_calls'] and retries <= budgets['transient_retries'], 'hosted invocation exceeds public request budget')
+    require(counts['model_calls'] <= budgets['model_turns'] and counts['tool_calls'] <= budgets['tool_calls'] and counts['retries'] <= budgets['transient_retries'], 'hosted invocation exceeds public request budget')
     if result['comparison_valid']:
         require(result['task_elapsed_ms'] <= budgets['task_timeout_ms'], 'hosted invocation exceeds public task deadline')
     require(result['task_elapsed_ms'] >= previous_end, 'hosted result precedes trace')

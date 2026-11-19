@@ -147,7 +147,7 @@ additional environment, redaction registration before output admission, and four
 mount targets: read-only request and separate AuthInput (mode0600), writable
 output directory (0700), and read-only regular key file
 `/run/secrets/openrouter-api-key` (0400). Every parent is private0700, owner1000:1000;
-no symlinks, link count exactly1, key size1..4096 bytes. Sources are distinct opaque
+no symlinks, regular-file link count exactly1, key size1..4096 bytes. Sources are distinct opaque
 host references, not paths, credential values or a mount instruction from a model.
 T043 resolves them through trusted fixed host configuration and verifies actual
 open-file/device/inode/ownership/mode/size and parent containment before reading;
@@ -294,3 +294,25 @@ In a nested worktree use the root checkout's absolute cached Python path.
 test module. Independent adversarial tests are owned under tests/hosted_contracts.
 Real credential/mount isolation, durable reservation/concurrent-crash enforcement,
 provider/key/retention/compatibility truth and paid usage remain UNRUN T043/T044.
+
+## Pre-runtime mount-stat erratum — BUG046
+
+Mount link_count records observed OS st_nlink. Exactly1 is required for regular
+request/auth/key files; applying that constraint to directories rejects ordinary
+Linux directories (normally2 or more). Directory counts must be positive and
+reported truthfully, not replaced with a source-reference count. Directory
+symlink, containment, ownership/private-mode and exact target/source uniqueness
+checks remain mandatory. size_bytes describes regular-file payload bytes; directory
+0 explicitly means not applicable, not an observation of inode st_size. This
+pre-runtime erratum changes no mount target, privilege or file hardlink policy;
+no historical deployed proof was rewritten.
+
+## Shared retry-count erratum — BUG048
+
+AgentResult.counts.retries is the global inference-plus-tool retry count, bounded
+by1. HostedCall.retry_of counts only model retries, so its count must be <= the
+global count, not equal to it. Actual runtime collection must reconcile the tool
+component with core execution failure events marked transient_tool_retry plus
+the observed next retry attempt; it must not fabricate a model call or charge for
+a tool retry. Core model-free verifier expected conflicts are not retries. The
+model-call retry/payload/cost restrictions and the single global cap are unchanged.

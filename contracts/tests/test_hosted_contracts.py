@@ -32,6 +32,40 @@ class HostedContracts(unittest.TestCase):
     def test_valid_example(self):
         self.check()
 
+    def test_shared_retry_counter_can_include_a_tool_retry(self):
+        bundle = deepcopy(self.bundle)
+        bundle['result']['agent_result']['counts'].update(tool_calls=2, retries=1)
+        # No extra model call or charge was invented to account for a tool retry.
+        c.validate('HostedBundle', bundle)
+        self.assertEqual(len(bundle['calls']), 1)
+        bundle['result']['agent_result']['counts']['retries'] = 2
+        with self.assertRaises(c.ContractError):
+            c.validate('HostedBundle', bundle)
+
+    def test_directory_stat_is_observed_and_regular_file_hardlinks_reject(self):
+        import os
+        import tempfile
+        from pathlib import Path
+        launch = deepcopy(self.bundle['launch'])
+        with tempfile.TemporaryDirectory() as directory:
+            output = next(m for m in launch['mounts'] if m['kind'] == 'directory')
+            output['link_count'] = Path(directory).stat().st_nlink
+            self.assertGreater(output['link_count'], 0)
+            c.validate('HostedLaunch', launch)
+            path = Path(directory) / 'input'
+            path.write_bytes(b'fictional public input')
+            os.link(path, Path(directory) / 'alias')
+            request = next(m for m in launch['mounts'] if m['target'] == '/run/mcpbench/request.json')
+            request['link_count'] = path.stat().st_nlink
+            self.assertEqual(request['link_count'], 2)
+            with self.assertRaises(c.ContractError):
+                c.validate('HostedLaunch', launch)
+        for invalid_count in (0, -1):
+            bad = deepcopy(self.bundle['launch'])
+            next(m for m in bad['mounts'] if m['kind'] == 'directory')['link_count'] = invalid_count
+            with self.assertRaises(c.ContractError):
+                c.validate('HostedLaunch', bad)
+
     def test_fractional_nano_cost_rounds_up(self):
         usage = deepcopy(self.bundle['result']['usage'][0])
         usage.update(cost_decimal_usd='0.0000000001', cost_nano_usd=1)
