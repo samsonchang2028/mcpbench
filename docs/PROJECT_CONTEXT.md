@@ -5,8 +5,8 @@ supersedes native-Qwen-first planning. First model: `openai/gpt-oss-20b` through
 a pinned, verified strict-ZDR provider; $10 aggregate initial ceiling. Sonnet is
 deferred; Ollama remains optional and untouched, never an automatic fallback.
 T001–T019 and T040 are accepted historical/local results, including the real
-scripted-agent invoice lifecycle. T020 security and T021 metrics gates remain
-incomplete. T043 hosted implementation passed independent offline review/testing;
+scripted-agent invoice lifecycle. T020 security remains incomplete. T021 functional v2 trace/metrics checks passed;
+the diagnostic is excluded from research comparisons for its outer monitor flag. T043 hosted implementation passed independent offline review/testing;
 effective deployment/provider boundaries and live invoice proof remain UNRUN. The user owns
 Altair/chart work; T045 will provide repeated full-context CSV/JSON data first.
 See TASK_GRAPH.md for current statuses. Dated sections below retain history.

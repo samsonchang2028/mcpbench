@@ -9,7 +9,9 @@ subject to the [task DAG](docs/TASK_GRAPH.md).
 Implemented: Go MCP billing server/agent, fictional PostgreSQL data, Python
 independent grading/reset lifecycle, launcher and JSONL artifacts. The real
 scripted-agent workflow passed T019; a native Qwen tool-only probe passed T040.
-Security/metrics runtime gates remain incomplete. The hosted adapter, private-key
+The runtime security gate remains incomplete; T021 functional v2 trace/metrics
+checks passed on a scripted run, which remains excluded from research comparisons
+for its outer resource-monitor flag. The hosted adapter, private-key
 delivery checks and durable spend accounting passed T043 offline review/testing.
 Effective container isolation, provider privacy/identity/key ceilings and the real
 OpenRouter invoice remain unverified behind T044 and later gates. See the approved [migration](docs/OPENROUTER_MIGRATION.md) and

@@ -131,3 +131,22 @@ T021 runtime refresh proceeding independently. First bounded offline MCP image
 build failed at locked module download because Docker builder had no module
 cache; retained log artifacts/admission/t021-20261119/mcp-build.log. No image
 startup, inference or service change resulted. This is not a passing build.
+
+## T021 functional acceptance — 2026-11-19
+
+24/45 DONE: T001–T019,T021,T040–T043. Fresh images built with oneCPU/2GiB limits
+from0817be8 application bytes (same as current source). First diagnostic was
+resource-aborted after6.164s; its fresh services stopped by exact receipts,
+authority positively fenced verifying→final_sealed, data/containers retained.
+Second distinct run40340ecae9436b4c88da1254 completedCLI0/oracle/replay/conflict/
+reset, no new containers remaining. Its outer monitor recorded a late resource
+flag: retain raw data and EXCLUDE it from research comparisons. No inference ran.
+
+Independent V actual traces/metrics/UUID correlation and40 telemetry tests PASS;
+root validated all39 final manifest refs and ControlChain tool-side, V linked
+hashes plus public referents. R accepts functional proof with explicit resource
+exclusion. Reports state/reviews/T021-runtime-{tester,resource-review}.md.
+BUG054 monitoring provenance remains a pre-probe gate under T044; no threshold
+relaxation. T020 blocked pending user approval of the independently reviewed
+second-tenant proposal docs/T020_SECOND_TENANT_PROPOSAL.md. No other implementation
+node has all dependencies/admission gates satisfied. Approval question is pending.

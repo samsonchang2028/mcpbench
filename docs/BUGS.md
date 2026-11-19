@@ -163,6 +163,18 @@ Details and exact candidate/test revisions remain in the linked reports.
   actual zero/known-cost release versus unknown hold/next-admission tests PASS.
   [Independent evidence](../state/reviews/T043-integration-tester.md).
 
+## Open operator monitoring issue
+
+- **BUG-054 — Open P2 / pre-probe gate:** the ad hoc outer runtime monitor checks
+  completion only before sleeping. It can record an abort and attempt a signal
+  after the runner has completed. The T021 retry exited0 with complete artifacts
+  but retains its late resource flag; exact signal timing is unproved. Independent
+  review accepts functional trace verification and excludes this diagnostic from
+  research comparisons. Future monitoring must repoll, record trigger/exit/signal
+  outcomes, and preserve the existing thresholds before live model probes.
+  [Resource review](../state/reviews/T021-runtime-resource-review.md),
+  [independent functional tests](../state/reviews/T021-runtime-tester.md).
+
 ## Updating this log
 
 Keep IDs stable. Add the trigger, impact, smallest correction and evidence for each
