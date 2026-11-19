@@ -101,3 +101,18 @@ independent review then found BUG053 preflight dispatch count P1. Author repair
 `79f9480` passes focused/all-Go checks, awaiting independent affected review and
 host collection/settlement semantics. T043 remains IMPLEMENTING, 22/45 DONE;
 main application code has not been integrated. See state/agents/T043.md.
+
+## T043 accepted — 2026-11-19
+
+23/45 DONE: T001–T019,T040–T043. Final offline candidate `68c9a465`
+integrated `e4dbf6a`. Main application/contract/test bytes match that candidate
+exactly (`git diff --exit-code` over cmd/internal/contracts/launcher/eval/
+observability/tests/db/compose.yaml). Independent R APPROVE with no openP0/P1;
+V all-Go and54 hosted Python PASS,12 final sample cases PASS/no skips; unchanged
+239 core and5 transport regressions PASS. BUG053 closed after actual zero/220
+settlement and reopened next-admission success versus unknown hold/rejection.
+
+No paid inference, real key read, native Ollama modification or Docker mutation
+in this wave. Hosted provider/privacy/key-ceiling/identity truth and effective
+runtime isolation remain T044 UNRUN. Next: refresh admission for T020 live
+security/T021 v2 trace proof; T044 waits these gates, then T022/T023 follow DAG.

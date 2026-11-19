@@ -9,9 +9,10 @@ subject to the [task DAG](docs/TASK_GRAPH.md).
 Implemented: Go MCP billing server/agent, fictional PostgreSQL data, Python
 independent grading/reset lifecycle, launcher and JSONL artifacts. The real
 scripted-agent workflow passed T019; a native Qwen tool-only probe passed T040.
-Security/metrics gates remain incomplete. Hosted adapter, strict-ZDR provider,
-API-key/spend boundary and real OpenRouter invoice are not implemented/validated
-by this plan. See the approved [migration](docs/OPENROUTER_MIGRATION.md) and
+Security/metrics runtime gates remain incomplete. The hosted adapter, private-key
+delivery checks and durable spend accounting passed T043 offline review/testing.
+Effective container isolation, provider privacy/identity/key ceilings and the real
+OpenRouter invoice remain unverified behind T044 and later gates. See the approved [migration](docs/OPENROUTER_MIGRATION.md) and
 [current DAG](docs/TASK_GRAPH.md); no scripted result proves live model success.
 
 The initial hosted tranche is capped at $10 total. Provider pinning, no automatic

@@ -127,33 +127,36 @@ Details and exact candidate/test revisions remain in the linked reports.
 | ID | Status | Trigger, impact and correction | Evidence / remaining gate |
 | --- | --- | --- | --- |
 | BUG-046 | Fixed contract | Requiring directory `st_nlink == 1` rejects ordinary Linux output directories. Record actual positive directory counts; retain exactly one link for regular files. | Candidate `8fc6adb` integrated `05488af`; independent [review](../state/reviews/T043-contract-errata-review.md) APPROVE and [91 checks](../state/reviews/T043-contract-errata-tester.md) PASS. Actual runtime mount proof remains gated. |
-| BUG-047 | Candidate | ArtifactRef validation of bare child-output/proof filenames rejects valid collection and private configuration. Use guarded file readers without weakening general artifact references. | Python host worktree correction; final candidate review/testing pending. |
-| BUG-048 | Fixed contract / candidate runtime | Equating global retry count to model retries rejects a valid tool retry. Bound the model component and reconcile tool retry markers against actual core events. | Contract `8fc6adb` integrated `05488af` after independent review and 91 checks; runtime reconciliation remains in host worktree pending final cross-component review/testing. |
-| BUG-049 | Candidate fixture repair | Synthetic Go sample changed admission/grant bindings while retaining an old reserved-ledger hash. The host correctly rejects it. Regenerate consistent fictional inputs and ledger receipts; never repair recorded run evidence silently. | Fresh sample `/tmp/mcpbench-t043-go-sample-20261119-resume` independently passed actual Go-artifact collection/metrics and evaluator-conjunct checks; source integration and remaining T043 gates pending. |
+| BUG-047 | Fixed in source | ArtifactRef validation of bare child-output/proof filenames rejects valid collection and private configuration. Use guarded file readers without weakening general artifact references. | Integrated `e4dbf6a`; independent host review and actual file-boundary/collector checks PASS. |
+| BUG-048 | Fixed in source | Equating global retry count to model retries rejects a valid tool retry. Bound the model component and reconcile tool retry markers against actual core events. | Contract `8fc6adb` integrated `05488af` after independent review and 91 checks; runtime reconciliation integrated `e4dbf6a` with independent retry-provenance checks PASS. |
+| BUG-049 | Fixed fixture | Synthetic Go sample changed admission/grant bindings while retaining an old reserved-ledger hash. The host correctly rejects it. Regenerate consistent fictional inputs and ledger receipts; never repair recorded run evidence silently. | Fresh sample `/tmp/mcpbench-t043-go-sample-20261119-resume` independently passed actual Go-artifact collection/metrics and evaluator-conjunct checks; source integrated `e4dbf6a`; all offline T043 gates passed. |
 
-## Additional T043 candidate findings
+## Additional T043 findings — accepted offline corrections
 
-- **BUG-050 — Candidate:** JSON-escaped secrets could enter a response hash before
+- **BUG-050 — Fixed in source:** JSON-escaped secrets could enter a response hash before
   literal redaction. Go candidate `86229cf` hashes recursively sanitized parsed
-  JSON, or a closed failure projection when parsing fails. Independent review and
-  final cross-component tests remain pending; this is not an accepted fix yet.
-- **BUG-051 — Candidate regression:** accepting Unicode object keys in Go
+  JSON, or a closed failure projection when parsing fails. Final source integrated `e4dbf6a` after independent review and tests;
+  live credential boundary remains T044 UNRUN.
+- **BUG-051 — Fixed regression:** accepting Unicode object keys in Go
   canonicalization contradicted the frozen ASCII-key rule in `contracts/PROTOCOL.md`
   and Python validator. Independent tester retained the specified rejection;
-  author is restoring it while retaining correct negative-zero normalization.
-- **BUG-052 — Candidate P2 correction:** after a valid known-cost ledger settlement, an acknowledgment
+  repair `321a9d4` restores it while retaining correct negative-zero normalization;
+  integrated `e4dbf6a`, independent Go checks PASS.
+- **BUG-052 — Fixed P2:** after a valid known-cost ledger settlement, an acknowledgment
   write failure reports `reservation_released=False` even though settlement
   succeeded. Independent static review found the durable validated bundle and
   exact cost settlement prevent a spending-cap bypass; error-status truthfulness
   is corrected in candidate `8637939` with focused failure-injection coverage and independent static recheck. No new durable spending guard is required for this alone.
 
-- **BUG-053 — Open P1:** the shared hosted loop increments `model_calls` before
+- **BUG-053 — Fixed P1:** the shared hosted loop increments `model_calls` before
   the adapter can reject an oversized payload without HTTP. A valid failed result
   then disagrees with zero (or fewer prior) call/usage records, so host settlement
   rejects it and holds the grant even when dispatched charges are known. Correct
   actual-dispatch accounting without decrementing ambiguous transport failures;
   test initial and later-turn preflight rejection. Independent finding:
-  [Go review](../state/reviews/T043-go-review.md). T043 acceptance remains blocked.
+  [Go review](../state/reviews/T043-go-review.md). Repair `79f9480` integrated `e4dbf6a`; final independent review APPROVE and
+  actual zero/known-cost release versus unknown hold/next-admission tests PASS.
+  [Independent evidence](../state/reviews/T043-integration-tester.md).
 
 ## Updating this log
 

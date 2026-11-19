@@ -6,7 +6,8 @@ a pinned, verified strict-ZDR provider; $10 aggregate initial ceiling. Sonnet is
 deferred; Ollama remains optional and untouched, never an automatic fallback.
 T001–T019 and T040 are accepted historical/local results, including the real
 scripted-agent invoice lifecycle. T020 security and T021 metrics gates remain
-incomplete; hosted implementation and live invoice proof are UNRUN. The user owns
+incomplete. T043 hosted implementation passed independent offline review/testing;
+effective deployment/provider boundaries and live invoice proof remain UNRUN. The user owns
 Altair/chart work; T045 will provide repeated full-context CSV/JSON data first.
 See TASK_GRAPH.md for current statuses. Dated sections below retain history.
 
@@ -31,7 +32,8 @@ and other retrieval implementations follow the DAG's baseline/fairness gates.
 - **Go MCP server:** simulated billing tools, server-side authorization, validation,
   integer-cent arithmetic, transactional draft writes and idempotency.
 - **Small Go agent:** MCP discovery/tool execution and planned OpenRouter chat
-  through a narrow adapter (T042–T044); existing source uses Ollama. No DB,
+  through the T043 offline-tested adapter; existing Ollama support remains explicit
+  and optional. T044 validates the actual hosted deployment boundary. No DB,
   evaluator credentials, expected-state fixtures, shell tool or Docker socket.
 - **Python evaluator:** fixture preparation/reset, independent database-state oracle,
   failure classification, structured artifacts and summaries. It runs on the private

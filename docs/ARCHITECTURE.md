@@ -8,7 +8,8 @@ secret-delivery and hosted-measurement assumptions below. Approved target:
 initial spend. Sonnet is deferred; native Ollama remains optional and untouched.
 Go agent/server, Python evaluator, PostgreSQL, approved gateway and four strategies
 remain. T042 freezes new contracts before T043 adapter/launcher changes; T044 proves
-the new boundary. Existing code and completed evidence remain local/scripted.
+the new boundary. T043 hosted source is implemented and independently offline-tested;
+actual provider/deployment evidence remains unverified.
 Hosted proof is UNRUN. Earlier design/status sections below are historical where
 they conflict with this amendment; they do not authorize the new runtime.
 
@@ -31,7 +32,7 @@ flowchart TD
     L[Trusted host launcher] -->|prepare and grade/reset phases| E[Python evaluator container]
     L -->|sanitized request / bounded result| A[Go agent container]
     E -->|private benchmark network| P[(PostgreSQL)]
-    A -->|planned HTTPS model adapter| O[OpenRouter / pinned GPT-OSS-20B provider]
+    A -->|HTTPS model adapter; live proof gated| O[OpenRouter / pinned GPT-OSS-20B provider]
     A -->|MCP / loopback candidate 18081| M[Go billing MCP container]
     M -->|private benchmark network| P
     E --> R[Private oracle / summary / snapshots]
