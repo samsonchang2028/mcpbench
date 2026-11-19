@@ -148,6 +148,13 @@ func (r Runner) run(ctx context.Context, q AgentRequest, a AuthInput, hosted boo
 		start := time.Now()
 		mctx, mcancel := context.WithTimeout(ctx, time.Duration(q.Budgets.ModelTimeoutMS)*time.Millisecond)
 		resp, e := caller.Complete(mctx, Call{Messages: messages, Tools: tools, CallID: call, Retry: modelRetry})
+		var refused NotDispatched
+		if hosted && errors.As(e, &refused) && refused.NotDispatched() {
+			out.Counts.ModelCalls--
+			if modelRetry {
+				out.Counts.Retries--
+			}
+		}
 		modelErr := mctx.Err()
 		mcancel()
 		duration := float64(time.Since(start).Microseconds()) / 1000

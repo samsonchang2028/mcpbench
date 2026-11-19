@@ -289,6 +289,115 @@ func TestJournalFailurePreventsNetwork(t *testing.T) {
 	}
 }
 
+func TestHostedRunnerPreflightDispatchAccounting(t *testing.T) {
+	sampleRoot := os.Getenv("MCPBENCH_HOSTED_PREFLIGHT_SAMPLE_DIR")
+	if sampleRoot != "" {
+		if e := os.Mkdir(sampleRoot, 0700); e != nil {
+			t.Fatal(e)
+		}
+	}
+	for _, name := range []string{"initial-preflight", "later-preflight", "lost-reply"} {
+		t.Run(name, func(t *testing.T) {
+			inv := invocation(t)
+			if name == "initial-preflight" {
+				hosted.Obj(inv, "request")["prompt"] = strings.Repeat("p", 7168)
+			}
+			a := agent.AuthInput{SchemaVersion: 1, RunID: hosted.Str(hosted.Obj(inv, "request"), "run_id"), AttemptID: hosted.Str(hosted.Obj(inv, "request"), "attempt_id"), Mode: "agent", Capability: strings.Repeat("a", 64), IdempotencyKey: "idem-test-one"}
+			raw, e := os.ReadFile("../agent/testdata/full-context-history.json")
+			if e != nil {
+				t.Fatal(e)
+			}
+			var history ollama.Request
+			if e = json.Unmarshal(raw, &history); e != nil {
+				t.Fatal(e)
+			}
+			tools := &workflowTools{}
+			for _, tool := range history.Tools {
+				tools.catalog = append(tools.catalog, agent.Tool{Name: tool.Function.Name, Description: tool.Function.Description, InputSchema: tool.Function.Parameters})
+			}
+			var toolResult agent.ToolResult
+			if e = json.Unmarshal([]byte(history.Messages[3].Content), &toolResult); e != nil {
+				t.Fatal(e)
+			}
+			tools.results = []agent.ToolResult{toolResult}
+			dir := t.TempDir()
+			w, e := observability.New(filepath.Join(dir, "events.jsonl"), observability.Context{RunID: a.RunID, AttemptID: a.AttemptID, Source: "agent"}, observability.Options{Validate: agent.ValidateEvent, Secrets: []string{a.Capability, a.IdempotencyKey, "fictional-test-key"}})
+			if e != nil {
+				t.Fatal(e)
+			}
+			defer w.Close()
+			sends := 0
+			c, e := New(inv, "fictional-test-key", dir, w.StreamID(), []string{a.Capability, a.IdempotencyKey}, Options{Identity: identity, Transport: roundTrip(func(*http.Request) (*http.Response, error) {
+				sends++
+				if name == "lost-reply" {
+					return nil, errors.New("fictional lost reply")
+				}
+				if name != "later-preflight" || sends != 1 {
+					t.Fatal("preflight refusal dispatched HTTP")
+				}
+				tc := history.Messages[2].ToolCalls[0]
+				message := hosted.Object{"role": "assistant", "content": "", "reasoning": strings.Repeat("r", 7168), "tool_calls": []any{hosted.Object{"id": "preflight-tool", "type": "function", "function": hosted.Object{"name": tc.Function.Name, "arguments": string(tc.Function.Arguments)}}}}
+				return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(response("known-preflight-generation", message)))}, nil
+			})})
+			if e != nil {
+				t.Fatal(e)
+			}
+			defer c.Close()
+			result, e := (agent.HostedRunner{Caller: c, Tools: tools, Events: w}).RunHosted(context.Background(), inv, a)
+			wantCalls, wantTools := 0, 0
+			if name != "initial-preflight" {
+				wantCalls = 1
+			}
+			if name == "later-preflight" {
+				wantTools = 1
+			}
+			if e != nil || result.Status != "failed" || result.Counts != (agent.Counts{ModelCalls: wantCalls, ToolCalls: wantTools}) || sends != wantCalls || len(c.usage) != wantCalls || len(c.callRows) != wantCalls || len(c.records) != 3*wantCalls {
+				t.Fatalf("dispatch accounting result=%+v err=%v sends=%d usage=%d calls=%d trace=%d", result, e, sends, len(c.usage), len(c.callRows), len(c.records))
+			}
+			if name == "later-preflight" && c.usage[0]["cost_nano_usd"] != int64(220) {
+				t.Fatal("known prior charge lost")
+			}
+			hr := c.Result(result)
+			if name == "lost-reply" && (c.usage[0]["cost_nano_usd"] != nil || c.usage[0]["status"] != "unknown" || hr["comparison_valid"] != false) {
+				t.Fatal("dispatched lost reply was treated as free")
+			}
+			if e = hosted.Shape("HostedResult", hr); e != nil {
+				t.Fatal(e)
+			}
+			if e = w.Close(); e != nil {
+				t.Fatal(e)
+			}
+			if e = agent.WriteResult(dir, result); e != nil {
+				t.Fatal(e)
+			}
+			if e = agent.WriteNamedResult(dir, "hosted-result.json", hr); e != nil {
+				t.Fatal(e)
+			}
+			if e = c.Close(); e != nil {
+				t.Fatal(e)
+			}
+			if sampleRoot != "" {
+				path := filepath.Join(sampleRoot, name)
+				if e = os.Mkdir(path, 0700); e != nil {
+					t.Fatal(e)
+				}
+				for _, file := range []string{"events.jsonl", "hosted-events.jsonl", "hosted-calls.jsonl", "hosted-result.json", "result.json"} {
+					b, err := os.ReadFile(filepath.Join(dir, file))
+					if err != nil {
+						t.Fatal(err)
+					}
+					if e = os.WriteFile(filepath.Join(path, file), b, 0600); e != nil {
+						t.Fatal(e)
+					}
+				}
+				if e = os.WriteFile(filepath.Join(path, "invocation.json"), mustCanonical(inv), 0600); e != nil {
+					t.Fatal(e)
+				}
+			}
+		})
+	}
+}
+
 func TestUnrecoveredChargedFailureIsIneligible(t *testing.T) {
 	c, e := New(invocation(t), "fictional-test-key", t.TempDir(), "00000000-0000-4000-8000-000000000002", nil, Options{Identity: identity, Transport: roundTrip(func(*http.Request) (*http.Response, error) {
 		return &http.Response{StatusCode: 429, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(response("charged-generation", hosted.Object{"role": "assistant", "content": ""})))}, nil

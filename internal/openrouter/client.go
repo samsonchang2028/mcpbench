@@ -224,6 +224,12 @@ type chargedError struct{}
 
 func (chargedError) Error() string          { return "hosted charged transient failure" }
 func (chargedError) ChargedTransient() bool { return true }
+
+type preflightError struct{}
+
+func (preflightError) Error() string       { return "hosted request rejected before dispatch" }
+func (preflightError) NotDispatched() bool { return true }
+
 func (c *Client) Complete(ctx context.Context, in agent.Call) (agent.Reply, error) {
 	var out agent.Reply
 	remaining := max(0, 300000-c.elapsed())
@@ -231,23 +237,26 @@ func (c *Client) Complete(ctx context.Context, in agent.Call) (agent.Reply, erro
 	defer taskCancel()
 	ctx, cancel := context.WithTimeout(ctx, 120*time.Second)
 	defer cancel()
-	if c.stopped || c.broken || len(c.usage) >= 8 || c.elapsed() > 300000 || ctx.Err() != nil {
+	if c.stopped || c.broken {
 		return out, errCall
+	}
+	if len(c.usage) >= 8 || c.elapsed() > 300000 || ctx.Err() != nil {
+		return out, preflightError{}
 	}
 	payload, e := c.payload(in)
 	if e != nil {
-		return out, e
+		return out, preflightError{}
 	}
 	if len(c.usage) > 0 && c.usage[len(c.usage)-1]["error_kind"] == "transient" && !in.Retry {
 		c.stopped = true
-		return out, errCall
+		return out, preflightError{}
 	}
 	if in.Retry {
 		if c.retries >= 1 {
-			return out, errCall
+			return out, preflightError{}
 		}
 		if len(c.usage) == 0 || c.usage[len(c.usage)-1]["error_kind"] != "transient" || !bytes.Equal(payload, c.priorPayload) {
-			return out, errCall
+			return out, preflightError{}
 		}
 	}
 	if in.Retry {
@@ -256,11 +265,11 @@ func (c *Client) Complete(ctx context.Context, in agent.Call) (agent.Reply, erro
 	c.priorPayload = append([]byte{}, payload...)
 	bound, e := hosted.CallBound(c.config)
 	if e != nil || int64(len(c.callRows)+1)*bound > hosted.Int(hosted.Obj(c.invocation, "admission"), "grant_nano_usd") {
-		return out, errCall
+		return out, preflightError{}
 	}
 	id := uuid()
 	if id == "" {
-		return out, errCall
+		return out, preflightError{}
 	}
 	call := c.base()
 	call["schema_version"] = 1
@@ -288,7 +297,7 @@ func (c *Client) Complete(ctx context.Context, in agent.Call) (agent.Reply, erro
 	call["requested_provider_slug"] = c.config["provider_slug"]
 	// The complete call intent and both phase records must survive before HTTP.
 	if hosted.Shape("HostedCall", call) != nil {
-		return out, errCall
+		return out, preflightError{}
 	}
 	if e = c.write(c.calls, call); e != nil {
 		return out, e

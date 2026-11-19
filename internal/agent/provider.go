@@ -24,6 +24,13 @@ type Caller interface {
 	Complete(context.Context, Call) (Reply, error)
 }
 
+// NotDispatched marks a proven refusal before durable call intent or HTTP.
+// Journal failures and dispatched requests with unknown replies never use it.
+type NotDispatched interface {
+	error
+	NotDispatched() bool
+}
+
 // ChargedTransient is implemented only after authenticated charge observation.
 type ChargedTransient interface {
 	error
