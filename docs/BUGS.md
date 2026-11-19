@@ -129,7 +129,7 @@ Details and exact candidate/test revisions remain in the linked reports.
 | BUG-046 | Fixed contract | Requiring directory `st_nlink == 1` rejects ordinary Linux output directories. Record actual positive directory counts; retain exactly one link for regular files. | Candidate `8fc6adb` integrated `05488af`; independent [review](../state/reviews/T043-contract-errata-review.md) APPROVE and [91 checks](../state/reviews/T043-contract-errata-tester.md) PASS. Actual runtime mount proof remains gated. |
 | BUG-047 | Candidate | ArtifactRef validation of bare child-output/proof filenames rejects valid collection and private configuration. Use guarded file readers without weakening general artifact references. | Python host worktree correction; final candidate review/testing pending. |
 | BUG-048 | Fixed contract / candidate runtime | Equating global retry count to model retries rejects a valid tool retry. Bound the model component and reconcile tool retry markers against actual core events. | Contract `8fc6adb` integrated `05488af` after independent review and 91 checks; runtime reconciliation remains in host worktree pending final cross-component review/testing. |
-| BUG-049 | Open fixture defect | Synthetic Go sample changed admission/grant bindings while retaining an old reserved-ledger hash. The host correctly rejects it. Regenerate consistent fictional inputs and ledger receipts; never repair recorded run evidence silently. | Cross-component sample is not acceptance evidence until regenerated and independently checked. |
+| BUG-049 | Candidate fixture repair | Synthetic Go sample changed admission/grant bindings while retaining an old reserved-ledger hash. The host correctly rejects it. Regenerate consistent fictional inputs and ledger receipts; never repair recorded run evidence silently. | Fresh sample `/tmp/mcpbench-t043-go-sample-20261119-resume` independently passed actual Go-artifact collection/metrics and evaluator-conjunct checks; source integration and remaining T043 gates pending. |
 
 ## Additional T043 candidate findings
 
@@ -141,11 +141,11 @@ Details and exact candidate/test revisions remain in the linked reports.
   canonicalization contradicted the frozen ASCII-key rule in `contracts/PROTOCOL.md`
   and Python validator. Independent tester retained the specified rejection;
   author is restoring it while retaining correct negative-zero normalization.
-- **BUG-052 — Open P2:** after a valid known-cost ledger settlement, an acknowledgment
+- **BUG-052 — Candidate P2 correction:** after a valid known-cost ledger settlement, an acknowledgment
   write failure reports `reservation_released=False` even though settlement
   succeeded. Independent static review found the durable validated bundle and
   exact cost settlement prevent a spending-cap bypass; error-status truthfulness
-  still needs correction. No new durable spending guard is required for this alone.
+  is corrected in candidate `8637939` with focused failure-injection coverage and independent static recheck. No new durable spending guard is required for this alone.
 
 - **BUG-053 — Open P1:** the shared hosted loop increments `model_calls` before
   the adapter can reject an oversized payload without HTTP. A valid failed result

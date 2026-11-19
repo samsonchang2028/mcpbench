@@ -95,3 +95,9 @@ and successful admission records retained. Real provider/runtime gates unchanged
 Scoped contract errata integrated `05488af` after independent R APPROVE/V91 PASS
 (9 new +59 contract +23 adversarial). BUG046 contract fixed; BUG048 runtime join
 still requires full T043 proof. Source work remains unintegrated, 22/45 DONE.
+
+Latest isolated T043 candidate `83a76a1`: all prior combined Go/Python suites pass;
+independent review then found BUG053 preflight dispatch count P1. Author repair
+`79f9480` passes focused/all-Go checks, awaiting independent affected review and
+host collection/settlement semantics. T043 remains IMPLEMENTING, 22/45 DONE;
+main application code has not been integrated. See state/agents/T043.md.
