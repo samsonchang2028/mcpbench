@@ -288,15 +288,23 @@ class HostedLauncher(Launcher):
         self.host._consume_control_slot('journal/hosted-agent-observation.json',wire_bytes(observation)+b'\n')
 
     def after_agent_evidence(self,output):
+        settlement_status='not_attempted'
+        reservation_released=False
         try:
             streams={name:self.files.read_jsonl(path) for name,path in [('agent','events/agent.jsonl'),('mcp','events/mcp.jsonl')]}
             bundle=collect_hosted_bundle(Artifacts(output.root/'transport'),invocation=self.invocation,launch=self.launch,
                                         ledger_before=self.before,ledger_reserved=self.reserved,core_streams=streams)
-            # Publish immutable evidence before releasing capacity. Any publication
-            # or durability failure holds the reservation and quarantines admission.
+            # Publish immutable evidence before settling known charges. The
+            # evaluator additionally requires the separate durable acknowledgment.
             self.files.write('evidence/hosted-bundle.json',bundle,contract='HostedBundle')
             self.files.write('evidence/hosted-metrics.json',hosted_metrics(bundle))
+            settlement_status='unknown'
+            reservation_released=None
             after=self.ledger.settle(bundle)
+            settlement_status='committed'
+            reservation_released=after['grants'][-1]['state']=='settled'
             self.files.write('evidence/hosted-settled.json',dict(schema_version=1,ledger_hash=canonical_hash(after)))
         except Exception:
-            self.host.write('journal/hosted-incomplete.json',dict(schema_version=1,reason='hosted_evidence_incomplete',reservation_released=False),private=True)
+            self.host.write('journal/hosted-incomplete.json',dict(schema_version=1,reason='hosted_evidence_incomplete',
+                            settlement_status=settlement_status,reservation_released=reservation_released,
+                            settlement_acknowledged=False),private=True)

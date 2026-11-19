@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 from uuid import uuid4
 
 from contracts.validate import canonical_bytes, canonical_hash, load_bytes, load_file
@@ -111,3 +112,33 @@ class HostedTests(unittest.TestCase):
                 command.bind_hosted(launcher.sources,transport.launch)
                 verifier=command.command('verifier','verify',launcher.paths)
                 self.assertNotIn('openrouter-api-key',' '.join(verifier))
+
+    @unittest.skipUnless(os.getuid()==1000 and os.getgid()==1000,'fixed launch identity requires UID/GID1000')
+    def test_settlement_ack_write_failure_reports_committed_charge_and_invalid_comparison(self):
+        write=Artifacts.write
+        def fail_ack(files,path,*args,**kwargs):
+            if path=='evidence/hosted-settled.json':
+                raise OSError('synthetic_ack_write_failure')
+            return write(files,path,*args,**kwargs)
+        with tempfile.TemporaryDirectory() as root:
+            os.chmod(root,0o700);root=Path(root)
+            keyroot=root/'keys';keyroot.mkdir(mode=0o700)
+            key=keyroot/'fictional';key.write_bytes(b'FICTIONAL-TEST-NOT-A-CREDENTIAL');key.chmod(0o400)
+            parent=root/'runs';parent.mkdir(mode=0o700)
+            clock=Clock();backend=ScriptedBackend();transport=SyntheticTransport(clock,backend)
+            operator=dict(hosted_config=load_file(ROOT/'contracts/hosted/v1/config.example.json'),key_ref='fictional-key-reference',key_source_root=str(keyroot),key_file='fictional')
+            with HostedLedger.create(root/'ledger',key_ref=operator['key_ref']) as ledger:
+                launcher=SyntheticLauncher(parent,transport,ledger,operator,proofs=FakeProofs(),monotonic=clock.mono,wall=clock.wall)
+                with patch.object(Artifacts,'write',fail_ack):
+                    final=launcher.run(backend.task,backend.fixture,dict(mapping=deepcopy(backend.mapping),idempotency_key=backend.scope.idempotency_key),{'database.json':b'{}','controller.pgpass':b'fictional-controller','grader.pgpass':b'fictional-grader'})
+                evaluation=Artifacts(launcher.paths['evaluator']).read(final['outputs']['evaluation'],'EvaluationResult')
+                self.assertTrue(final['original_pass'])
+                self.assertFalse(evaluation['comparison_valid'])
+                self.assertTrue((launcher.files.root/'evidence/hosted-bundle.json').is_file())
+                self.assertTrue((launcher.files.root/'evidence/hosted-metrics.json').is_file())
+                self.assertFalse((launcher.files.root/'evidence/hosted-settled.json').exists())
+                self.assertEqual(ledger.snapshot()['grants'][0]['settled_nano_usd'],220)
+                self.assertEqual(ledger.snapshot()['grants'][0]['state'],'settled')
+                incomplete=launcher.host.load('journal/hosted-incomplete.json')
+                self.assertEqual(incomplete,dict(schema_version=1,reason='hosted_evidence_incomplete',
+                    settlement_status='committed',reservation_released=True,settlement_acknowledged=False))
