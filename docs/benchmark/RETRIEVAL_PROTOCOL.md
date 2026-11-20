@@ -204,3 +204,31 @@ untruncated schemas, rejected history and invalid catalogs, and an explicit
 `ErrMissingIndex` with no fallback. The live agent loop is not rewired yet.
 When it is wired, full-context exposure order becomes tool-ID order, which is a
 new cohort configuration.
+
+## Implementation surface (T028)
+
+`internal/retrieval/index` is the frozen in-process index (no vector database).
+`Build(ctx, catalog, embedder, limits)` stores per-tool BM25 statistics (term
+frequencies, document lengths, catalog-wide document frequencies and total
+length) and the embedder's L2-normalized vectors, rejecting non-normalized or
+wrong-dimension output. Serialization is canonical sorted-key compact JSON with
+vectors as base64 little-endian float64; `index_sha256` hashes the body, which
+records the catalog hash, a tools digest (ID, domain, description, input-schema
+bytes), the embedder identity including `config_sha256`, the tokenizer and the
+BM25 parameters. No permission or grant data is stored. `Load` returns
+`ErrMissingIndex` for an absent file, `ErrStaleIndex` for another catalog or
+embedder, and `ErrCorrupt` (an `ErrStaleIndex`) for any non-canonical or
+tampered byte. Selectors call `Check(req.Catalog, identity)` per selection,
+then `BM25Scores(query, candidates)` / `CosineScores(vector, candidates)`,
+which return scores parallel to the authorized candidates from `Prepare`.
+Two implementation readings of this protocol are recorded here: repeated query
+terms are summed with multiplicity, and the IDF is computed with `math.Log1p`.
+
+`cmd/catalog-build` resolves the contract catalog into `catalog/v1/ten-tool.snapshot.json`
+(`catalog_sha256` = contracts manifest hash, resolved input schemas with per-tool
+hashes) and builds/verifies `catalog/v1/ten-tool.dev-index.json` with its
+manifest. Input schemas must be object schemas that compile with local
+references only. Limits default to 1000 tools, 64 KiB per schema and 4096
+dimensions and may only be lowered. The committed index uses the lexical
+development embedder and is not a semantic finding. Index memory measured after
+fresh T007 admission is UNRUN.
