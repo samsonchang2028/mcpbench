@@ -90,6 +90,8 @@ func ValidateArguments(name string, b []byte) error {
 	kind := "EmptyArgs"
 	if name == "billing_create_draft_invoice" {
 		kind = "CreateDraftArgs"
+	} else if readArgs[name] != "" {
+		return validateReadArguments(readArgs[name], b)
 	} else if name != "billing_list_customers" && name != "billing_list_items" {
 		return invalid
 	}
@@ -125,6 +127,41 @@ func ValidateArguments(name string, b []byte) error {
 			return invalid
 		}
 		seen[l.ItemID] = true
+	}
+	return nil
+}
+
+// readArgs maps the seven frozen read-only tools to their catalog input_ref.
+var readArgs = map[string]string{
+	"billing_get_customer":    "GetCustomerArgs",
+	"billing_list_projects":   "ListProjectsArgs",
+	"billing_get_project":     "GetProjectArgs",
+	"billing_list_timesheets": "ListTimesheetsArgs",
+	"billing_get_timesheet":   "GetTimesheetArgs",
+	"billing_list_invoices":   "ListInvoicesArgs",
+	"billing_get_invoice":     "GetInvoiceArgs",
+}
+
+// validateReadArguments applies the frozen schema, then real calendar dates and
+// the contract's inclusive range rule (date_to may not precede date_from).
+func validateReadArguments(kind string, b []byte) error {
+	if e := Validate(kind, b); e != nil {
+		return e
+	}
+	var a struct {
+		DateFrom *string `json:"date_from"`
+		DateTo   *string `json:"date_to"`
+	}
+	if json.Unmarshal(b, &a) != nil {
+		return invalid
+	}
+	for _, d := range []*string{a.DateFrom, a.DateTo} {
+		if d != nil && !validCalendar(time.DateOnly, *d) {
+			return invalid
+		}
+	}
+	if a.DateFrom != nil && a.DateTo != nil && *a.DateTo < *a.DateFrom {
+		return invalid
 	}
 	return nil
 }

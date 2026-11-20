@@ -3,7 +3,8 @@
 `New(Options)` serves the official Go SDK **v1.8.0** Streamable HTTP transport at
 `/mcp`, with stateless sessions, JSON responses and request cancellation. The real
 SDK negotiates **2026-07-28** using `server/discover`; initialize is the SDK's
-legacy compatibility path. Only the three frozen smoke tools are registered.
+legacy compatibility path. T024 registers all ten frozen catalog tools (the
+three smoke tools plus seven read-only reads); tools/list shows only the trusted ACL.
 Their complete input and business output schemas expand the embedded frozen
 catalog/schema references. `StructuredContent` is the business output on success,
 and a direct bounded `ToolError` with `IsError=true` on failure. Unknown direct

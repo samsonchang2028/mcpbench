@@ -1,4 +1,4 @@
-// Package mcp implements the frozen three-tool Streamable HTTP transport.
+// Package mcp implements the frozen ten-tool Streamable HTTP transport.
 package mcp
 
 import (
@@ -57,11 +57,18 @@ func New(o Options) (http.Handler, error) {
 	var catalog struct {
 		Tools []catalogEntry `json:"tools"`
 	}
-	if json.Unmarshal(catalogBytes, &catalog) != nil || len(catalog.Tools) < 3 {
+	if json.Unmarshal(catalogBytes, &catalog) != nil || len(catalog.Tools) != 10 {
 		return nil, invalid
 	}
+	names := map[string]bool{}
+	for _, entry := range catalog.Tools {
+		if names[entry.Name] {
+			return nil, invalid
+		}
+		names[entry.Name] = true
+	}
 	s := sdk.NewServer(&sdk.Implementation{Name: "mcpbench-billing", Version: "1"}, &sdk.ServerOptions{Capabilities: &sdk.ServerCapabilities{Tools: &sdk.ToolCapabilities{}}})
-	for _, entry := range catalog.Tools[:3] {
+	for _, entry := range catalog.Tools {
 		input, e := resolved(entry.InputRef)
 		if e != nil {
 			return nil, e
@@ -156,7 +163,7 @@ func New(o Options) (http.Handler, error) {
 					return nil, invalid
 				}
 				listed := result.(*sdk.ListToolsResult)
-				filtered := make([]*sdk.Tool, 0, 3)
+				filtered := make([]*sdk.Tool, 0, len(who.acl))
 				for _, t := range listed.Tools {
 					for _, allowed := range who.acl {
 						if t.Name == allowed {
