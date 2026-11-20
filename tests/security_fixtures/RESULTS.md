@@ -90,3 +90,27 @@ locking/fencing and five real mappings/container harness proof remain UNRUN by
 this tester. They require root's admitted runtime execution; no full T046/T020
 completion follows from these 78 offline checks. Test lease released after this
 retest.
+
+## Broader core offline regressions
+
+Root renewed the serial offline test lease for unchanged production `4d95ed8`
+with report-only tester revision `429f9bb`. From the same tester worktree, the
+following exact command used root's already cached environment, no installs:
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 /home/sfkim/projects/mcpbench/.venv/bin/python -W error::ResourceWarning -m unittest contracts.tests.test_contracts contracts.tests.test_hosted_contracts eval.fixtures.test_fixtures db.tests.test_offline eval.grading.test_oracle eval.reset.test_contract observability.test_jsonl eval.runner.test_artifacts eval.runner.test_lifecycle eval.runner.test_metrics launcher.test_run launcher.test_hosted launcher.test_hosted_ledger eval.runner.test_hosted launcher.test_transport db.tests.test_lifecycle db.tests.test_fixture_registry -q
+```
+
+Actual result: **273 tests PASS in 29.085s, exit 0** with ResourceWarnings treated
+as errors. A negative-case command emitted `mcpbench: expected fixed evaluator
+phase`; it did not produce a test failure or warning. These are the requested
+existing core Python contract/corpus/oracle/reset/observability/artifact/lifecycle/
+metrics/launcher/hosted/transport/DB-adapter regressions. Counts overlap earlier
+focused checks and are not an additional count of distinct tests.
+
+After execution, `git diff 4d95ed8 --exit-code -- db tests/security eval/fixtures/v1
+eval/grading/oracle.py contracts/v1 contracts/v2` passed, working tree was clean
+and `git diff --check` passed before this report-only append. No source changes,
+SQL, Docker, Go, native model/inference, network operation, real credential read
+or dependency install was performed. Root-only actual PG/runtime proof remains
+UNRUN by the tester. Broader offline lease released after this report.
