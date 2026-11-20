@@ -110,7 +110,9 @@ class RegistryIndependentTests(unittest.TestCase):
                     altered['seed']['customers'][0]['name'] = 'SELF CONSISTENT FORGERY'
                 else:
                     altered[field] = replacement
-                for rehash in (False, True):
+                # Rehashing an otherwise untouched seed restores the original
+                # valid fixture when seed_hash was the only changed field.
+                for rehash in ((False,) if field == 'seed_hash' else (False, True)):
                     value = deepcopy(altered)
                     if rehash:
                         value['seed_hash'] = fingerprint(value)
