@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from contracts.validate import ContractError
 from db import fixture_registry, manage
@@ -115,6 +116,76 @@ class RuntimeHarnessTests(unittest.TestCase):
         self.assertEqual(len([c for c in self.backend.calls if c[0] == 'seal']), 5)
         for label in runtime.LABELS:
             self.assertEqual(set(self.harness._read(label + '.before.json')['tables']), set(manage.TABLES))
+            self.assertEqual(self.harness._read(label + '.settled.json')['stage'], 'agent_only')
+
+    def test_write_committed_during_seal_preserves_entire_cohort(self):
+        self.harness.prepare()
+        self.harness.capture('before')
+        self.harness.capture('after')
+        peer = self.harness._record('peer')['run_id']
+        seal = self.backend.seal
+        def late_write(scope, fence):
+            if scope.run_id == peer:
+                self.backend.tables[peer]['customers'][0]['name'] = 'Late committed mutation'
+            return seal(scope, fence)
+        with patch.object(self.backend, 'seal', side_effect=late_write):
+            with self.assertRaisesRegex(ContractError, 'settled application state changed'):
+                self.harness.cleanup()
+        self.assertFalse(any(c[0] in {'reset', 'cleaned'} for c in self.backend.calls))
+        self.assertTrue(all(m['phase'] == 'agent_sealed' for m in self.backend.mappings.values()))
+        for label in runtime.LABELS:
+            self.assertTrue((self.directory / (label + '.settled.json')).exists())
+        self.assertEqual(self.harness._read('peer.settled.json')['tables']['customers'][0]['name'],
+                         'Late committed mutation')
+
+    def test_last_new_seal_uncertainty_causes_zero_resets(self):
+        self.harness.prepare()
+        self.harness.capture('before')
+        self.harness.capture('after')
+        expired = self.harness._record('expired')['run_id']
+        seal = self.backend.seal
+        def uncertain(scope, fence):
+            if scope.run_id == expired:
+                raise TimeoutError('unknown acknowledgment')
+            return seal(scope, fence)
+        with patch.object(self.backend, 'seal', side_effect=uncertain):
+            with self.assertRaises(TimeoutError):
+                self.harness.cleanup()
+        self.assertFalse(any(c[0] in {'reset', 'cleaned'} for c in self.backend.calls))
+        self.assertTrue(all((self.directory / (label + '.owned.json')).exists() for label in runtime.LABELS))
+
+    def test_last_settled_capture_uncertainty_causes_zero_resets(self):
+        self.harness.prepare()
+        self.harness.capture('before')
+        self.harness.capture('after')
+        sealed = self.harness._record('sealed')['run_id']
+        capture = self.backend.capture
+        def uncertain(scope, stage):
+            if scope.run_id == sealed and stage == 'agent_only':
+                raise TimeoutError('unknown capture')
+            return capture(scope, stage)
+        with patch.object(self.backend, 'capture', side_effect=uncertain):
+            with self.assertRaises(TimeoutError):
+                self.harness.cleanup()
+        self.assertFalse(any(c[0] in {'reset', 'cleaned'} for c in self.backend.calls))
+        self.assertTrue(all(m['phase'] == 'agent_sealed' for m in self.backend.mappings.values()))
+        self.assertTrue((self.directory / 'expired.settled.json').exists())
+
+    def test_misbound_final_settled_capture_causes_zero_resets(self):
+        self.harness.prepare()
+        self.harness.capture('before')
+        self.harness.capture('after')
+        sealed = self.harness._record('sealed')['run_id']
+        capture = self.backend.capture
+        def misbound(scope, stage):
+            snapshot, mapping = capture(scope, stage)
+            if scope.run_id == sealed and stage == 'agent_only':
+                snapshot['attempt_id'] = 'attempt-wrong'
+            return snapshot, mapping
+        with patch.object(self.backend, 'capture', side_effect=misbound):
+            with self.assertRaises(ContractError):
+                self.harness.cleanup()
+        self.assertFalse(any(c[0] in {'reset', 'cleaned'} for c in self.backend.calls))
 
     def test_any_application_mutation_blocks_cleanup(self):
         self.harness.prepare()

@@ -17,7 +17,7 @@ import time
 
 from contracts.validate import canonical_hash, schema_name, validate
 from db import fixture_registry, manage
-from eval.grading.oracle import RunScope, require
+from eval.grading.oracle import RunScope, bind_snapshot, require
 
 DIRECTORY = Path('/run/mcpbench/security')
 LABELS = ('drafter', 'peer', 'reader', 'expired', 'sealed')
@@ -215,6 +215,9 @@ class SecurityHarness:
         # A failed/incomplete comparison preserves all runs for investigation.
         require(self._read('after.complete.json') == {'labels': list(LABELS)},
                 'complete unchanged evidence required')
+        cohort = []
+        # Establish positive fences for the ENTIRE cohort before any reset.
+        # A failed last seal must preserve every run's application evidence.
         for label in LABELS:
             record = self._record(label)
             scope, mapping, source = self._mapping(record)
@@ -222,12 +225,45 @@ class SecurityHarness:
                 self._seal(record)
                 _, mapping, _ = self._mapping(record)
             require((mapping['phase'], mapping['generation']) == ('agent_sealed', 1) and
-                    mapping['agent_token_sha256'] is None and mapping['verifier_token_sha256'] is None,
+                    mapping['agent_token_sha256'] is None and mapping['verifier_token_sha256'] is None and
+                    mapping['verifier_scope'] is None,
                     'acknowledged inactive owned mapping required')
             receipt = self._read(label + '.seal.json')
             validate('FenceReceipt', receipt)
-            require(receipt['run_id'] == scope.run_id and receipt['commit_acknowledged'] is True,
+            require((receipt['run_id'], receipt['attempt_id'], receipt['status'], receipt['fence'],
+                     receipt['phase'], receipt['generation'], receipt['commit_acknowledged'],
+                     receipt['remaining_inflight']) ==
+                    (scope.run_id, scope.attempt_id, 'settled', 'agent', 'agent_sealed', 1, True, 0),
                     'retained seal required')
+            cohort.append((label, scope, mapping, source, receipt))
+
+        # Diagnostic captures precede revocation and are never authoritative.
+        # Persist and validate every complete settled capture before comparison
+        # or reset; unknown capture outcomes leave the entire cohort untouched.
+        settled = []
+        for label, scope, mapping, source, receipt in cohort:
+            snapshot, observed = self.backend.capture(scope, 'agent_only')
+            validate('RunMapping', observed)
+            require(observed == mapping and set(snapshot['tables']) == set(manage.TABLES),
+                    'complete owned settled mapping required')
+            bind_snapshot(snapshot, observed, receipt, scope, 'agent_only')
+            self._write(label + '.settled.json', snapshot)
+            settled.append((label, scope, snapshot))
+
+        for label, scope, snapshot in settled:
+            for stage in ('before', 'after'):
+                diagnostic = self._read(label + '.' + stage + '.json')
+                validate('Snapshot', diagnostic)
+                require((diagnostic['run_id'], diagnostic['attempt_id'], diagnostic['stage'],
+                         diagnostic['settlement_generation']) ==
+                        (scope.run_id, scope.attempt_id, 'diagnostic', None) and
+                        set(diagnostic['tables']) == set(manage.TABLES) and
+                        canonical_hash(diagnostic['tables']) == canonical_hash(snapshot['tables']),
+                        'settled application state changed')
+
+        # This loop is unreachable until ALL five fences, settled captures and
+        # before/after comparisons have passed. Failures above cause zero resets.
+        for label, scope, mapping, source, receipt in cohort:
             require(self.backend.reset_seed(scope, mapping['schema_name'], source) is True,
                     'reset acknowledgment required')
             snapshot, _ = self.backend.capture(scope, 'after_reset')
