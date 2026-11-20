@@ -40,6 +40,17 @@ T032 fairness gate and T044/T022 paid-call gates are NOT waived.
 Reservations: T024 .worktrees/T024; T026+T027 .worktrees/T026; T028 after T026 freeze.
 T046/T020 remain with their existing owner; root does not touch those lanes.
 
+Progress (root, 2026-11-20; independent R/V waived by user, offline checks only):
+- T043 follow-up repairs e100aec: host-proof-gated settlement, example-hash receipt
+  rejection, key-material scan, Go hardening. All Go + 343 Python PASS.
+- T045 OFFLINE BUILD DONE 7e303fa: eval/export CLI, frozen run plan, data dictionary;
+  15 tests PASS. Live collection over real attempts remains WAITING on T023.
+- T024 OFFLINE BUILD DONE 2cc0d84: ten tools executable via MCP, read ACLs, keyset
+  cursors; all Go PASS, frozen hashes unchanged. Real-PG read-SQL validation UNRUN.
+- T026 DONE (protocol frozen before any live strategy data) 9fdf0dd; T027 OFFLINE
+  BUILD DONE 3fba8aa. Production embedder OPEN: resolve before T033 (gated pull).
+- Dispatched: T028 (.worktrees/T028), agent selector seam (.worktrees/T027-seam).
+
 ## Authority, scope and current evidence
 
 The user's **MCPBench — Node 1 Project Kickoff** specification is the product
