@@ -66,6 +66,11 @@ type HostedRunner struct {
 }
 
 func (r HostedRunner) RunHosted(ctx context.Context, invocation hosted.Object, a AuthInput) (AgentResult, error) {
+	return r.RunHostedWith(ctx, invocation, a, LegacySmoke3())
+}
+
+// RunHostedWith runs a hosted invocation with an explicit trusted exposure.
+func (r HostedRunner) RunHostedWith(ctx context.Context, invocation hosted.Object, a AuthInput, x Exposure) (AgentResult, error) {
 	b, e := hosted.Canonical(invocation)
 	if e != nil {
 		return AgentResult{}, invalid
@@ -79,5 +84,5 @@ func (r HostedRunner) RunHosted(ctx context.Context, invocation hosted.Object, a
 	if json.Unmarshal(raw, &q) != nil || r.Caller == nil {
 		return AgentResult{}, invalid
 	}
-	return (Runner{Tools: r.Tools, Events: r.Events}).run(ctx, q, a, true, r.Caller)
+	return (Runner{Tools: r.Tools, Events: r.Events}).run(ctx, q, a, true, r.Caller, x)
 }

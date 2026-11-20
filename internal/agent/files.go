@@ -55,9 +55,13 @@ func WriteResult(dir string, v any) error {
 	return WriteNamedResult(dir, "result.json", v)
 }
 
+// SelectionTraceFile holds the retrieval/v1 SelectionTrace of an explicit
+// (non-default) exposure. Event v2 retrieval.completed cannot carry it.
+const SelectionTraceFile = "selection-trace.json"
+
 // WriteNamedResult atomically publishes one fixed output artifact.
 func WriteNamedResult(dir, name string, v any) error {
-	if name != "result.json" && name != "hosted-result.json" {
+	if name != "result.json" && name != "hosted-result.json" && name != SelectionTraceFile {
 		return invalid
 	}
 	if safePath(dir) != nil {
@@ -105,7 +109,7 @@ func CheckOutput(dir string) error {
 	if e != nil || !s.IsDir() {
 		return invalid
 	}
-	for _, name := range []string{"result.json", "events.jsonl", "hosted-result.json", "hosted-events.jsonl", "hosted-calls.jsonl"} {
+	for _, name := range []string{"result.json", "events.jsonl", "hosted-result.json", "hosted-events.jsonl", "hosted-calls.jsonl", SelectionTraceFile} {
 		if _, e := os.Lstat(filepath.Join(dir, name)); !os.IsNotExist(e) {
 			return invalid
 		}

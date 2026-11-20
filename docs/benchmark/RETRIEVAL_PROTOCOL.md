@@ -232,3 +232,11 @@ references only. Limits default to 1000 tools, 64 KiB per schema and 4096
 dimensions and may only be lowered. The committed index uses the lexical
 development embedder and is not a semantic finding. Index memory measured after
 fresh T007 admission is UNRUN.
+
+Agent seam (post-T027): `internal/agent` now selects through a `Selector`. The
+default `smoke3` exposure keeps the legacy three-tool list order unchanged;
+`full_context_ten` is the explicit tool-ID-ordered cohort, chosen by trusted
+launch configuration only. Contract gaps (need a version bump, not made here):
+AgentRequest v1 has no exposure field and fixes `strategy` to the four protocol
+names; Event v2 `retrieval.completed` has no strategy, score, cost-trace or
+index-hash fields (the trace is published as `selection-trace.json` instead).

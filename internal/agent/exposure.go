@@ -1,0 +1,227 @@
+package agent
+
+import (
+	"context"
+	_ "embed"
+	"encoding/json"
+	"errors"
+	"mcpbench/internal/ollama"
+	"mcpbench/internal/retrieval"
+	"time"
+)
+
+// Exposure cohort identities. The choice is trusted launch configuration
+// (code option or cmd/agent flag), never model output. The frozen AgentRequest
+// v1 has no field for it: carrying it in the request needs a contract version.
+const (
+	// ExposureSmoke3 is the default: the three smoke tools in MCP list order,
+	// byte-identical to the pre-seam exposure.
+	ExposureSmoke3 = "smoke3"
+	// ExposureFullContextTen is retrieval.FullContextSelector over the ten-tool
+	// catalog in tool-ID order. It is a distinct cohort from ExposureSmoke3.
+	ExposureFullContextTen = "full_context_ten"
+)
+
+//go:embed catalog.json
+var catalogBytes []byte
+
+// Exposure configures how tools are selected once before the first model turn.
+type Exposure struct {
+	Name     string
+	Selector retrieval.Selector
+	// Grants is the trusted principal -> permission mapping used by the
+	// selector prefilter. The MCP server ACL still applies independently.
+	Grants map[string][]string
+	// Trace, when set, receives the selection's cost trace (SelectionTrace).
+	Trace func(retrieval.CostTrace) error
+}
+
+// DefaultGrants is the trusted run mapping for the two frozen principals.
+func DefaultGrants() map[string][]string {
+	return map[string][]string{"billing-reader": {"billing:read"}, "billing-drafter": {"billing:read", "billing:draft"}}
+}
+
+// LegacySmoke3 preserves the original three-tool exposure exactly.
+func LegacySmoke3() Exposure { return Exposure{Name: ExposureSmoke3, Selector: smoke3Selector{}} }
+
+// FullContextTen exposes every authorized catalog schema, untruncated.
+func FullContextTen() Exposure {
+	return Exposure{Name: ExposureFullContextTen, Selector: retrieval.FullContextSelector{}, Grants: DefaultGrants()}
+}
+
+// ExposureByName resolves a trusted launch-configuration name.
+func ExposureByName(name string) (Exposure, error) {
+	switch name {
+	case "", ExposureSmoke3:
+		return LegacySmoke3(), nil
+	case ExposureFullContextTen:
+		return FullContextTen(), nil
+	}
+	return Exposure{}, invalid
+}
+
+func (x Exposure) legacy() bool { return x.Name == ExposureSmoke3 }
+
+// smoke3Selector keeps the already validated MCP list order (it does not sort
+// by tool ID) so that default exposure bytes and hashes are unchanged.
+type smoke3Selector struct{}
+
+func (smoke3Selector) Strategy() string { return retrieval.FullContext }
+func (smoke3Selector) Select(ctx context.Context, req retrieval.Request) (retrieval.Selection, error) {
+	if len(req.History) != 0 {
+		return retrieval.Selection{}, retrieval.ErrHistoryNotAllowed
+	}
+	tr := retrieval.NewTrace(retrieval.FullContext, req, req.Catalog.Tools, 0)
+	tr.ExposedIDs = append([]string{}, tr.CandidateIDs...)
+	tr.Scores = make([]float64, len(req.Catalog.Tools))
+	return retrieval.Selection{Tools: req.Catalog.Tools, Scores: make([]float64, len(req.Catalog.Tools)), Trace: tr}, nil
+}
+
+type catalogEntry struct {
+	Name, Description, Domain, Permission string
+}
+
+func tenCatalog() (map[string]catalogEntry, error) {
+	var c struct {
+		Tools []catalogEntry `json:"tools"`
+	}
+	if json.Unmarshal(catalogBytes, &c) != nil || len(c.Tools) != 10 {
+		return nil, invalid
+	}
+	out := map[string]catalogEntry{}
+	for _, t := range c.Tools {
+		out[t.Name] = t
+	}
+	return out, nil
+}
+
+// selected is the outcome of the once-per-attempt selection step.
+type selected struct {
+	tools       []ModelTool
+	authorized  []string
+	ids         map[string]bool
+	known       func(string) bool
+	allowed     func(string) bool
+	trace       retrieval.CostTrace
+	duration    float64
+	code, stage string
+}
+
+var errSelection = errors.New("selection rejected")
+
+// selectTools runs the configured selector over the listed tools. A non-empty
+// code is a terminal failure; selector errors never fall back to full context.
+func selectTools(ctx context.Context, x Exposure, q AgentRequest, listed []Tool) selected {
+	byName := map[string]Tool{}
+	if x.legacy() {
+		tools := []retrieval.Tool{}
+		for _, t := range listed {
+			if !known(t.Name) || !allowed(t.Name, q.PrincipalID) || byName[t.Name].Name != "" || !safeSchema(t.InputSchema) {
+				return selected{code: "protocol_error", stage: "agent"}
+			}
+			byName[t.Name] = t
+			tools = append(tools, retrieval.Tool{ID: t.Name})
+		}
+		required := 2
+		if q.PrincipalID == "billing-drafter" {
+			required = 3
+		}
+		if len(tools) != required {
+			return selected{code: "required_tool_missing", stage: "agent"}
+		}
+		s, e := x.Selector.Select(ctx, retrieval.Request{Query: q.Prompt, Catalog: retrieval.Catalog{ID: q.CatalogID, Hash: q.CatalogHash, Tools: tools}, Principal: retrieval.Principal{ID: q.PrincipalID}})
+		if e != nil || len(s.Tools) != len(tools) {
+			return selected{code: "protocol_error", stage: "agent"}
+		}
+		out := selected{ids: map[string]bool{}, known: known, allowed: func(n string) bool { return allowed(n, q.PrincipalID) }, trace: s.Trace}
+		for _, t := range s.Tools {
+			l := byName[t.ID]
+			out.tools = append(out.tools, ModelTool{Type: "function", Function: ollamaFunction(l.Name, l.Description, l.InputSchema)})
+			out.authorized = append(out.authorized, t.ID)
+			out.ids[t.ID] = true
+		}
+		return out
+	}
+	catalog, e := tenCatalog()
+	if e != nil || x.Selector == nil {
+		return selected{code: "protocol_error", stage: "agent"}
+	}
+	grants := map[string]bool{}
+	for _, g := range x.Grants[q.PrincipalID] {
+		grants[g] = true
+	}
+	permitted := func(n string) bool { c, ok := catalog[n]; return ok && grants[c.Permission] }
+	tools := []retrieval.Tool{}
+	for _, t := range listed {
+		c, ok := catalog[t.Name]
+		if !ok || byName[t.Name].Name != "" || t.Description != c.Description || !safeSchema(t.InputSchema) {
+			return selected{code: "protocol_error", stage: "agent"}
+		}
+		raw, e := json.Marshal(t.InputSchema)
+		if e != nil {
+			return selected{code: "protocol_error", stage: "agent"}
+		}
+		byName[t.Name] = t
+		tools = append(tools, retrieval.Tool{ID: t.Name, Domain: c.Domain, Description: c.Description, Permission: c.Permission, InputSchema: raw})
+	}
+	want := 0
+	for n := range catalog {
+		if permitted(n) {
+			want++
+		}
+	}
+	budget := retrieval.Budget{ModelTurns: q.Budgets.ModelTurns, ContextTokens: q.Budgets.ContextTokens, OutputTokens: q.Budgets.OutputTokens}
+	start := time.Now()
+	s, e := x.Selector.Select(ctx, retrieval.Request{Query: q.Prompt, Catalog: retrieval.Catalog{ID: q.CatalogID, Version: "1", Hash: q.CatalogHash, Tools: tools}, Principal: retrieval.Principal{ID: q.PrincipalID, Grants: x.Grants[q.PrincipalID]}, Budget: budget})
+	duration := float64(time.Since(start).Microseconds()) / 1000
+	if e != nil {
+		return selected{code: retrieval.FailureCode(e), stage: "retrieval"}
+	}
+	if validSelection(s, x.Selector.Strategy(), permitted) != nil {
+		return selected{code: "retrieval_unavailable", stage: "retrieval"}
+	}
+	if len(s.Trace.CandidateIDs) != want {
+		// The server listing narrower than the trusted grants would silently
+		// shrink the cohort; fail like the legacy required-tool check.
+		return selected{code: "required_tool_missing", stage: "agent"}
+	}
+	out := selected{ids: map[string]bool{}, known: func(n string) bool { _, ok := catalog[n]; return ok }, allowed: permitted,
+		trace: s.Trace, duration: duration, authorized: append([]string{}, s.Trace.CandidateIDs...)}
+	for _, t := range s.Tools {
+		l := byName[t.ID]
+		// The selector's schema bytes are exposed unchanged, never truncated.
+		out.tools = append(out.tools, ModelTool{Type: "function", Function: ollamaFunction(l.Name, l.Description, json.RawMessage(t.InputSchema))})
+		out.ids[t.ID] = true
+	}
+	return out
+}
+
+// validSelection is defense in depth: whatever a selector returns, only
+// granted, listed, unique tools with a consistent trace are ever exposed.
+func validSelection(s retrieval.Selection, strategy string, permitted func(string) bool) error {
+	t := s.Trace
+	if t.Strategy != strategy || len(s.Scores) != len(s.Tools) || len(t.ExposedIDs) != len(s.Tools) || len(t.Scores) != len(s.Tools) ||
+		t.ModelCalls < 0 || t.PromptTokens < 0 || t.CompletionTokens < 0 || t.EmbeddingCalls < 0 || t.DurationUS < 0 ||
+		(t.ModelCalls == 0 && t.PromptTokens+t.CompletionTokens != 0) {
+		return errSelection
+	}
+	candidates := map[string]bool{}
+	for _, id := range t.CandidateIDs {
+		if !permitted(id) || candidates[id] {
+			return errSelection
+		}
+		candidates[id] = true
+	}
+	seen := map[string]bool{}
+	for i, tool := range s.Tools {
+		if !candidates[tool.ID] || seen[tool.ID] || t.ExposedIDs[i] != tool.ID || t.Scores[i] != s.Scores[i] {
+			return errSelection
+		}
+		seen[tool.ID] = true
+	}
+	return nil
+}
+
+func ollamaFunction(name, description string, schema any) ollama.Function {
+	return ollama.Function{Name: name, Description: description, Parameters: schema}
+}

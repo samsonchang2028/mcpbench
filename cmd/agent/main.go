@@ -9,6 +9,7 @@ import (
 	"mcpbench/internal/hosted"
 	"mcpbench/internal/ollama"
 	"mcpbench/internal/openrouter"
+	"mcpbench/internal/retrieval"
 	"mcpbench/observability"
 	"os"
 	"os/signal"
@@ -37,8 +38,22 @@ func execute(args []string) error {
 
 func executeWithConnector(args []string, connect func(context.Context, agent.AuthInput) (toolConnection, error)) error {
 	entered := time.Now()
+	// Exposure is trusted launch configuration; the frozen AgentRequest v1 has
+	// no field for it. Omitted, the legacy three-tool smoke exposure is used.
+	exposure := agent.LegacySmoke3()
+	if len(args) == 9 && args[0] == "run" && args[7] == "--exposure" && args[8] != "" {
+		x, e := agent.ExposureByName(args[8])
+		if e != nil {
+			return fmt.Errorf("invalid arguments")
+		}
+		exposure, args = x, args[:7]
+	}
 	if len(args) != 7 || (args[0] != "run" && args[0] != "verify") || args[1] != "--request" || args[3] != "--auth" || args[5] != "--output" {
 		return fmt.Errorf("invalid arguments")
+	}
+	if exposure.Name != agent.ExposureSmoke3 {
+		out := args[6]
+		exposure.Trace = func(c retrieval.CostTrace) error { return agent.WriteNamedResult(out, agent.SelectionTraceFile, c) }
 	}
 	request, e := agent.ReadDocument(args[2])
 	if e != nil {
@@ -152,14 +167,14 @@ func executeWithConnector(args []string, connect func(context.Context, agent.Aut
 	var result any
 	status := "failed"
 	if invocation != nil {
-		r, err := (agent.HostedRunner{Caller: client, Tools: tools, Events: w}).RunHosted(ctx, invocation, auth)
+		r, err := (agent.HostedRunner{Caller: client, Tools: tools, Events: w}).RunHostedWith(ctx, invocation, auth, exposure)
 		if err != nil {
 			return err
 		}
 		return publishHosted(args[6], w, client, r)
 	}
 	if args[0] == "run" {
-		r, err := (agent.Runner{Model: ollama.New(), Tools: tools, Events: w}).Run(ctx, q, auth)
+		r, err := (agent.Runner{Model: ollama.New(), Tools: tools, Events: w}).RunWith(ctx, q, auth, exposure)
 		e = err
 		result = r
 		status = r.Status

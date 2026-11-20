@@ -15,7 +15,27 @@ result using an exclusive atomic hard link; partial event files remain evidence
 of failure. The launcher still owns mount/ancestor isolation and validation of
 complete result delivery, deadlines and process exit.
 
-The loop exposes all authorized tools in the three-tool smoke catalog. It uses
+Tool exposure goes through a `retrieval.Selector`, run once before the first
+model turn with the prompt as the query and empty history. The default exposure
+(`smoke3`) keeps the three smoke tools in MCP list order, byte-identical to the
+pre-seam loop (golden hashes in `exposure_test.go`). `--exposure full_context_ten`
+(after the fixed `run` arguments; `RunWith`/`RunHostedWith` in code) selects
+`retrieval.FullContextSelector` over the embedded ten-tool catalog
+(`catalog.json`, byte-synced with `contracts/v1/catalog.json`) in tool-ID order:
+a distinct cohort. Trusted grants prefilter before ranking; the server ACL still
+applies. A call outside the selection is rejected undispatched as `unknown_tool`
+(reason `tool_not_selected`) and consumes the tool budget. A selector error is a
+terminal `retrieval`-stage failure (`retrieval_unavailable`, `index_stale` or
+`budget_exhausted`) with no fallback. Selector routing calls (`CostTrace.ModelCalls`)
+count as model calls and their tokens are bounded by the same per-call limits.
+Event v2 `retrieval.completed` cannot carry strategy, scores or index hashes, so
+an explicit exposure also publishes `selection-trace.json` (retrieval/v1
+`SelectionTrace`). The frozen AgentRequest v1 has no exposure field; adding one
+needs a contract version. Under the frozen 4096-token budget the ten real schemas
+(about 4.4 KB serialized) exceed the native byte-per-token guard, so native
+`full_context_ten` fails `context_overflow` before dispatch.
+
+The loop uses
 native Ollama `/api/chat`, `stream:false`, request-local settings and the fixed
 loopback endpoint. No model is pulled, unloaded, replaced or reconfigured.
 Unknown names, denied create attempts and invalid raw arguments consume the tool

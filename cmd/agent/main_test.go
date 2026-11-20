@@ -197,3 +197,77 @@ func TestHostedDiscriminatorFailsBeforeConnection(t *testing.T) {
 		}
 	}
 }
+
+// exposureTools lists the ten catalog tools with one oversized schema so the
+// native pre-dispatch byte bound fails before any model call or network use.
+type exposureTools struct{ calls int }
+
+func (f *exposureTools) List(context.Context) ([]agent.Tool, error) {
+	b, e := os.ReadFile("../../contracts/v1/catalog.json")
+	if e != nil {
+		return nil, e
+	}
+	var c struct {
+		Tools []struct{ Name, Description string } `json:"tools"`
+	}
+	json.Unmarshal(b, &c)
+	out := []agent.Tool{}
+	for _, t := range c.Tools {
+		out = append(out, agent.Tool{Name: t.Name, Description: t.Description, InputSchema: map[string]any{"type": "object", "description": strings.Repeat("x", 6000)}})
+	}
+	return out, nil
+}
+func (f *exposureTools) Call(context.Context, string, json.RawMessage) (agent.ToolResult, error) {
+	f.calls++
+	return agent.ToolResult{}, nil
+}
+func (f *exposureTools) Close() error { return nil }
+
+func TestExposureFlag(t *testing.T) {
+	setup := func(t *testing.T) (string, string, string) {
+		dir := t.TempDir()
+		request, auth, out := filepath.Join(dir, "request.json"), filepath.Join(dir, "auth.json"), filepath.Join(dir, "out")
+		os.Mkdir(out, 0700)
+		b, e := os.ReadFile("../../contracts/v1/agent-request.example.json")
+		if e != nil {
+			t.Fatal(e)
+		}
+		os.WriteFile(request, b, 0600)
+		var q agent.AgentRequest
+		json.Unmarshal(b, &q)
+		a, _ := json.Marshal(agent.AuthInput{SchemaVersion: 1, RunID: q.RunID, AttemptID: q.AttemptID, Mode: "agent", Capability: strings.Repeat("a", 64), IdempotencyKey: "idem-test-one"})
+		os.WriteFile(auth, a, 0600)
+		return request, auth, out
+	}
+	for _, bad := range [][]string{{"--exposure", "full_context"}, {"--exposure", ""}, {"--strategy", "full_context_ten"}} {
+		request, auth, out := setup(t)
+		n := 0
+		connector := func(context.Context, agent.AuthInput) (toolConnection, error) { n++; return nil, os.ErrNotExist }
+		for _, mode := range []string{"run", "verify"} {
+			if executeWithConnector(append([]string{mode, "--request", request, "--auth", auth, "--output", out}, bad...), connector) == nil || n != 0 {
+				t.Fatalf("accepted %v", bad)
+			}
+		}
+	}
+	request, auth, out := setup(t)
+	f := &exposureTools{}
+	connector := func(context.Context, agent.AuthInput) (toolConnection, error) { return f, nil }
+	if executeWithConnector([]string{"run", "--request", request, "--auth", auth, "--output", out, "--exposure", agent.ExposureFullContextTen}, connector) == nil {
+		t.Fatal("oversized exposure completed")
+	}
+	b, e := os.ReadFile(filepath.Join(out, agent.SelectionTraceFile))
+	if e != nil || f.calls != 0 {
+		t.Fatalf("selection trace not published: %v", e)
+	}
+	var trace struct {
+		Strategy   string   `json:"strategy"`
+		ExposedIDs []string `json:"exposed_ids"`
+	}
+	if json.Unmarshal(b, &trace) != nil || trace.Strategy != "full_context" || len(trace.ExposedIDs) != 10 || trace.ExposedIDs[0] != "billing_create_draft_invoice" {
+		t.Fatalf("trace %s", b)
+	}
+	events, _ := os.ReadFile(filepath.Join(out, "events.jsonl"))
+	if !strings.Contains(string(events), `"context_overflow"`) || strings.Contains(string(events), "model.started") {
+		t.Fatal("expected pre-dispatch context_overflow")
+	}
+}
