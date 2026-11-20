@@ -45,6 +45,11 @@ above records the corrected frozen rerun. No failure record was hidden.
 | Fixed CLI and redaction | PASS: custom path rejected before private configuration access; synthetic driver secret is replaced by generic CLI failure. Fixed read-only actual container mount/command remains root runtime responsibility. |
 | Actual PostgreSQL and five real mapping security proof | UNRUN by tester; root-only admitted runtime is required. Offline PASS does not close T046/T020. |
 
-No observed production P0/P1 from these checks. Independent offline verdict PASS;
-overall T046 gate remains BLOCKED pending required actual PG/runtime evidence and
-independent source review.
+The independent source reviewer subsequently identified a P1 missed by these
+green offline checks: cleanup reset immediately after seals without comparing
+settled application snapshots, allowing a late committed write to be erased.
+The 72 checks above establish only their listed behavior; this candidate's overall
+gate is FAIL for that P1. Additional independent adversaries for a write during
+the final executing run's fence and invalid final settled snapshots are authored
+but UNRUN pending repaired source freeze and a new explicit test lease. They
+require zero resets of any run on any late mutation or final snapshot failure.

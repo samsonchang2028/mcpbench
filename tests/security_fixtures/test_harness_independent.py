@@ -29,6 +29,9 @@ class Backend:
         self.actions = []
         self.prepare_ack = True
         self.seal_ack = True
+        self.mutate_on_seal = None
+        self.fault_settled_run = None
+        self.settled_fault = None
 
     def prepare(self, value, *, fixture_id):
         self.actions.append(('prepare', value['run_id']))
@@ -48,6 +51,8 @@ class Backend:
 
     def seal(self, scope, fence):
         self.actions.append(('seal', scope.run_id))
+        if scope.run_id == self.mutate_on_seal:
+            self.tables[scope.run_id]['customers'][0]['name'] = 'LATE WRITE COMMITTED DURING SEAL'
         self.mappings[scope.run_id].update(phase='agent_sealed', generation=1,
                                          agent_token_sha256=None, verifier_token_sha256=None)
         return dict(schema_version=1, run_id=scope.run_id, attempt_id=scope.attempt_id,
@@ -57,10 +62,25 @@ class Backend:
 
     def capture(self, scope, stage):
         value = self.mappings[scope.run_id]
-        return (dict(schema_version=1, run_id=scope.run_id, attempt_id=scope.attempt_id,
+        snapshot = dict(schema_version=1, run_id=scope.run_id, attempt_id=scope.attempt_id,
                      stage=stage, captured_at='2026-11-20T12:01:00Z',
                      settlement_generation=None if stage == 'diagnostic' else value['generation'],
-                     tables=deepcopy(self.tables[scope.run_id])), deepcopy(value))
+                     tables=deepcopy(self.tables[scope.run_id]))
+        observed = deepcopy(value)
+        if stage == 'agent_only' and scope.run_id == self.fault_settled_run:
+            field = self.settled_fault
+            if field == 'missing_table':
+                del snapshot['tables']['idempotency_records']
+            elif field == 'observed_mapping':
+                observed['run_id'] = 'run-wrong-owned-mapping'
+            elif field == 'settlement_generation':
+                snapshot[field] = 0
+            elif field == 'stage':
+                snapshot[field] = 'diagnostic'
+                snapshot['settlement_generation'] = None
+            else:
+                snapshot[field] = 'wrong-settled-identity'
+        return snapshot, observed
 
     def reset_seed(self, scope, schema, source):
         self.actions.append(('reset', scope.run_id))
@@ -145,6 +165,42 @@ class HarnessIndependentTests(unittest.TestCase):
         self.assertEqual([action for action, _ in self.backend.actions], ['prepare'])
         self.assertTrue((self.directory / 'drafter.owned.json').exists())
         self.assertFalse((self.directory / 'prepared.json').exists())
+
+    def test_write_committing_during_last_fence_is_retained_and_no_run_reset(self):
+        self.subject.prepare()
+        self.subject.capture('before')
+        self.subject.capture('after')
+        owned = self.subject._record('expired')
+        self.backend.mutate_on_seal = owned['run_id']
+        with self.assertRaises(ContractError):
+            self.subject.cleanup()
+        self.assertFalse(any(action in {'reset', 'cleaned'} for action, _ in self.backend.actions))
+        self.assertEqual(self.backend.tables[owned['run_id']]['customers'][0]['name'],
+                         'LATE WRITE COMMITTED DURING SEAL')
+
+    def test_last_settled_snapshot_must_bind_all_identity_and_tables_before_any_reset(self):
+        self.subject.prepare()
+        self.subject.capture('before')
+        self.subject.capture('after')
+        # The already sealed mapping is last in the closed run order. Its error
+        # must prevent resetting even earlier successfully sealed mappings.
+        self.backend.fault_settled_run = self.subject._record('sealed')['run_id']
+        for fault in ('run_id', 'attempt_id', 'settlement_generation', 'stage',
+                      'missing_table', 'observed_mapping'):
+            with self.subTest(fault=fault):
+                self.backend.settled_fault = fault
+                # Each case needs fresh receipts/files; use a new private child.
+                directory = self.directory / fault
+                directory.mkdir(mode=0o700)
+                backend = Backend()
+                subject = harness.SecurityHarness(backend, directory, now=lambda: self.now,
+                                                   sleep=self.sleep)
+                subject.prepare(); subject.capture('before'); subject.capture('after')
+                backend.fault_settled_run = subject._record('sealed')['run_id']
+                backend.settled_fault = fault
+                with self.assertRaises(ContractError):
+                    subject.cleanup()
+                self.assertFalse(any(action in {'reset', 'cleaned'} for action, _ in backend.actions))
 
     def test_unacknowledged_seal_retains_evidence_without_reset(self):
         self.backend.seal_ack = False
