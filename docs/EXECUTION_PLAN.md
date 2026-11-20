@@ -1,6 +1,6 @@
 # MCPBench execution plan
 
-Current milestone: T001–T019, T021 and T040–T043 are DONE (24/45 tasks). T041's reviewed
+Current milestone: T001–T019, T021 and T040–T043 are DONE (24/46 tasks). T041's reviewed
 documentation is integrated at 95ba670; R APPROVE/V PASS and exact hash verification
 are recorded in state/reviews/T041-planning.md. Apply [OPENROUTER_MIGRATION.md](OPENROUTER_MIGRATION.md):
 GPT-OSS-20B via a verified strict-ZDR pinned provider, $10 aggregate initial cap;
@@ -10,7 +10,8 @@ with independent R/V. T021 UUID/metrics/interruption source repairs are integrat
 through825380f with independent R APPROVE/V PASS; actual functional v2 trace
 acceptance passed2026-11-19. The completed diagnostic remains excluded from research
 comparisons for a retained outer resource flag; BUG054 must be addressed before
-live probes. T020 awaits the reviewed second-tenant fixture-policy approval.
+live probes. User approved the reviewed second-tenant fixture extension2026-11-20. T046
+implements/tests it before T020 live security proof. Opaque per-run tokens stay.
 T042 final ingress correction ae5449f is accepted atd1b27f9 after R APPROVE,
 23 independent adversarial+209 core Python PASS and both CLIs VALID. Earlier
 initial acceptance/reopening for BUG045 remains documented; the final interface
@@ -341,3 +342,14 @@ T006 is the first active task, owned exclusively under contracts/. T001 remains
 BLOCKED after fresh read-only Git/Docker/Ollama checks; no sudo or file-permission
 workaround is authorized. Static contracts and later T009 fixtures can proceed
 without runtime admission; builds/downloads/startup/inference cannot.
+
+## Approved next wave — 2026-11-20
+
+T046 depends on completed T019/T043 and precedes T020. Implementer exclusively
+owns db/fixture_registry.py, db/fixtures/security-peer-v1.json, narrow db/manage.py
+and db/lifecycle.py changes plus their focused author tests, and
+ tests/security/runtime_harness.py with its focused author test. Independent tester
+owns tests/security_fixtures/ only in its own worktree; reviewer is read-only after
+freeze. Root owns DAG/state, worktrees/integration and all admission/runtime.
+No baseline corpus/oracle/schema edits, Go auth changes, JWT or new dependencies.
+T044 remains WAITING; its BUG054 monitor and effective hosted proof gates remain.

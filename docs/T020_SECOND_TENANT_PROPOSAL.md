@@ -1,6 +1,9 @@
-# T020 second-tenant fixture proposal — approval required
+# T020 second-tenant fixture extension — approved scope
 
-Status: proposed only; no fixture-selection code or database state changed.
+Status: user approved this reviewed scope on2026-11-20 and instructed continued
+DAG execution. T046 implements it before T020. Opaque random per-run tokens remain;
+no JWT transition or new agent permissions are authorized. No implementation is
+claimed merely by this approval.
 
 The required positive cross-tenant peer cannot currently be prepared:
 `db.manage.fixture()` loads only the frozen baseline, `_metadata()` enforces its

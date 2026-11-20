@@ -150,3 +150,12 @@ BUG054 monitoring provenance remains a pre-probe gate under T044; no threshold
 relaxation. T020 blocked pending user approval of the independently reviewed
 second-tenant proposal docs/T020_SECOND_TENANT_PROPOSAL.md. No other implementation
 node has all dependencies/admission gates satisfied. Approval question is pending.
+
+## User-authorized continuation — 2026-11-20
+
+User approved the reviewed second-tenant fixture extension, agreed opaque tokens,
+and explicitly requested continued execution of remaining tickets. This supersedes
+the earlier pause for authorized work. T046 added as explicit T020 prerequisite;
+24/46 DONE,22remaining. User approval is no longer a blocker. T046 READY, root
+refreshing host/resource evidence before cached tests. No token-format, model,
+permission, security-threshold or provider-policy change. Runtime stays gated.
