@@ -26,6 +26,20 @@ supersedes the coarse P0–P7 task sequence in IMPLEMENTATION_PLAN.md; that file
 resource admission and stop conditions still apply. Its P0 labels are old phase
 labels, not the priority ratings below.
 
+## Offline-build split — 2026-11-20 (user goal: "dispatch and finish 22")
+
+Root split code-building from live measurement so offline work proceeds in parallel
+with the serial paid path (T044→T022→T023→T045). OFFLINE BUILD now permitted for
+T024 (ten tools, unit/offline only), T026 (protocol frozen before any live strategy
+data exists), T027, T028, T029–T031 (deterministic offline embedder for development;
+production embedder is a T026 pinned parameter resolved before T033) and T035. Their
+LIVE/measurement acceptance clauses (real PG, live runs, memory measurement, pilot)
+keep original dependencies and remain WAITING. No vector database service; in-process
+index only. Independent R/V waived by user for this round and recorded per task;
+T032 fairness gate and T044/T022 paid-call gates are NOT waived.
+Reservations: T024 .worktrees/T024; T026+T027 .worktrees/T026; T028 after T026 freeze.
+T046/T020 remain with their existing owner; root does not touch those lanes.
+
 ## Authority, scope and current evidence
 
 The user's **MCPBench — Node 1 Project Kickoff** specification is the product
