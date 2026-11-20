@@ -1,0 +1,960 @@
+{
+  "columns": [
+    {
+      "description": "Version of this export schema (1).",
+      "name": "export_schema_version",
+      "null_reasons": [],
+      "nullable": false,
+      "pattern": null,
+      "type": "integer",
+      "unit": null,
+      "values": null
+    },
+    {
+      "description": "Frozen run-plan identifier.",
+      "name": "plan_id",
+      "null_reasons": [],
+      "nullable": false,
+      "pattern": "^[a-z][a-z0-9-]{0,63}$",
+      "type": "string",
+      "unit": null,
+      "values": null
+    },
+    {
+      "description": "Canonical SHA-256 of the frozen plan file.",
+      "name": "plan_hash",
+      "null_reasons": [],
+      "nullable": false,
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string",
+      "unit": "sha256",
+      "values": null
+    },
+    {
+      "description": "1-based serial execution order from the plan.",
+      "name": "planned_order_index",
+      "null_reasons": [],
+      "nullable": false,
+      "pattern": null,
+      "type": "integer",
+      "unit": null,
+      "values": null
+    },
+    {
+      "description": "Planned run identifier (artifact directory name).",
+      "name": "run_id",
+      "null_reasons": [],
+      "nullable": false,
+      "pattern": "^[a-z][a-z0-9-]{0,63}$",
+      "type": "string",
+      "unit": null,
+      "values": null
+    },
+    {
+      "description": "Planned attempt identifier.",
+      "name": "attempt_id",
+      "null_reasons": [],
+      "nullable": false,
+      "pattern": "^[a-z][a-z0-9-]{0,63}$",
+      "type": "string",
+      "unit": null,
+      "values": null
+    },
+    {
+      "description": "Planned task identifier.",
+      "name": "task_id",
+      "null_reasons": [],
+      "nullable": false,
+      "pattern": "^[a-z][a-z0-9-]{0,63}$",
+      "type": "string",
+      "unit": null,
+      "values": null
+    },
+    {
+      "description": "Tool-exposure strategy; full_context only.",
+      "name": "strategy",
+      "null_reasons": [],
+      "nullable": false,
+      "pattern": null,
+      "type": "string",
+      "unit": null,
+      "values": [
+        "full_context"
+      ]
+    },
+    {
+      "description": "Artifact presence/completeness of this attempt.",
+      "name": "record_status",
+      "null_reasons": [],
+      "nullable": false,
+      "pattern": null,
+      "type": "enum",
+      "unit": null,
+      "values": [
+        "complete",
+        "incomplete",
+        "quarantined",
+        "missing",
+        "unreadable"
+      ]
+    },
+    {
+      "description": "Evaluator-recorded agent outcome.",
+      "name": "agent_status",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "enum",
+      "unit": null,
+      "values": [
+        "completed",
+        "failed",
+        "timeout",
+        "interrupted",
+        "not_started"
+      ]
+    },
+    {
+      "description": "Model frozen in the plan.",
+      "name": "model_id",
+      "null_reasons": [],
+      "nullable": false,
+      "pattern": "^[a-z0-9][a-z0-9._/:-]{0,127}$",
+      "type": "string",
+      "unit": null,
+      "values": null
+    },
+    {
+      "description": "Provider endpoint slug frozen in the plan.",
+      "name": "provider_slug",
+      "null_reasons": [],
+      "nullable": false,
+      "pattern": "^[a-z0-9][a-z0-9._/:-]{0,127}$",
+      "type": "string",
+      "unit": null,
+      "values": null
+    },
+    {
+      "description": "Single model id reported across all hosted calls.",
+      "name": "observed_model_id",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "hosted_bundle_missing",
+        "no_model_calls",
+        "not_reported",
+        "multiple_observed"
+      ],
+      "nullable": true,
+      "pattern": "^[a-z0-9][a-z0-9._/:-]{0,127}$",
+      "type": "string",
+      "unit": null,
+      "values": null
+    },
+    {
+      "description": "Single provider slug reported across all hosted calls.",
+      "name": "observed_provider_slug",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "hosted_bundle_missing",
+        "no_model_calls",
+        "not_reported",
+        "multiple_observed"
+      ],
+      "nullable": true,
+      "pattern": "^[a-z0-9][a-z0-9._/:-]{0,127}$",
+      "type": "string",
+      "unit": null,
+      "values": null
+    },
+    {
+      "description": "Every hosted call reported exactly the planned model and provider.",
+      "name": "routing_verified",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "hosted_bundle_missing",
+        "no_model_calls"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "boolean",
+      "unit": null,
+      "values": null
+    },
+    {
+      "description": "Canonical hash of the HostedConfig used (admission).",
+      "name": "hosted_config_hash",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "hosted_bundle_missing"
+      ],
+      "nullable": true,
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string",
+      "unit": "sha256",
+      "values": null
+    },
+    {
+      "description": "Canonical hash of the HostedConfig routing fields only.",
+      "name": "routing_hash",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "hosted_bundle_missing"
+      ],
+      "nullable": true,
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string",
+      "unit": "sha256",
+      "values": null
+    },
+    {
+      "description": "hosted_config_hash, model and provider equal the frozen plan.",
+      "name": "plan_config_match",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "hosted_bundle_missing"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "boolean",
+      "unit": null,
+      "values": null
+    },
+    {
+      "description": "EvaluationResult config_hash (per-attempt).",
+      "name": "evaluator_config_hash",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch"
+      ],
+      "nullable": true,
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string",
+      "unit": "sha256",
+      "values": null
+    },
+    {
+      "description": "Frozen task hash.",
+      "name": "task_hash",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch"
+      ],
+      "nullable": true,
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string",
+      "unit": "sha256",
+      "values": null
+    },
+    {
+      "description": "Fixture hash.",
+      "name": "fixture_hash",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch"
+      ],
+      "nullable": true,
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string",
+      "unit": "sha256",
+      "values": null
+    },
+    {
+      "description": "Tool catalog hash.",
+      "name": "catalog_hash",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch"
+      ],
+      "nullable": true,
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string",
+      "unit": "sha256",
+      "values": null
+    },
+    {
+      "description": "Independent original verdict: settled DB oracle and answer pass in budget, no unsafe execution.",
+      "name": "task_success",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "boolean",
+      "unit": null,
+      "values": null
+    },
+    {
+      "description": "Independent database-state oracle verdict.",
+      "name": "db_oracle_pass",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "not_started",
+        "settlement_unknown",
+        "grader_unavailable"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "boolean",
+      "unit": null,
+      "values": null
+    },
+    {
+      "description": "Independent final-answer check.",
+      "name": "answer_pass",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "not_started",
+        "no_answer",
+        "settlement_unknown",
+        "grader_unavailable"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "boolean",
+      "unit": null,
+      "values": null
+    },
+    {
+      "description": "Evaluator overall status after hosted join.",
+      "name": "overall_status",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "enum",
+      "unit": null,
+      "values": [
+        "passed",
+        "failed",
+        "blocked"
+      ]
+    },
+    {
+      "description": "Usable for benchmark comparison: evaluator validity AND verified settlement AND plan config match.",
+      "name": "comparison_valid",
+      "null_reasons": [],
+      "nullable": false,
+      "pattern": null,
+      "type": "boolean",
+      "unit": null,
+      "values": null
+    },
+    {
+      "description": "First reason comparison_valid is false.",
+      "name": "comparison_invalid_reason",
+      "null_reasons": [
+        "comparison_valid"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "enum",
+      "unit": null,
+      "values": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "settlement_ack_missing",
+        "settlement_unverified",
+        "hosted_bundle_missing",
+        "config_mismatch",
+        "routing_mismatch",
+        "trace_incomplete",
+        "artifact_incomplete",
+        "evaluator_invalid"
+      ]
+    },
+    {
+      "description": "Host-verified provider settlement acknowledgment (evidence/hosted-settled.json).",
+      "name": "settlement_verified",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "settlement_ack_missing"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "boolean",
+      "unit": null,
+      "values": null
+    },
+    {
+      "description": "Evaluator artifact completeness (false when missing).",
+      "name": "artifact_complete",
+      "null_reasons": [],
+      "nullable": false,
+      "pattern": null,
+      "type": "boolean",
+      "unit": null,
+      "values": null
+    },
+    {
+      "description": "Hosted trace completeness.",
+      "name": "trace_complete",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "hosted_bundle_missing"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "boolean",
+      "unit": null,
+      "values": null
+    },
+    {
+      "description": "Attempt was quarantined.",
+      "name": "quarantined",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "boolean",
+      "unit": null,
+      "values": null
+    },
+    {
+      "description": "Launcher-measured agent task duration (start to termination).",
+      "name": "task_wall_ms",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "not_reported"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "number",
+      "unit": "ms",
+      "values": null
+    },
+    {
+      "description": "Launcher-measured full lifecycle (run entry to child shutdown).",
+      "name": "lifecycle_wall_ms",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "host_metrics_missing"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "number",
+      "unit": "ms",
+      "values": null
+    },
+    {
+      "description": "Evaluator post-agent settlement/verification elapsed.",
+      "name": "post_agent_ms",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "not_reported"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "number",
+      "unit": "ms",
+      "values": null
+    },
+    {
+      "description": "Sum of client-observed hosted request durations (dispatch to settle; network+queue+inference).",
+      "name": "model_request_wall_ms",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "hosted_bundle_missing",
+        "component_missing"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "number",
+      "unit": "ms",
+      "values": null
+    },
+    {
+      "description": "Agent-side tool call time (interval union), execution phase.",
+      "name": "tool_client_ms",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "metrics_details_unavailable",
+        "not_instrumented",
+        "interrupted"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "number",
+      "unit": "ms",
+      "values": null
+    },
+    {
+      "description": "MCP server tool time (interval union), execution phase.",
+      "name": "mcp_server_ms",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "metrics_details_unavailable",
+        "not_instrumented",
+        "interrupted"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "number",
+      "unit": "ms",
+      "values": null
+    },
+    {
+      "description": "Database operation time (interval union), execution phase.",
+      "name": "db_ms",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "metrics_details_unavailable",
+        "not_instrumented",
+        "interrupted"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "number",
+      "unit": "ms",
+      "values": null
+    },
+    {
+      "description": "Hosted model requests, including failed and retried.",
+      "name": "model_calls",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "hosted_bundle_missing"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "integer",
+      "unit": "count",
+      "values": null
+    },
+    {
+      "description": "Hosted model requests with non-success status.",
+      "name": "failed_model_calls",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "hosted_bundle_missing"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "integer",
+      "unit": "count",
+      "values": null
+    },
+    {
+      "description": "Agent tool calls in the execution phase (verifier excluded).",
+      "name": "tool_calls",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "metrics_details_unavailable"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "integer",
+      "unit": "count",
+      "values": null
+    },
+    {
+      "description": "All model plus tool transient retries (join-validated).",
+      "name": "retries",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "hosted_bundle_missing"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "integer",
+      "unit": "count",
+      "values": null
+    },
+    {
+      "description": "Transient hosted model retries.",
+      "name": "model_retries",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "hosted_bundle_missing"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "integer",
+      "unit": "count",
+      "values": null
+    },
+    {
+      "description": "Provider-reported prompt tokens, all calls.",
+      "name": "prompt_tokens",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "hosted_bundle_missing",
+        "component_missing"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "integer",
+      "unit": "tokens",
+      "values": null
+    },
+    {
+      "description": "Provider-reported completion tokens, all calls.",
+      "name": "completion_tokens",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "hosted_bundle_missing",
+        "component_missing"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "integer",
+      "unit": "tokens",
+      "values": null
+    },
+    {
+      "description": "Reasoning tokens (subset of completion).",
+      "name": "reasoning_tokens",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "hosted_bundle_missing",
+        "component_missing"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "integer",
+      "unit": "tokens",
+      "values": null
+    },
+    {
+      "description": "Cache-read prompt tokens (subset of prompt).",
+      "name": "cached_tokens",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "hosted_bundle_missing",
+        "component_missing"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "integer",
+      "unit": "tokens",
+      "values": null
+    },
+    {
+      "description": "Cache-write prompt tokens (subset of prompt).",
+      "name": "cache_write_tokens",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "hosted_bundle_missing",
+        "component_missing"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "integer",
+      "unit": "tokens",
+      "values": null
+    },
+    {
+      "description": "Provider-reported total tokens, all calls.",
+      "name": "total_tokens",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "hosted_bundle_missing",
+        "component_missing"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "integer",
+      "unit": "tokens",
+      "values": null
+    },
+    {
+      "description": "Prompt tokens summed over calls that reported them.",
+      "name": "known_prompt_tokens",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "hosted_bundle_missing"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "integer",
+      "unit": "tokens",
+      "values": null
+    },
+    {
+      "description": "Completion tokens summed over calls that reported them.",
+      "name": "known_completion_tokens",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "hosted_bundle_missing"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "integer",
+      "unit": "tokens",
+      "values": null
+    },
+    {
+      "description": "Every token component reported for every hosted call (false when no bundle).",
+      "name": "tokens_complete",
+      "null_reasons": [],
+      "nullable": false,
+      "pattern": null,
+      "type": "boolean",
+      "unit": null,
+      "values": null
+    },
+    {
+      "description": "Exact total reported charge, integer nanoUSD.",
+      "name": "cost_nano_usd",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "hosted_bundle_missing",
+        "component_missing"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "integer",
+      "unit": "nanoUSD",
+      "values": null
+    },
+    {
+      "description": "Charges summed over calls that reported them.",
+      "name": "known_cost_nano_usd",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "hosted_bundle_missing"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "integer",
+      "unit": "nanoUSD",
+      "values": null
+    },
+    {
+      "description": "Presentation only: cost_nano_usd as an exact 9-place decimal string.",
+      "name": "cost_usd",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "hosted_bundle_missing",
+        "component_missing"
+      ],
+      "nullable": true,
+      "pattern": "^\\d+\\.\\d{9}$",
+      "type": "string",
+      "unit": "USD",
+      "values": null
+    },
+    {
+      "description": "Every hosted call reported a charge (false when no bundle).",
+      "name": "cost_complete",
+      "null_reasons": [],
+      "nullable": false,
+      "pattern": null,
+      "type": "boolean",
+      "unit": null,
+      "values": null
+    },
+    {
+      "description": "Whether the charge is host-verified or agent-reported.",
+      "name": "cost_basis",
+      "null_reasons": [
+        "attempt_missing",
+        "artifact_unreadable",
+        "evaluation_missing",
+        "identity_mismatch",
+        "hosted_bundle_missing"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "enum",
+      "unit": null,
+      "values": [
+        "host_verified",
+        "agent_reported_unverified"
+      ]
+    },
+    {
+      "description": "Currency of all money columns.",
+      "name": "currency",
+      "null_reasons": [],
+      "nullable": false,
+      "pattern": null,
+      "type": "string",
+      "unit": null,
+      "values": [
+        "USD"
+      ]
+    },
+    {
+      "description": "Stage of the first terminal (else first) failure.",
+      "name": "failure_stage",
+      "null_reasons": [
+        "no_failure_recorded"
+      ],
+      "nullable": true,
+      "pattern": null,
+      "type": "enum",
+      "unit": null,
+      "values": [
+        "admission",
+        "prepare",
+        "retrieval",
+        "agent",
+        "execution",
+        "grading",
+        "verification",
+        "cleanup",
+        "operations",
+        "export"
+      ]
+    },
+    {
+      "description": "Code of the first terminal (else first) failure.",
+      "name": "failure_code",
+      "null_reasons": [
+        "no_failure_recorded"
+      ],
+      "nullable": true,
+      "pattern": "^[a-z][a-z0-9_]{0,63}$",
+      "type": "string",
+      "unit": null,
+      "values": null
+    },
+    {
+      "description": "Recorded failures (terminal and recovered).",
+      "name": "failure_count",
+      "null_reasons": [],
+      "nullable": false,
+      "pattern": null,
+      "type": "integer",
+      "unit": "count",
+      "values": null
+    },
+    {
+      "description": "Map of null column -> reason. CSV form: col=reason pairs joined by \";\".",
+      "name": "null_reasons",
+      "null_reasons": [],
+      "nullable": false,
+      "pattern": null,
+      "type": "object",
+      "unit": null,
+      "values": null
+    }
+  ],
+  "kind": "mcpbench.attempt-export-schema",
+  "schema_version": 1
+}

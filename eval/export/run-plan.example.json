@@ -1,0 +1,70 @@
+{
+  "kind": "mcpbench.run-plan",
+  "schema_version": 1,
+  "plan_id": "t045-dev-example",
+  "frozen_at": "2026-11-20T00:00:00Z",
+  "purpose": "development",
+  "held_out": false,
+  "strategy": "full_context",
+  "task_id": "draft-invoice-001",
+  "model_id": "openai/gpt-oss-20b",
+  "provider_slug": "fictional-provider/offline-only",
+  "hosted_config_hash": "8c4b43c00433ec8cd20a5b1747409323d9afe173bcd4019302e61872a00a9dca",
+  "tranche_id": "mcpbench-hosted-initial-10usd",
+  "remaining_tranche_nano_usd": 10000000000,
+  "spend_upper_bound_nano_usd": 500000000,
+  "per_attempt_grant_upper_bound_nano_usd": 50000000,
+  "attempt_count": 10,
+  "attempts": [
+    {
+      "order_index": 1,
+      "run_id": "run-t045-example-001",
+      "attempt_id": "attempt-t045-example-001"
+    },
+    {
+      "order_index": 2,
+      "run_id": "run-t045-example-002",
+      "attempt_id": "attempt-t045-example-002"
+    },
+    {
+      "order_index": 3,
+      "run_id": "run-t045-example-003",
+      "attempt_id": "attempt-t045-example-003"
+    },
+    {
+      "order_index": 4,
+      "run_id": "run-t045-example-004",
+      "attempt_id": "attempt-t045-example-004"
+    },
+    {
+      "order_index": 5,
+      "run_id": "run-t045-example-005",
+      "attempt_id": "attempt-t045-example-005"
+    },
+    {
+      "order_index": 6,
+      "run_id": "run-t045-example-006",
+      "attempt_id": "attempt-t045-example-006"
+    },
+    {
+      "order_index": 7,
+      "run_id": "run-t045-example-007",
+      "attempt_id": "attempt-t045-example-007"
+    },
+    {
+      "order_index": 8,
+      "run_id": "run-t045-example-008",
+      "attempt_id": "attempt-t045-example-008"
+    },
+    {
+      "order_index": 9,
+      "run_id": "run-t045-example-009",
+      "attempt_id": "attempt-t045-example-009"
+    },
+    {
+      "order_index": 10,
+      "run_id": "run-t045-example-010",
+      "attempt_id": "attempt-t045-example-010"
+    }
+  ]
+}
