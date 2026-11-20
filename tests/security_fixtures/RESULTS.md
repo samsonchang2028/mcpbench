@@ -53,3 +53,40 @@ gate is FAIL for that P1. Additional independent adversaries for a write during
 the final executing run's fence and invalid final settled snapshots are authored
 but UNRUN pending repaired source freeze and a new explicit test lease. They
 require zero resets of any run on any late mutation or final snapshot failure.
+
+## Repaired candidate retest
+
+Root staged repaired production `4d95ed8` atop independent test commit `5fe05ce`,
+producing exact frozen execution revision
+`ef799bee17ab6b35bbf5481a25441a99b1a3966e`. A renewed explicit root test lease
+authorized the same cached interpreter and offline scope. All commands below
+actually exited zero:
+
+| Command arguments | Actual result |
+| --- | --- |
+| `-m unittest discover -s tests/security_fixtures -p 'test_*.py' -v` | 23 tests PASS, 1.832s |
+| `-m unittest db.tests.test_offline db.tests.test_lifecycle db.tests.test_fixture_registry -q` | 40 tests PASS, 0.824s |
+| `-m unittest discover -s tests/security -p 'test_*.py' -v` | 15 tests PASS, 0.856s |
+
+The independent late-write regression injects a customer mutation while sealing
+the final executing run. Cleanup rejects it, retains the mutated application
+state, and issues zero reset/cleaned operations across all five runs. The last
+already sealed run's settled snapshot separately rejects incorrect run, attempt,
+generation, stage, missing idempotency table and mismatched observed mapping;
+every case issues zero reset/cleaned operations for any run. Author regressions
+also cover last seal/capture uncertainty. All earlier criterion checks remain
+PASS on the repaired candidate. Total actual offline checks: 78 PASS.
+
+Post-execution `git diff 4d95ed8 --exit-code -- db tests/security eval/fixtures/v1
+eval/grading/oracle.py contracts/v1 contracts/v2`, `git status --short` and
+`git diff --check` confirmed exact production identity, clean worktree and no
+whitespace errors before this report-only update. No new production P0/P1 was
+observed by the tester. The review-discovered P1 is covered by passing independent
+regressions on the repaired source; final source-review disposition belongs to
+the independent reviewer.
+
+Repaired independent offline verdict: PASS. Actual PostgreSQL transaction,
+locking/fencing and five real mappings/container harness proof remain UNRUN by
+this tester. They require root's admitted runtime execution; no full T046/T020
+completion follows from these 78 offline checks. Test lease released after this
+retest.
