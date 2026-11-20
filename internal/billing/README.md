@@ -1,6 +1,6 @@
 # T012 billing seam for T013
 
-`billing.Service{Repo: store.New(source)}` supplies the three frozen tools. The
+`billing.Service{Repo: store.New(source)}` supplies the ten frozen tools. The
 source implements `BeginTx(context.Context, pgx.TxOptions) (pgx.Tx, error)`; a
 trusted dedicated service connection or concurrency-safe connection source can
 supply it. A single `pgx.Conn` is not safe for concurrent calls. No constructor
@@ -14,6 +14,18 @@ opens a connection or resolves environment credentials.
   active-only, ordered by ID, and reject more than 100 active rows rather than
   truncate. Inactive rows do not count against the list cap; draft validation
   retains inactive records to distinguish `inactive_record` from `not_found`.
+- T024 read tools (`reads.go`): `billing_get_customer|project|timesheet|invoice`
+  take one exact BusinessID and return the row including inactive/non-billable
+  values; absent IDs are `not_found`. `billing_list_projects` (active only),
+  `billing_list_timesheets` (customer via project, project, inclusive work_date
+  range) and `billing_list_invoices` (draft only, customer, inclusive invoice_date
+  range) are keyset-paged by ID: limit default 50 (1..100), `next_cursor` null at
+  the end. The cursor is unpadded base64url of `last_id NUL sha256(canonical
+  {run_id,tool_id,filters})[:16]`, where filters are exactly the supplied filter
+  members (cursor/limit excluded; a supplied `status:"draft"` counts as a filter).
+  A cursor from another run, tool or filter set, or whose last ID is no longer in
+  the filtered set, is `invalid_arguments`. `date_to < date_from` is
+  `invalid_arguments` (matches `contracts/validate.py`). Verifier sessions cannot read.
 - `Access{RunID, AttemptID, IdempotencyKey, Capability}` is private trusted transport
   metadata. There is no schema, tenant, price, invoice ID or SQL input route.
   Never expose Access to the model or construct it from tool arguments.

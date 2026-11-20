@@ -126,6 +126,7 @@ func TestPayloadHashPythonParity(t *testing.T) {
 }
 
 type memory struct {
+	seeded
 	old           *DraftOutput
 	hash          string
 	scope         *Scope

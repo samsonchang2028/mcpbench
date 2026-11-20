@@ -1,4 +1,5 @@
-// Package billing implements the three-tool synthetic draft-invoice domain.
+// Package billing implements the synthetic draft-invoice domain: the three-tool
+// create path plus the seven frozen read-only baseline tools (reads.go).
 package billing
 
 import (
@@ -118,6 +119,15 @@ type Session interface {
 	LockKey(context.Context, string) error
 	FindDraft(context.Context, string) (*DraftOutput, string, error)
 	SaveDraft(context.Context, string, string, DraftOutput) error
+	// Exact-ID reads return nil, nil when absent; inactive rows are returned as is.
+	Customer(context.Context, string) (*Customer, error)
+	Project(context.Context, string) (*Project, error)
+	Timesheet(context.Context, string) (*Timesheet, error)
+	Invoice(context.Context, string) (*DraftOutput, error)
+	// Paged reads: see ProjectQuery for cursor existence and lookahead rules.
+	Projects(context.Context, ProjectQuery) ([]Project, error)
+	Timesheets(context.Context, TimesheetQuery) ([]Timesheet, error)
+	Invoices(context.Context, InvoiceQuery) ([]Invoice, error)
 }
 type Service struct{ Repo Repository }
 
@@ -241,7 +251,12 @@ func (s Service) Call(ctx context.Context, a Access, tool string, raw json.RawMe
 			result = out
 			return nil
 		default:
-			return Fail("authorization_denied")
+			v, e := read(ctx, a, tx, tool, raw)
+			if e != nil {
+				return e
+			}
+			result = v
+			return nil
 		}
 	})
 	if err != nil {
