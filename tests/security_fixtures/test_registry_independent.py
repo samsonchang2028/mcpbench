@@ -3,6 +3,7 @@ from copy import deepcopy
 import hashlib
 import json
 from pathlib import Path
+import re
 import unittest
 from unittest.mock import patch
 
@@ -61,9 +62,9 @@ class RegistryIndependentTests(unittest.TestCase):
             BASELINE: ('TENANT-001', '1',
                        '8a741991784ca83bf2a3eb7366c3e9fe6a528595f78614f508acb81a64ecf1c7',
                        '8303fb14daf4ae93b75a9df9b2faa56ff9f28ab2d0c489689e9159ad848f9c78'),
-            PEER: ('TENANT-002', 'security-peer-1',
-                   '39fe929ab2e391072071f3b4db9f3bb1caba3547ce2cc9a4f36487aa9d4c97b1',
-                   '1fd351c4d6fb303fba77c2badf232201ca8c0e26b05d629e42e96b7ae1bb8bce'),
+            PEER: ('TENANT-002', '1',
+                   '695027f8e41f656fcbaf32c3659b8e04ede71cbf0e330f139efd15cfc3833e7b',
+                   'b16ac1c7ef31a836ae555d0bdf23f294974cab7f6cf77115d2479521867483eb'),
         }
         for name, (tenant, version, full_hash, seed_hash) in expected.items():
             value = registry.load(name)
@@ -77,6 +78,19 @@ class RegistryIndependentTests(unittest.TestCase):
         self.assertEqual(manage.fixture(), registry.load(BASELINE))
         old_names = {r['name'] for r in registry.load()['seed']['customers']}
         self.assertTrue({r['name'] for r in registry.load(PEER)['seed']['customers']} - old_names)
+
+    def test_registered_versions_fit_unchanged_bootstrap_literal_constraint(self):
+        # Pin the real unchanged SQL boundary rather than reproducing only the
+        # permissive Fixture JSON contract or a fake cursor's accepted values.
+        source = (PROJECT / 'db/bootstrap.sql').read_bytes()
+        self.assertEqual(hashlib.sha256(source).hexdigest(),
+                         '70f6ac5a43fb1ae8b10ed85b413fe218aedda7e7f1235daa29759ce1a2da2c6d')
+        table = source.decode().split('CREATE TABLE bench_control.schema_migrations (', 1)[1].split(');', 1)[0]
+        allowed = re.findall(r"fixture_version\s+text\s+NOT NULL\s+CHECK\s*\(fixture_version\s*=\s*'([^']+)'\)", table)
+        self.assertEqual(allowed, ['1'])
+        for name in (BASELINE, PEER):
+            with self.subTest(fixture=name):
+                self.assertEqual(registry.load(name)['fixture_version'], allowed[0])
 
     def test_returned_fixture_cannot_mutate_later_loads(self):
         for name in (BASELINE, PEER):

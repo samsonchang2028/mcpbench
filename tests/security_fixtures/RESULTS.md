@@ -114,3 +114,32 @@ and `git diff --check` passed before this report-only append. No source changes,
 SQL, Docker, Go, native model/inference, network operation, real credential read
 or dependency install was performed. Root-only actual PG/runtime proof remains
 UNRUN by the tester. Broader offline lease released after this report.
+
+## Runtime-discovered bootstrap version incompatibility
+
+Root's actual admitted PG preparation subsequently failed for the peer: existing
+`db/bootstrap.sql:43` requires `fixture_version = '1'`, but the initial peer used
+`security-peer-1`. The earlier 78 focused and 273 broader offline passes did not
+establish peer SQL compatibility. The Fixture JSON contract accepts arbitrary
+bounded version strings; recording fakes did not enforce the SQL CHECK, and the
+existing actual-PG test suite prepared baseline fixtures only. This is a real P1;
+the earlier repaired candidate therefore cannot pass the overall gate.
+
+Root and independent reviewer approved a minimal data/identity repair: the peer
+has its own version `'1'` under distinct fixture ID `fictional-security-peer`,
+tenant `TENANT-002`, distinct customer canary and literal full canonical/seed
+identity. No bootstrap, schema, migration, baseline or oracle change is allowed.
+New peer canonical SHA256 is
+`695027f8e41f656fcbaf32c3659b8e04ede71cbf0e330f139efd15cfc3833e7b`;
+new seed SHA256 is
+`b16ac1c7ef31a836ae555d0bdf23f294974cab7f6cf77115d2479521867483eb`.
+
+Independent static test edits now pin original bootstrap SHA256
+`70f6ac5a43fb1ae8b10ed85b413fe218aedda7e7f1235daa29759ce1a2da2c6d`,
+extract the schema_migrations literal fixture_version CHECK and require both
+registered fixture versions to satisfy it. Existing full-content, seed, version,
+tenant, migration, metadata, no-fallback and baseline-oracle rejection negatives
+remain. These edits are UNRUN pending repaired source freeze and an explicit new
+test lease. Root's fresh actual-PG preparation/seed/readback and complete owned
+harness proof remain required; this static constraint regression cannot replace
+them.
