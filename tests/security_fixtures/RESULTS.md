@@ -143,3 +143,50 @@ remain. These edits are UNRUN pending repaired source freeze and an explicit new
 test lease. Root's fresh actual-PG preparation/seed/readback and complete owned
 harness proof remain required; this static constraint regression cannot replace
 them.
+
+## Version-one peer repair retest
+
+Exact frozen execution revision:
+`22cf57a182d6ea2df4ed1596d0e5dead18359b44`. Production source:
+`6d7b7a577b29e7323c6cc79f99eef45c9a36a22a`. Independent test changes: `ad63450`.
+Root explicitly released the old runtime-controller lease after reporting the
+old drafter fenced/inactive and failed peer registration absent, then authorized
+this serial cached offline lease. No runtime operation was performed by tester.
+
+All commands ran in the tester worktree using
+`PYTHONDONTWRITEBYTECODE=1 /home/sfkim/projects/mcpbench/.venv/bin/python
+-W error::ResourceWarning`:
+
+| Command arguments | Actual result |
+| --- | --- |
+| `-m unittest discover -s tests/security_fixtures -p 'test_*.py' -v` | 24 tests PASS, 1.768s, exit 0 |
+| `-m unittest db.tests.test_offline db.tests.test_lifecycle db.tests.test_fixture_registry -q` | 41 tests PASS, 0.803s, exit 0 |
+| `-m unittest discover -s tests/security -p 'test_*.py' -v` | 15 tests PASS, 0.845s, exit 0 |
+
+Total newly executed focused checks: **80 PASS**. This includes the independent
+unchanged bootstrap byte pin/literal version CHECK compatibility regression,
+new peer full canonical/seed identity, protected baseline/oracle/contracts bytes,
+arbitrary path/content/self-consistent rehash/wrong metadata/version/migration
+rejection, narrow baseline zero-version behavior, explicit peer preparation,
+baseline-oracle peer rejection, exact scoped reset and cleanup, private harness
+receipts/redaction, all-five pre-reset settled comparison, late write retention
+and last-run settled identity/generation/stage/table failures with zero resets.
+No new production defect was observed in this retest.
+
+The previous 273 core regressions are carried as prior evidence, not claimed as
+a new execution on this revision. Static `git diff --stat 4d95ed8 6d7b7a5` shows
+only three changed files: registry literal peer pins, peer fixture version/hashes
+and its focused author test. Production lifecycle/manage/harness and all broader
+core modules are unchanged, so the focused 80 affected checks suffice to retest
+this repair without repeating the same broader suite.
+
+After execution, production `db/` and `tests/security/` matched `6d7b7a5` exactly;
+bootstrap, all migration files, baseline fixtures, oracle and both contract
+versions matched pre-implementation `d3f27f9` byte-for-byte. Working tree and
+whitespace checks were clean before this report-only append. No SQL, Docker,
+network, inference, credential reads or dependency installs were performed.
+
+Current independent offline verdict: PASS. Earlier failed candidate/runtime
+history is retained above. Fresh actual-PG peer prepare/seed/readback and complete
+real harness proof remain UNRUN by this tester and required from root before
+T046/T020 completion. Cached offline lease released after this report.
