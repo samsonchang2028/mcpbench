@@ -184,3 +184,13 @@ These observations support planning the T021 scripted runtime refresh. Full
 build/start admission still requires source/image/limit checks and scoped resource
 identities; no live model/provider proof follows. T020 different-tenant positive
 fixture preparation is blocked by the existing singleton frozen fixture path.
+
+## T046 read-only resource refresh — 2026-11-20
+
+artifacts/admission/t046-resource-20261120.json:60seconds at2-second intervals,
+minimum23.992GiB available RAM, project/Docker disks>=20GiB, zero swap delta;
+31 container states/health/OOM flags stable throughout. This inventory includes
+retained stopped MCPBench quarantine/fencing containers from the prior wave;
+no cleanup, service restart or model generation occurred. Ollama version/tag/PS
+metadata was queried read-only. Scope admits serial cached Python tests only;
+actual PostgreSQL/container work requires its separate source/admission gates.
