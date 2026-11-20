@@ -240,3 +240,28 @@ launch configuration only. Contract gaps (need a version bump, not made here):
 AgentRequest v1 has no exposure field and fixes `strategy` to the four protocol
 names; Event v2 `retrieval.completed` has no strategy, score, cost-trace or
 index-hash fields (the trace is published as `selection-trace.json` instead).
+
+## Implementation readings recorded at integration (T029–T031, 2026-11-20)
+
+These choices were made where the frozen protocol is silent. They are recorded
+here, not changed in protocol.json; a protocol version bump is required to alter them.
+
+- Check order (all ranked strategies): request validation (`Prepare`) runs before
+  `index.Check`, so a malformed request reports `invalid_request` rather than
+  `index_stale`. Both run before any embedding, scoring or routing call.
+- Hybrid: zero-score BM25 documents are omitted from the keyword list (vector term
+  only); embedder failure is `retrieval_unavailable` and counts one embedding call.
+- Hierarchical routing: domain lines sorted by ID in the system message; single
+  `select_domains` tool with `{"domain_ids":[...]}` (1–2 unique offered IDs). Any
+  non-whitespace text beside the call is rejected (`domain_selection_invalid` →
+  `retrieval_unavailable`). RISK: may produce spurious failures if the live model
+  emits content beside its tool call; measure in the T033 pilot (development tasks
+  only) before T039 registration, and change only by versioned protocol amendment.
+  Over-budget/timeout routing → `budget_exhausted`; zero authorized domains →
+  empty selection with no routing call.
+- Strategy id constants: `full_context`, `semantic_top_k`, `hybrid`, `hierarchical`
+  (see internal/retrieval).
+- Contract v3 batch needed before T032: AgentRequest exposure field; Event v2
+  `retrieval.completed` strategy/score/cost-trace/index fields; CostTrace
+  `embedding_tokens`, per-list ranks and per-stage timings; native `context_tokens`
+  4096 cannot fit ten-tool full context (hosted 8192 fits).
