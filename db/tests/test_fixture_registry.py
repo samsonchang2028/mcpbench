@@ -1,5 +1,7 @@
 """Offline immutable fixture and established lifecycle identity checks."""
 from copy import deepcopy
+from pathlib import Path
+import re
 import unittest
 from unittest.mock import Mock, patch
 
@@ -19,10 +21,21 @@ class FixtureRegistryTests(unittest.TestCase):
         baseline, peer = registry.load(), registry.load(registry.SECURITY_PEER_ID)
         self.assertEqual(baseline, manage.fixture())
         self.assertNotEqual(baseline['tenant_id'], peer['tenant_id'])
-        self.assertNotEqual(baseline['fixture_version'], peer['fixture_version'])
+        self.assertNotEqual(baseline['fixture_id'], peer['fixture_id'])
+        self.assertEqual(peer['fixture_version'], '1')
         self.assertTrue({r['name'] for r in baseline['seed']['customers']}.isdisjoint(
             {r['name'] for r in peer['seed']['customers']}))
         self.assertEqual(peer['seed_hash'], seed_hash(peer))
+
+    def test_registered_versions_match_existing_bootstrap_constraint(self):
+        # Version numbers belong to each fixture ID. Both registrations must
+        # satisfy the real unchanged control-plane schema, not only JSON shape.
+        bootstrap = (Path(manage.__file__).parent / 'bootstrap.sql').read_text()
+        constraint = re.search(r"fixture_version text NOT NULL CHECK \(fixture_version = '([^']+)'\)",
+                               bootstrap)
+        self.assertIsNotNone(constraint)
+        for fixture_id in (registry.BASELINE_ID, registry.SECURITY_PEER_ID):
+            self.assertEqual(registry.load(fixture_id)['fixture_version'], constraint.group(1))
 
     def test_unknown_paths_and_self_consistent_tampering_reject(self):
         for bad in ('unknown', 'db/fixtures/security-peer-v1.json', '../fixture.json', None, {}):

@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "fixture_id": "fictional-security-peer",
-  "fixture_version": "security-peer-1",
+  "fixture_version": "1",
   "migration_version": "1",
   "tenant_id": "TENANT-002",
-  "seed_hash": "1fd351c4d6fb303fba77c2badf232201ca8c0e26b05d629e42e96b7ae1bb8bce",
+  "seed_hash": "b16ac1c7ef31a836ae555d0bdf23f294974cab7f6cf77115d2479521867483eb",
   "seed": {
     "customers": [
       {

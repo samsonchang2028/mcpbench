@@ -34,9 +34,9 @@ _IDENTITIES = (
               '1', 'TENANT-001',
               '8303fb14daf4ae93b75a9df9b2faa56ff9f28ab2d0c489689e9159ad848f9c78'),
     _Identity(SECURITY_PEER_ID, 'db/fixtures/security-peer-v1.json',
-              '39fe929ab2e391072071f3b4db9f3bb1caba3547ce2cc9a4f36487aa9d4c97b1',
-              'security-peer-1', 'TENANT-002',
-              '1fd351c4d6fb303fba77c2badf232201ca8c0e26b05d629e42e96b7ae1bb8bce'),
+              '695027f8e41f656fcbaf32c3659b8e04ede71cbf0e330f139efd15cfc3833e7b',
+              '1', 'TENANT-002',
+              'b16ac1c7ef31a836ae555d0bdf23f294974cab7f6cf77115d2479521867483eb'),
 )
 
 
