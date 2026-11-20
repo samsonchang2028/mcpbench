@@ -1,0 +1,282 @@
+package hierarchical
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"regexp"
+	"sort"
+	"strings"
+
+	"mcpbench/internal/retrieval"
+)
+
+// Frozen routing values from contracts/retrieval/v1/protocol.json → hierarchy.
+const (
+	RoutingTool         = "select_domains"
+	RoutingSystemPrompt = "Choose at most 2 tool domains needed for the user request. Call select_domains exactly once with domain IDs from the list. Do not answer the request."
+	MaxDomains          = 2
+	// RoutingArgument is the single property of the select_domains arguments.
+	RoutingArgument = "domain_ids"
+	// routingToolDescription is the fixed select_domains tool description.
+	routingToolDescription = "Select 1 to 2 tool domain IDs from the list."
+)
+
+// Domain is one routable domain with its fixed short description.
+type Domain struct {
+	ID          string `json:"domain_id"`
+	Description string `json:"description"`
+}
+
+// CoreDomains returns hierarchy.core_domains of protocol v1, ascending by ID.
+func CoreDomains() []Domain {
+	return []Domain{
+		{"customers", "Look up fictional customer records."},
+		{"invoices", "Create or read fictional draft invoices."},
+		{"items", "Look up fictional catalog items and canonical prices."},
+		{"projects", "Look up fictional projects."},
+		{"timesheets", "Look up fictional timesheets."},
+	}
+}
+
+// ToolSpec is the routing tool offered to the model.
+type ToolSpec struct {
+	Name        string          `json:"name"`
+	Description string          `json:"description"`
+	InputSchema json.RawMessage `json:"input_schema"`
+}
+
+// RouteRequest is the complete, deterministic routing call. It contains only
+// the query and authorized domains: no tool IDs, descriptions or schemas.
+type RouteRequest struct {
+	// System is RoutingSystemPrompt, a blank line, then one
+	// "{domain_id}: {description}" line per offered domain, ascending by ID.
+	System string `json:"system"`
+	// User is the query (the AgentRequest prompt) unchanged.
+	User string `json:"user"`
+	// Tool is the only tool; the model must call it exactly once.
+	Tool ToolSpec `json:"tool"`
+	// Domains are the offered (authorized) domains, ascending by ID.
+	Domains []Domain `json:"domains"`
+	// MaxOutputTokens is the remaining shared output budget for this call.
+	MaxOutputTokens int `json:"max_output_tokens"`
+}
+
+// ToolCall is one tool call in the model's raw routing output.
+type ToolCall struct {
+	Name      string
+	Arguments json.RawMessage
+}
+
+// Usage is what one routing call consumed; it is charged to the task's shared
+// turn, token, timeout and spend totals. CostNanoUSD is meaningful only when
+// CostKnown is true.
+type Usage struct {
+	ModelCalls       int
+	PromptTokens     int
+	CompletionTokens int
+	DurationUS       int64
+	CostNanoUSD      int64
+	CostKnown        bool
+}
+
+// RouteResponse is the model's raw routing output plus usage. The chosen
+// domain IDs are the parsed arguments of the single select_domains call; see
+// ParseRoute.
+type RouteResponse struct {
+	Text  string
+	Calls []ToolCall
+	Usage Usage
+}
+
+// Router performs exactly one routing model call with no retry. The agent backs
+// it with the cohort model and settings. On error it still returns any usage
+// already consumed so it can be charged.
+type Router interface {
+	Route(ctx context.Context, req RouteRequest) (RouteResponse, error)
+}
+
+// RouterFunc adapts a function to Router.
+type RouterFunc func(ctx context.Context, req RouteRequest) (RouteResponse, error)
+
+func (f RouterFunc) Route(ctx context.Context, req RouteRequest) (RouteResponse, error) {
+	return f(ctx, req)
+}
+
+// ErrDomainSelectionInvalid is invalid routing output (detail
+// domain_selection_invalid); FailureCode maps it to retrieval_unavailable.
+var ErrDomainSelectionInvalid = errors.New("retrieval: domain_selection_invalid")
+
+// ErrRouting is a routing call that failed; it maps to retrieval_unavailable.
+var ErrRouting = errors.New("retrieval: routing call failed")
+
+// Rejection reasons recorded in Routing.Detail.
+const (
+	ReasonTextAnswer         = "text_answer"
+	ReasonNoCall             = "no_call"
+	ReasonMultipleCalls      = "multiple_calls"
+	ReasonWrongTool          = "wrong_tool"
+	ReasonMalformedArguments = "malformed_arguments"
+	ReasonEmpty              = "empty"
+	ReasonTooMany            = "too_many"
+	ReasonDuplicate          = "duplicate"
+	ReasonUnknownDomain      = "unknown_domain"
+	ReasonUnauthorizedDomain = "unauthorized_domain"
+	ReasonUsage              = "invalid_usage"
+)
+
+// SelectionError carries the rejection reason; it Is ErrDomainSelectionInvalid.
+type SelectionError struct{ Reason string }
+
+func (e *SelectionError) Error() string {
+	return ErrDomainSelectionInvalid.Error() + ": " + e.Reason
+}
+func (e *SelectionError) Is(target error) bool { return target == ErrDomainSelectionInvalid }
+
+func reject(reason string) error { return &SelectionError{Reason: reason} }
+
+var domainID = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
+
+func validDomains(ds []Domain) error {
+	seen := map[string]bool{}
+	for _, d := range ds {
+		if !domainID.MatchString(d.ID) || seen[d.ID] || strings.TrimSpace(d.Description) == "" ||
+			len(d.Description) > 256 || strings.ContainsAny(d.Description, "\r\n") {
+			return fmt.Errorf("%w: invalid domain %q", retrieval.ErrInvalidRequest, d.ID)
+		}
+		seen[d.ID] = true
+	}
+	return nil
+}
+
+// BuildRouteRequest renders the deterministic routing call for query over the
+// offered domains (sorted here by ID). The select_domains schema restricts
+// domain_ids to the offered IDs, 1–2 unique items.
+func BuildRouteRequest(query string, offered []Domain, maxOutputTokens int) RouteRequest {
+	ds := append([]Domain(nil), offered...)
+	sort.Slice(ds, func(i, j int) bool { return ds[i].ID < ds[j].ID })
+	lines := make([]string, len(ds))
+	ids := make([]string, len(ds))
+	for i, d := range ds {
+		lines[i] = d.ID + ": " + d.Description
+		ids[i] = d.ID
+	}
+	schema, _ := json.Marshal(map[string]any{
+		"type": "object",
+		"properties": map[string]any{RoutingArgument: map[string]any{
+			"type": "array", "items": map[string]any{"type": "string", "enum": ids},
+			"minItems": 1, "maxItems": MaxDomains, "uniqueItems": true,
+		}},
+		"required":             []string{RoutingArgument},
+		"additionalProperties": false,
+	})
+	return RouteRequest{
+		System:          RoutingSystemPrompt + "\n\n" + strings.Join(lines, "\n"),
+		User:            query,
+		Tool:            ToolSpec{Name: RoutingTool, Description: routingToolDescription, InputSchema: schema},
+		Domains:         ds,
+		MaxOutputTokens: maxOutputTokens,
+	}
+}
+
+// SHA256 hashes the canonical JSON of the routing request.
+func (r RouteRequest) SHA256() string {
+	b, _ := json.Marshal(r)
+	s := sha256.Sum256(b)
+	return hex.EncodeToString(s[:])
+}
+
+// ParseRoute strictly validates raw routing output: exactly one select_domains
+// call, no text answer, arguments exactly {"domain_ids":[...]} with 1–2 unique
+// IDs, each offered. known lists every catalog domain so that unknown and
+// unauthorized IDs are distinguished. IDs are returned in the model's order.
+// Any rejection is a *SelectionError; there is no retry or fallback.
+func ParseRoute(resp RouteResponse, offered []Domain, known []string) ([]string, error) {
+	if strings.TrimSpace(resp.Text) != "" {
+		return nil, reject(ReasonTextAnswer)
+	}
+	switch {
+	case len(resp.Calls) == 0:
+		return nil, reject(ReasonNoCall)
+	case len(resp.Calls) > 1:
+		return nil, reject(ReasonMultipleCalls)
+	}
+	call := resp.Calls[0]
+	if call.Name != RoutingTool {
+		return nil, reject(ReasonWrongTool)
+	}
+	ids, ok := decodeArguments(call.Arguments)
+	if !ok {
+		return nil, reject(ReasonMalformedArguments)
+	}
+	switch {
+	case len(ids) == 0:
+		return nil, reject(ReasonEmpty)
+	case len(ids) > MaxDomains:
+		return nil, reject(ReasonTooMany)
+	}
+	offer, all := map[string]bool{}, map[string]bool{}
+	for _, d := range offered {
+		offer[d.ID] = true
+		all[d.ID] = true
+	}
+	for _, k := range known {
+		all[k] = true
+	}
+	seen := map[string]bool{}
+	for _, id := range ids {
+		switch {
+		case seen[id]:
+			return nil, reject(ReasonDuplicate)
+		case !all[id]:
+			return nil, reject(ReasonUnknownDomain)
+		case !offer[id]:
+			return nil, reject(ReasonUnauthorizedDomain)
+		}
+		seen[id] = true
+	}
+	return append([]string(nil), ids...), nil
+}
+
+// decodeArguments accepts exactly one JSON object with the single exact key
+// "domain_ids" whose value is an array of strings, and nothing else.
+func decodeArguments(raw json.RawMessage) ([]string, bool) {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	var obj map[string]json.RawMessage
+	if tok, err := dec.Token(); err != nil || tok != json.Delim('{') {
+		return nil, false
+	}
+	obj = map[string]json.RawMessage{}
+	for dec.More() {
+		tok, err := dec.Token()
+		key, isKey := tok.(string)
+		var v json.RawMessage
+		if err != nil || !isKey || dec.Decode(&v) != nil {
+			return nil, false
+		}
+		if _, dup := obj[key]; dup {
+			return nil, false
+		}
+		obj[key] = v
+	}
+	if tok, err := dec.Token(); err != nil || tok != json.Delim('}') {
+		return nil, false
+	}
+	if _, err := dec.Token(); err != io.EOF {
+		return nil, false
+	}
+	v, found := obj[RoutingArgument]
+	if !found || len(obj) != 1 || !bytes.HasPrefix(bytes.TrimSpace(v), []byte("[")) {
+		return nil, false
+	}
+	var ids []string
+	if json.Unmarshal(v, &ids) != nil {
+		return nil, false
+	}
+	return ids, true
+}
