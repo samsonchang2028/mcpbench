@@ -164,3 +164,10 @@ T046 author6c8ea27 passed51 ownchecks and independent21; source review found
 BUG055 P1 in candidate harness cleanup. Fix/test now in progress, no runtime
 admission or deployment. The earlier green tests do not clear the new finding.
 Baseline v0 compatibility and all fixed baseline/oracle bytes remain required.
+
+T046 repaired harness4d95ed8 passed R/78focused/273broader, then live PG exposed
+BUG056 peer-version SQL incompatibility. Fixedcandidate6d7b7a5 is R APPROVE and
+80focusedPASS. No bootstrap/schema/oracle/permission change. Old baseline
+registration is observed agent_sealed with cleared authority; peer registration
+is absent after failed atomic prepare. Failedtrial evidence/data retained, no
+reset/reuse. Corrected-source fresh image/PGproof remains required beforeDONE.

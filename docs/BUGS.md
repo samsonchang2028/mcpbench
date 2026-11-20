@@ -187,6 +187,15 @@ Details and exact candidate/test revisions remain in the linked reports.
   independent late-on-seal/misbound-final-snapshot regressions are in progress.
   [Review](../state/reviews/T046-review.md).
 
+- **BUG-056 — P1 candidate compatibility fix:** initial peer fixture version
+  security-peer-1 violated the unchanged control-table CHECK fixture_version='1'.
+  Offline fakes and baseline-only PG tests missed peer insertion compatibility.
+  First real PG trial prepared/activated baseline then failed peer preparation;
+  evidence is retained and authority is being positively fenced. Source6d7b7a5
+  uses peer's own version1 with new literal full/seed pins, preserving its distinct
+  fixture ID/tenant and all bootstrap/migration/oracle bytes. Independent tests
+  now read/pin actual bootstrap constraints; fresh actual peer PG proof remains.
+
 ## Updating this log
 
 Keep IDs stable. Add the trigger, impact, smallest correction and evidence for each

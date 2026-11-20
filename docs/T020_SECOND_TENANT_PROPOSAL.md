@@ -12,7 +12,7 @@ A forged token or a same-tenant peer cannot establish the missing proof.
 
 Proposed bounded change:
 
-- Add a second fictional security fixture with a distinct tenant/version/hash,
+- Add a second fictional security fixture with a distinct fixture identity, tenant and hashes,
   registered in a closed trusted fixture allowlist. Preserve all existing baseline
   fixture, oracle, schema and task bytes; never accept an arbitrary fixture path,
   caller-supplied seed or model-selected tenant.
@@ -58,3 +58,9 @@ inside a passing security test or weaken its acceptance criteria.
 
 T021 actual v2 trace verification can proceed independently. T044 and paid probes
 remain blocked by T020 and the other live prerequisites.
+
+Implementation compatibility clarification: existing control SQL requires fixture
+version1. Baseline and peer each have their own version1; complete registered
+identities remain distinct by fixture ID, tenant and pinned full/seed hashes.
+The initial security-peer-1 literal failed the first live PG check and was fixed
+without changing bootstrap, migrations, permissions or baseline/oracle bytes.
