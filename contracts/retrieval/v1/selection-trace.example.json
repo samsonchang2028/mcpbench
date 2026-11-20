@@ -1,0 +1,47 @@
+{
+  "strategy": "full_context",
+  "protocol_id": "mcpbench-retrieval-v1",
+  "catalog_hash": "64e6b0ec54b2242747373ef1a567d9ec8c59f033f47c02afbe715d184a31ae36",
+  "query_sha256": "09ebfa26aef330fc942da8be63953ba244eec8896d47ef1d9abf9d9d98d92825",
+  "candidate_ids": [
+    "billing_get_customer",
+    "billing_get_invoice",
+    "billing_get_project",
+    "billing_get_timesheet",
+    "billing_list_customers",
+    "billing_list_invoices",
+    "billing_list_items",
+    "billing_list_projects",
+    "billing_list_timesheets"
+  ],
+  "denied_count": 1,
+  "exposed_ids": [
+    "billing_get_customer",
+    "billing_get_invoice",
+    "billing_get_project",
+    "billing_get_timesheet",
+    "billing_list_customers",
+    "billing_list_invoices",
+    "billing_list_items",
+    "billing_list_projects",
+    "billing_list_timesheets"
+  ],
+  "scores": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "embedder_config_sha256": "",
+  "index_sha256": "",
+  "embedding_calls": 0,
+  "model_calls": 0,
+  "prompt_tokens": 0,
+  "completion_tokens": 0,
+  "duration_us": 0
+}

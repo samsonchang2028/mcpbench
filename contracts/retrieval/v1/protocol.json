@@ -1,0 +1,283 @@
+{
+  "schema_version": 1,
+  "kind": "mcpbench.retrieval-protocol",
+  "protocol_id": "mcpbench-retrieval-v1",
+  "protocol_version": "1",
+  "frozen_on": "2026-11-20",
+  "frozen_before_live_strategy_data": true,
+  "strategies": [
+    "full_context",
+    "semantic_top_k",
+    "hybrid",
+    "hierarchical"
+  ],
+  "splits": {
+    "unit": "task_family",
+    "family_id": "task_id_without_trailing_dash_digits",
+    "rule": "sha256_prefix_mod",
+    "salt": "mcpbench-retrieval-v1-split",
+    "hex_prefix_chars": 8,
+    "modulus": 10,
+    "held_out_below": 3,
+    "previously_observed": "development_only",
+    "assignment_immutable": true,
+    "held_out_access": "after_t039_preregistration",
+    "held_out_tuning": false,
+    "contaminated_held_out": "retire_and_report"
+  },
+  "query": {
+    "source": "agent_request_prompt",
+    "history_policy": "reject_non_empty",
+    "selection_steps": "once_before_first_model_turn",
+    "excluded_inputs": [
+      "system_prompt",
+      "assistant_messages",
+      "tool_results",
+      "evaluator_annotations"
+    ],
+    "max_query_bytes": 16384
+  },
+  "tokenizer": {
+    "id": "mcpbench-lex-v1",
+    "case": "unicode_simple_lower",
+    "token": "maximal_unicode_letter_or_digit_run",
+    "stopwords": [],
+    "stemming": "none"
+  },
+  "tool_document": {
+    "fields": [
+      "name",
+      "domain",
+      "description",
+      "input_property_names"
+    ],
+    "separator": "newline",
+    "property_order": "bytewise_ascending",
+    "property_depth": "top_level"
+  },
+  "prefilter": {
+    "applies_to": [
+      "full_context",
+      "semantic_top_k",
+      "hybrid",
+      "hierarchical"
+    ],
+    "order": "before_ranking",
+    "rules": [
+      "catalog_snapshot_match",
+      "principal_permission_grant"
+    ],
+    "grant_source": "trusted_run_mapping",
+    "permissions_from_embeddings": false,
+    "server_enforcement_unchanged": true
+  },
+  "k": {
+    "grid": [
+      3,
+      5,
+      10
+    ],
+    "primary": 5,
+    "applies_to": [
+      "semantic_top_k",
+      "hybrid",
+      "hierarchical"
+    ],
+    "k_not_below_candidates": "expose_all_candidates_ranked"
+  },
+  "keyword": {
+    "method": "bm25",
+    "k1_milli": 1200,
+    "b_milli": 750,
+    "idf": "ln_1_plus_n_minus_df_plus_half_over_df_plus_half",
+    "corpus_statistics": "full_catalog_snapshot",
+    "zero_score": "omit_from_keyword_list"
+  },
+  "vector": {
+    "similarity": "cosine_of_l2_normalized",
+    "same_embedder_for_query_and_tools": true,
+    "zero_vector_score": 0
+  },
+  "fusion": {
+    "method": "rrf",
+    "constant": 60,
+    "inputs": [
+      "bm25",
+      "vector"
+    ],
+    "weights": [
+      1,
+      1
+    ],
+    "rank_base": 1,
+    "input_depth": "all_candidates"
+  },
+  "hierarchy": {
+    "levels": [
+      "domain",
+      "tool"
+    ],
+    "domain_source": "catalog_tool_domain",
+    "core_domains": [
+      {
+        "domain_id": "customers",
+        "description": "Look up fictional customer records."
+      },
+      {
+        "domain_id": "invoices",
+        "description": "Create or read fictional draft invoices."
+      },
+      {
+        "domain_id": "items",
+        "description": "Look up fictional catalog items and canonical prices."
+      },
+      {
+        "domain_id": "projects",
+        "description": "Look up fictional projects."
+      },
+      {
+        "domain_id": "timesheets",
+        "description": "Look up fictional timesheets."
+      }
+    ],
+    "scaled_catalog_domains": "declared_in_t033_catalog_snapshot_before_pilot",
+    "routed_domains": "authorized_only",
+    "selection_method": "model_routing_call",
+    "routing_model": "same_cohort_model_and_settings",
+    "routing_tool": "select_domains",
+    "routing_system_prompt": "Choose at most 2 tool domains needed for the user request. Call select_domains exactly once with domain IDs from the list. Do not answer the request.",
+    "routing_domain_line": "{domain_id}: {description}",
+    "max_domains": 2,
+    "routing_calls": 1,
+    "routing_retries": 0,
+    "tool_ranking": "vector_cosine_within_selected_domains",
+    "invalid_routing": "fail_retrieval_unavailable",
+    "charged_budgets": [
+      "model_turns",
+      "context_tokens",
+      "output_tokens",
+      "task_timeout_ms",
+      "spend_ledger"
+    ]
+  },
+  "tie_break": "score_desc_then_tool_id_bytewise_asc",
+  "catalogs": {
+    "sizes": [
+      10,
+      100,
+      1000
+    ],
+    "core": "contracts/v1/catalog.json",
+    "scaled_owner": "T033",
+    "nesting": "strict_superset",
+    "required_tools_in_core": true,
+    "distractors": "sandboxed_or_typed_safe_mock"
+  },
+  "budgets": {
+    "identical_across_strategies": true,
+    "source": "cohort_task_budgets",
+    "charged_per_task": [
+      "routing",
+      "query_embedding",
+      "ranking",
+      "model_turns",
+      "retries",
+      "tool_calls"
+    ],
+    "reported_separately": [
+      "index_build"
+    ],
+    "overflow": "outcome_without_truncation"
+  },
+  "missing_index": {
+    "failure_codes": [
+      "retrieval_unavailable",
+      "index_stale"
+    ],
+    "full_context_fallback": false,
+    "attempt_retained": true,
+    "counts_in_success_denominator": true
+  },
+  "pilot": {
+    "split": "development",
+    "catalog_sizes": [
+      10,
+      100,
+      1000
+    ],
+    "k": 5,
+    "attempts_per_task_strategy_size": 2,
+    "may_set": [
+      "repetition_count"
+    ],
+    "frozen_change_requires": "new_protocol_version",
+    "results_reported_as_comparison": false
+  },
+  "attempt_count_rule": {
+    "registered_at": "T039",
+    "equal_across_strategies": true,
+    "min_repetitions": 3,
+    "max_repetitions": 10,
+    "cost_estimate": "pilot_p90_per_attempt",
+    "safety_factor_milli": 1250,
+    "constraints": [
+      "spend_remaining",
+      "wall_clock_window"
+    ],
+    "infeasible": "drop_secondary_k_then_escalate"
+  },
+  "index": {
+    "storage": "in_process",
+    "vector_database_service": false
+  },
+  "embedders": {
+    "development": {
+      "identity": {
+        "model_id": "mcpbench-dev-hash",
+        "version": "1",
+        "dimension": 256,
+        "normalization": "l2",
+        "features": [
+          "word_unigram",
+          "char_trigram_padded"
+        ],
+        "feature_hash": "fnv1a_64",
+        "bucket": "hash_mod_dimension",
+        "sign": "hash_bit_63",
+        "weighting": "raw_count",
+        "tokenizer": "mcpbench-lex-v1"
+      },
+      "config_sha256": "992bfcf30c654438f3130fae1feb35ff2e82d1829f513570786c49c8fe6ed2f6",
+      "use": "tests_and_development_only"
+    },
+    "production": {
+      "status": "unresolved",
+      "resolve_before": "T033",
+      "record_fields": [
+        "model_id",
+        "version",
+        "dimension",
+        "normalization",
+        "digest",
+        "config_sha256"
+      ],
+      "candidates": [
+        {
+          "model_id": "ollama:nomic-embed-text",
+          "dimension": 768,
+          "acquisition": "gated_local_pull_and_review"
+        },
+        {
+          "model_id": "ollama:all-minilm",
+          "dimension": 384,
+          "acquisition": "gated_local_pull_and_review"
+        },
+        {
+          "model_id": "ollama:mxbai-embed-large",
+          "dimension": 1024,
+          "acquisition": "gated_local_pull_and_review"
+        }
+      ]
+    }
+  }
+}

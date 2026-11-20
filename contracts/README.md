@@ -143,3 +143,17 @@ The focused checks are `python -m unittest contracts.tests.test_hosted_contracts
 and the HostedBundle CLI example documented in the hosted protocol. Actual
 adapter, secret mounting, durable host ledger and provider/key/privacy/spend proof
 remain T043/T044 work; offline schema validity is not live readiness evidence.
+
+## Retrieval protocol v1
+
+T026 freezes the four-strategy comparison in
+[retrieval/v1/protocol.json](retrieval/v1/protocol.json) (closed
+[schema](retrieval/v1/schema.json), registered with hashes under
+`manifest.retrieval_v1`), explained in
+[RETRIEVAL_PROTOCOL.md](../docs/benchmark/RETRIEVAL_PROTOCOL.md). It was frozen before
+any live strategy data. `retrieval_validate.validate('RetrievalProtocol' | 'SelectionTrace'
+| 'EmbedderIdentity', value)` adds cross-checks (k/pilot, equal fusion weights,
+catalog domains, development embedder hash, trace authorization/tie order).
+Historical v1/v2/hosted contracts are unchanged. The production embedder remains
+an unresolved pinned parameter until before T033. Focused check:
+`python -m unittest contracts.tests.test_retrieval_contracts`.

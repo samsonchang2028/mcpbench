@@ -239,5 +239,27 @@
       "HostedEvidenceReceipt"
     ],
     "examples": []
+  },
+  "retrieval_v1": {
+    "schema_file": "retrieval/v1/schema.json",
+    "schema_id": "https://mcpbench.local/contracts/retrieval/v1/schema.json",
+    "schema_sha256": "99accaeaadeef505015586d7bdcf9c177ead8437314c57c3316cb38118cdc775",
+    "protocol_file": "retrieval/v1/protocol.json",
+    "protocol_sha256": "b103edbf88fbf587ff23365969ea9be2d48089f36de3bb309c807b78c69e2445",
+    "entrypoints": [
+      "RetrievalProtocol",
+      "EmbedderIdentity",
+      "SelectionTrace"
+    ],
+    "examples": [
+      {
+        "contract": "RetrievalProtocol",
+        "file": "retrieval/v1/protocol.json"
+      },
+      {
+        "contract": "SelectionTrace",
+        "file": "retrieval/v1/selection-trace.example.json"
+      }
+    ]
   }
 }

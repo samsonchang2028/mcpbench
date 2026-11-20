@@ -373,6 +373,10 @@ procedure and attempt-count selection rule using development data. After T033's
 pilot, T039 registers final counts, seeds, counterbalanced order, exclusions and
 analysis plan before held-out access, exclusively in
 `docs/benchmark/PREREGISTRATION.md`. T034 then executes that frozen campaign.
+The T026 freeze (2026-11-20, before any live strategy data) is
+[RETRIEVAL_PROTOCOL.md](benchmark/RETRIEVAL_PROTOCOL.md) with machine-readable
+`contracts/retrieval/v1/protocol.json`; the production embedder stays an
+unresolved pinned parameter until resolved and reviewed before T033.
 
 Run serially initially with equal seed/model/config/permission hashes. Record
 cold/warm loading without forced unloads, interference and interruptions. Keep
