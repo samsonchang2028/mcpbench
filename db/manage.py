@@ -14,8 +14,9 @@ from psycopg import sql
 from psycopg.pq import TransactionStatus
 from psycopg.types.json import Jsonb
 
-from contracts.validate import ROOT, load_file, schema_name, seed_hash, validate
+from contracts.validate import schema_name, seed_hash, validate
 from eval.fixtures.validate import validate_corpus
+from db import fixture_registry
 
 MIGRATIONS = Path(__file__).resolve().parent / 'migrations'
 TABLES = {
@@ -39,14 +40,11 @@ class DatabaseStateError(ValueError):
     """Scoped state is incompatible or unsafe for an initialization operation."""
 
 
-def fixture() -> dict:
-    """Load and verify the frozen synthetic corpus, never a caller-provided seed."""
-    validate_corpus()
-    value = load_file(ROOT.parent / 'eval/fixtures/v1/fixture.json')
-    validate('Fixture', value)
-    if value['migration_version'] != '1' or value['seed_hash'] != seed_hash(value):
-        raise DatabaseStateError('unsupported fixture or fingerprint')
-    return value
+def fixture(fixture_id=fixture_registry.BASELINE_ID) -> dict:
+    """Load a closed trusted fixture; default remains the frozen benchmark corpus."""
+    if fixture_id == fixture_registry.BASELINE_ID:
+        validate_corpus()
+    return fixture_registry.load(fixture_id)
 
 
 def migration_digest() -> str:
@@ -110,12 +108,35 @@ def _metadata(conn, mapping, seed):
     row = conn.execute('SELECT version,migration_sha256,fixture_version,tenant_id,seed_hash '
                        'FROM bench_control.schema_migrations WHERE run_id = %s',
                        (mapping['run_id'],)).fetchone()
+    seed = fixture_registry.registered(seed)
     expected = (1, migration_digest(), seed['fixture_version'], seed['tenant_id'], seed['seed_hash'])
     if row is not None and row != expected:
         raise DatabaseStateError('incompatible version, migration checksum or seed identity')
     if mapping['tenant_id'] != seed['tenant_id']:
         raise DatabaseStateError('fixture tenant mismatch')
     return row
+
+
+def _registered_fixture(conn, mapping, *, allow_baseline_zero=False):
+    """Caller holds the registered mapping lock for all subsequent mutations."""
+    row = conn.execute('SELECT version,migration_sha256,fixture_version,tenant_id,seed_hash '
+                       'FROM bench_control.schema_migrations WHERE run_id = %s',
+                       (mapping['run_id'],)).fetchone()
+    if row is None and allow_baseline_zero:
+        # Preserve only the historical baseline schema-0 upgrade/no-op rollback.
+        # Peer and established schemas never infer an identity from tenant alone.
+        baseline = fixture()
+        if (mapping['tenant_id'] == baseline['tenant_id'] and
+                (mapping['phase'], mapping['generation']) == ('prepared', 0) and
+                mapping['agent_token_sha256'] is None and
+                mapping['verifier_token_sha256'] is None and mapping['verifier_scope'] is None and
+                conn.execute('SELECT 1 FROM pg_namespace WHERE nspname = %s',
+                             (mapping['schema_name'],)).fetchone() is None):
+            return baseline
+    try:
+        return fixture_registry.resolve(mapping, row)
+    except (ValueError, TypeError):
+        raise DatabaseStateError('missing or incompatible registered fixture identity') from None
 
 
 def _check_shape(conn, name):
@@ -190,11 +211,13 @@ def _seed(conn, mapping, seed):
     return seed['seed_hash']
 
 
-def prepare(conn, mapping: dict) -> str:
+def prepare(conn, mapping: dict, *, fixture_id=fixture_registry.BASELINE_ID) -> str:
     """Atomically register a NEW prepared run, migrate and verify canonical seed."""
     validate('RunMapping', mapping)
     _initial(mapping)
-    seed = fixture()
+    seed = fixture(fixture_id)
+    if mapping['tenant_id'] != seed['tenant_id']:
+        raise DatabaseStateError('fixture tenant mismatch')
     with _transaction(conn):
         values = [Jsonb(mapping[c]) if c == 'verifier_scope' and mapping[c] is not None else mapping[c]
                   for c in MAPPING_COLUMNS]
@@ -209,28 +232,28 @@ def prepare(conn, mapping: dict) -> str:
 
 def migrate(conn, run_id: str) -> None:
     """Upgrade a registered prepared run from no schema (0) to version 1, or no-op."""
-    seed = fixture()
     with _transaction(conn):
         mapping = _mapping(conn, run_id)
         _initial(mapping)
+        seed = _registered_fixture(conn, mapping, allow_baseline_zero=True)
         _migrate(conn, mapping, seed)
 
 
 def seed(conn, run_id: str) -> str:
     """Repeat seed safely; reject partial/changed rows rather than overwrite them."""
-    source = fixture()
     with _transaction(conn):
         mapping = _mapping(conn, run_id)
         _initial(mapping)
+        source = _registered_fixture(conn, mapping)
         return _seed(conn, mapping, source)
 
 
 def rollback(conn, run_id: str) -> None:
     """Version 1 -> 0, only an unused empty/canonical run; retain registry identity."""
-    source = fixture()
     with _transaction(conn):
         mapping = _mapping(conn, run_id)
         _initial(mapping)
+        source = _registered_fixture(conn, mapping, allow_baseline_zero=True)
         if _metadata(conn, mapping, source) is None:
             # A missing version is only valid when the schema is also absent.
             if conn.execute('SELECT 1 FROM pg_namespace WHERE nspname = %s',

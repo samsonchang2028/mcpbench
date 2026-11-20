@@ -22,7 +22,7 @@ from psycopg.pq import TransactionStatus
 from psycopg.types.json import Jsonb
 
 from contracts.validate import ContractError, canonical_hash, validate
-from db import manage
+from db import manage, fixture_registry
 from eval.grading.oracle import RunScope, identity, registration, require
 
 CONFIG_PATH = Path('/run/mcpbench/control/database.json')
@@ -266,13 +266,13 @@ class PostgresBackend:
         return result
 
     @_operation
-    def prepare(self, mapping):
+    def prepare(self, mapping, *, fixture_id=fixture_registry.BASELINE_ID):
         validate('RunMapping', mapping)
         require(mapping['phase'] == 'prepared' and mapping['generation'] == 0, 'unused run required')
         # Approved helper owns this transaction. Absolute driver deadline still
         # bounds its existing per-statement limits and its COMMIT acknowledgment.
         with self._connection('controller') as conn:
-            manage.prepare(conn, deepcopy(mapping))
+            manage.prepare(conn, deepcopy(mapping), fixture_id=fixture_id)
         return True
 
     @_operation
@@ -317,12 +317,14 @@ class PostgresBackend:
 
     @_operation
     def reset_seed(self, scope, schema, fixture):
-        source = manage.fixture()
-        require(canonical_hash(source) == canonical_hash(fixture), 'frozen fixture required')
+        supplied = fixture_registry.registered(fixture)
         with self._transaction('controller') as conn:
             mapping = self._mapping(conn, scope, lock=True)
             self._resettable(mapping)
-            registration(mapping, scope, source)
+            source = manage._registered_fixture(conn, mapping)
+            if source['fixture_id'] == fixture_registry.BASELINE_ID:
+                registration(mapping, scope, source)
+            require(canonical_hash(source) == canonical_hash(supplied), 'registered fixture required')
             require(schema == mapping['schema_name'], 'registered schema required')
             require(manage._metadata(conn, mapping, source) is not None, 'migration required')
             manage._check_shape(conn, schema)
@@ -399,8 +401,9 @@ class PostgresBackend:
             mapping = self._mapping(conn, scope, lock=True)
             self._resettable(mapping)
             require(mapping['phase'] in {'agent_sealed', 'final_sealed'}, 'cleanup requires seal')
-            source = manage.fixture()
-            registration(mapping, scope, source)
+            source = manage._registered_fixture(conn, mapping)
+            if source['fixture_id'] == fixture_registry.BASELINE_ID:
+                registration(mapping, scope, source)
             require(manage._metadata(conn, mapping, source) is not None, 'migration required')
             manage._check_shape(conn, mapping['schema_name'])
             require(manage._fingerprint(source, self._tables(conn, mapping['schema_name'])) == source['seed_hash'],
