@@ -107,6 +107,11 @@ validates the five fixed hosted/core artifacts, exact AgentResult equality,
 ledger transitions and independent core writer identities. Hosted calls never
 enter the legacy EventStream as local model events. The host must publish durable
 settlement acknowledgment before the evaluator admits the bundle's eligibility.
+The bundle's `ledger_after` and costs come from agent-written files and are an
+unverified proposal (`settlement_snapshot`); comparison validity also requires
+`settlement_verified` (host-verified provider proof, T044) in the acknowledgment.
+Unverified costs are labeled `agent-reported unverified`. `contains_key_material`
+is the fail-closed key-shape scan used by the host before publication.
 
 `hosted_metrics` counts all requests including failures/retries, preserves missing
 usage, and sums authoritative integer nanoUSD. Token reasoning/cache fields are

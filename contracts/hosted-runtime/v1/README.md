@@ -18,3 +18,10 @@ weight digest, local runtime settings or provider key appears in this metadata.
 
 These metadata objects describe configuration and integrity, not live provider
 compatibility, mount isolation or proof authenticity. T044 remains required.
+
+`HostedEvidenceReceipt` is the closed private operator receipt pinned per
+endpoint/privacy/compatibility/key kind. It requires a non-empty
+`collection_run_id` (the evidence-collection run) and `attestation_sha256` (the
+digest of that run's reviewed attestation). These fields are required for
+admission but are not themselves proof: the launcher's attestation verifier
+defaults to rejecting until T044 provides authenticated collection.

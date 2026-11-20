@@ -284,8 +284,41 @@ func TestJournalFailurePreventsNetwork(t *testing.T) {
 	defer c.Close()
 	c.trace.Close()
 	_, e = c.Complete(context.Background(), agent.Call{CallID: "model-1", Messages: []agent.Message{{Role: "user", Content: "synthetic"}}})
-	if e == nil || n != 0 || !c.broken {
+	if e == nil || n != 0 || !c.broken || !c.stopped {
 		t.Fatal("journal failure did not stop dispatch")
+	}
+	// The durable intent has no outcome; no later request may occur.
+	if _, e = c.Complete(context.Background(), agent.Call{CallID: "model-2", Messages: []agent.Message{{Role: "user", Content: "synthetic"}}}); e == nil || n != 0 {
+		t.Fatal("request after journal failure")
+	}
+	if c.Result(agent.AgentResult{})["comparison_valid"] != false {
+		t.Fatal("broken journal accepted for comparison")
+	}
+}
+
+func TestNoModelRequestIsNotComparisonValid(t *testing.T) {
+	c, e := New(invocation(t), "fictional-test-key", t.TempDir(), "00000000-0000-4000-8000-000000000002", nil, Options{})
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer c.Close()
+	if c.Result(agent.AgentResult{})["comparison_valid"] != false {
+		t.Fatal("zero usage rows accepted for comparison")
+	}
+}
+
+func TestOversizeInputIsContextOverflow(t *testing.T) {
+	n := 0
+	c, e := New(invocation(t), "fictional-test-key", t.TempDir(), "00000000-0000-4000-8000-000000000002", nil, Options{Transport: roundTrip(func(*http.Request) (*http.Response, error) { n++; return nil, errors.New("unexpected") })})
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer c.Close()
+	_, e = c.Complete(context.Background(), agent.Call{CallID: "model-1", Messages: []agent.Message{{Role: "user", Content: strings.Repeat("x", 7168)}}})
+	var overflow agent.ContextOverflow
+	var refused agent.NotDispatched
+	if !errors.As(e, &overflow) || !overflow.ContextOverflow() || !errors.As(e, &refused) || !refused.NotDispatched() || n != 0 || len(c.callRows) != 0 {
+		t.Fatal("oversize input not a pre-dispatch context_overflow")
 	}
 }
 

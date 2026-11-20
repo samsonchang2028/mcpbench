@@ -202,22 +202,53 @@ initializes or repairs missing state. Preserve the entire ledger and tip.
 
 Evidence pins contain exactly endpoint/privacy/compatibility/key, each with
 `file` equal to that name plus `.json` and `sha256` of canonical receipt bytes.
-Each private 0600 receipt has exactly schema_version1, kind, source, checked_at,
-and claims. Endpoint/key source is `authenticated_provider_metadata`;
+Each private 0600 receipt is a closed hosted-runtime/v1 `HostedEvidenceReceipt`:
+schema_version1, kind, source, checked_at, a non-empty `collection_run_id`
+(the T044 evidence-collection run) and `attestation_sha256`, and claims. Endpoint/key source is `authenticated_provider_metadata`;
 privacy/compatibility source is `reviewed_operator_evidence`. Claims must equal
 the exact corresponding config/admission fields checked by PinnedEvidenceStore.
 These labels and pins establish declared review and file integrity; **they do
 not independently authenticate provider responses**. T044 must collect and
 independently review actual provenance before provisioning the trusted pins.
-Fictional example references are rejected in production. Missing/stale proofs
-block admission. Tests inject fictional collectors only through trusted code.
+Fail-closed example guard: any receipt (canonical or raw sha256, or its claims),
+HostedConfig or admission whose canonical hash equals any object in the
+read-only `contracts/hosted/v1/*.json` examples is rejected. Every receipt must
+also pass `PinnedEvidenceStore(..., attestation_verifier=...)`; the default
+`reject_unattested` always rejects, so production admission is impossible until
+T044 supplies a verifier authenticating the collection run and attestation.
+Missing/stale proofs block admission. Tests inject fictional collectors only
+through trusted code.
 
 The aggregate SQLite ledger is host-only, serializes sessions across processes,
 uses FULL synchronous transactions, stores every canonical chained snapshot and
 pins its key/tranche/sequence/hash in a separately fsynced tip. A commit/tip crash
 window fails closed on reopen. A reserved or unknown grant blocks every further
-attempt, even if the child crashed before any call. Only a fully validated bundle
-can settle the grant. No deletion, reconciliation or second tranche is exposed.
+attempt, even if the child crashed before any call. No deletion, reconciliation
+or second tranche is exposed.
+
+Reservation is two-phase. `HostedLedger.plan_reservation` computes the exact
+reserved snapshot that the invocation binds before evaluator prepare, without
+committing. `before_child` rechecks evidence freshness and the unchanged ledger,
+then `commit_reservation` durably commits as the last step before agent launch
+(journal `hosted-reserved.json`). A failed prepare or freshness recheck strands
+nothing. A committed reservation without settleable agent evidence stays
+`reserved` and needs a reviewed operator reconciliation against provider-side
+usage; no automatic release exists.
+
+Settlement never trusts the agent. hosted-result.json/hosted-calls.jsonl are
+written by the agent, which holds the key, so their costs (and the bundle's
+proposed `ledger_after`) are recorded **unverified observations**.
+`HostedLedger.settle(bundle, verifier=...)` releases capacity only when the
+host verifier returns a `VerifiedSettlement` (grant id, exact nanoUSD, request
+and generation ids, proof digest) matching the proposal. The default
+`reject_unverified_settlement` rejects, so the grant is committed `unknown` with
+its full granted amount held, blocking later admissions. `HostedLauncher(...,
+settlement_verifier=...)` is the injection point; T044 must supply the
+authenticated provider-side usage proof. The dedicated provider key-level
+lifetime cap is the independent backstop regardless of local settlement.
+`evidence/hosted-settled.json` records `ledger_hash` (committed),
+`proposed_ledger_hash` and `settlement_verified`; the evaluator requires
+verified settlement for comparison validity and labels unverified costs.
 Restoring both trusted database and tip with privileged access defeats local
 rollback detection; the independently verified dedicated lifetime provider key
 cap is also required. SQLite temp/journal files stay inside the private directory.
@@ -225,7 +256,9 @@ cap is also required. SQLite temp/journal files stay inside the private director
 The agent receives canonical HostedInvocation bytes **without a trailing newline**
 through its existing request mount, separate AuthInput, output, and the fixed
 read-only key mount. The host verifies and holds open each source inode until child
-completion; Docker bind sources reference those held descriptors. Only agent/run
+completion and passes Docker `/proc/<pid>/fd/<n>` paths for those descriptors.
+Whether the daemon's bind actually resolves to the held inode is UNVERIFIED
+pending T044. Only agent/run
 gets the fourth mount; verifier remains model-free. Files require UID/GID1000,
 exact mode0600 (key0400), regular type and nlink1; private containment parents are
 0700 and symlink-free. Output directories record actual positive st_nlink;
@@ -235,6 +268,14 @@ Effective daemon mounts/redaction remain T044 UNRUN.
 Collection retains result.json, events.jsonl, hosted-result.json,
 hosted-events.jsonl and hosted-calls.jsonl in the existing output directory.
 Missing AgentResult stays missing; malformed/partial evidence retains the entire
-remaining reservation and makes comparison invalid. Exact nanoUSD is authoritative;
+remaining reservation and makes comparison invalid.
+
+The host cannot read or redact the key. Before publishing, it scans host-copied
+agent-derived artifacts (`events/agent.jsonl`, `events/mcp.jsonl`,
+`agent/result.json`, the bundle and its metrics) for key-shaped strings
+(`sk-or-` prefix, long bearer tokens; raw and unicode-unescaped). A match, or an
+unreadable input, publishes no bundle, settles the grant `unknown` (full hold)
+when a bundle exists, journals `hosted_key_material_detected` as incomplete and
+quarantines the run. The matched value is never printed or recorded. Exact nanoUSD is authoritative;
 USD float metrics are presentation projections. Database grading, verifier fences,
 reset and business verdicts remain independent of hosted eligibility.

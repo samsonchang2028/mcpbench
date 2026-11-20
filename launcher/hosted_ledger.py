@@ -29,12 +29,56 @@ def _require(ok):
         raise LedgerError('hosted_ledger_unavailable')
 
 
+class VerifiedSettlement:
+    """Host-verified provider-side charge proof for exactly one grant.
+
+    Only a trusted host verifier (T044: authenticated provider usage/generation
+    lookup with the management credential, never the agent) may construct one.
+    """
+    __slots__ = ('grant_id','settled_nano_usd','request_ids','generation_ids','proof_sha256')
+
+    def __init__(self, *, grant_id, settled_nano_usd, request_ids, generation_ids, proof_sha256):
+        _require(type(grant_id) is str and bool(grant_id)); validate('SHA256', proof_sha256)
+        _require(type(settled_nano_usd) is int and settled_nano_usd >= 0)
+        self.grant_id, self.settled_nano_usd = grant_id, settled_nano_usd
+        self.request_ids, self.generation_ids = tuple(request_ids), tuple(generation_ids)
+        self.proof_sha256 = proof_sha256
+
+
+def reject_unverified_settlement(bundle):
+    """Default settlement verifier: no host-verified proof exists, so reject."""
+    return None
+
+
+def verified_matches(proof, proposed):
+    if not isinstance(proof, VerifiedSettlement):
+        return False
+    grant = proposed['grants'][-1]
+    return (grant['state'] == 'settled' and grant['outstanding_nano_usd'] == 0
+            and proof.grant_id == grant['grant_id'] and proof.settled_nano_usd == grant['settled_nano_usd']
+            and list(proof.request_ids) == grant['request_ids'] and list(proof.generation_ids) == grant['generation_ids'])
+
+
+def held_snapshot(current, proposed):
+    """Commit 'unknown' holding the full grant; agent ids are correlation keys only."""
+    after = deepcopy(current)
+    after.update(sequence=current['sequence']+1, previous_hash=canonical_hash(current))
+    grant, observed = after['grants'][-1], proposed['grants'][-1]
+    _require(grant['state'] == 'reserved' and observed['grant_id'] == grant['grant_id'])
+    grant.update(state='unknown', settled_nano_usd=0, outstanding_nano_usd=grant['granted_nano_usd'],
+                 request_ids=list(observed['request_ids']), generation_ids=list(observed['generation_ids']))
+    validate('HostedLedger', after)
+    return after
+
+
 class HostedLedger:
     """Exclusive lifetime session. Explicit create is provisioning, never recovery.
 
     open(root,key_ref=...) does not initialize missing storage. Hold this context
-    through reserve, agent execution and settle. Failed/missing evidence leaves
-    the reserved grant intact and blocks all later admissions.
+    through plan_reservation, commit_reservation (just before agent launch),
+    agent execution and settle. Failed/missing evidence leaves the reserved
+    grant intact and blocks all later admissions until reviewed operator
+    reconciliation; unverified evidence commits it 'unknown' (full hold).
     """
     @classmethod
     def create(cls, root, *, key_ref):
@@ -146,7 +190,14 @@ class HostedLedger:
         try: os.fsync(fd)
         finally: os.close(fd)
 
-    def reserve(self, config, admission):
+    def plan_reservation(self, config, admission):
+        """Compute, without committing, the exact reserved snapshot for admission.
+
+        The invocation must bind this snapshot before evaluator prepare, but the
+        durable commit is deferred to commit_reservation immediately before the
+        agent launch so that a failed prepare or freshness recheck leaves no
+        stranded grant.
+        """
         validate('HostedConfig',config); validate('HostedAdmission',admission)
         before = self.snapshot()
         _require(admission['key_ref'] == self.key_ref and admission['ledger_hash'] == canonical_hash(before))
@@ -162,17 +213,55 @@ class HostedLedger:
         grant.update(admission_hash=canonical_hash(admission),granted_nano_usd=amount,settled_nano_usd=0,
                      outstanding_nano_usd=amount,state='reserved',request_ids=[],generation_ids=[])
         reserved = dict(before,sequence=before['sequence']+1,previous_hash=canonical_hash(before),grants=before['grants']+[grant])
-        self._commit(reserved)
+        validate('HostedLedger', reserved)
         return before, deepcopy(reserved), deepcopy(grant)
 
-    def settle(self, bundle):
-        """Only a complete contract-valid bundle may release unused capacity."""
+    def commit_reservation(self, config, admission, reserved):
+        """Durably commit exactly the previously planned reservation.
+
+        A reservation committed here whose agent never produced settleable
+        evidence stays 'reserved' and blocks admission; clearing it requires a
+        reviewed operator reconciliation against provider-side usage (T044),
+        never an automatic release, deletion or new tranche.
+        """
+        _, planned, grant = self.plan_reservation(config, admission)
+        _require(planned == reserved)
+        self._commit(planned)
+        return deepcopy(grant)
+
+    def reserve(self, config, admission):
+        before, reserved, grant = self.plan_reservation(config, admission)
+        self.commit_reservation(config, admission, reserved)
+        return before, reserved, grant
+
+    def settle(self, bundle, *, verifier=None):
+        """Release unused capacity only with host-verified provider-side proof.
+
+        bundle['ledger_after'] is derived from agent-written hosted-result.json
+        and hosted-calls.jsonl. The agent holds the provider key, so those costs
+        are recorded unverified observations, never settlement authority. The
+        verifier (default reject_unverified_settlement) must return a
+        VerifiedSettlement exactly matching the proposed grant; otherwise the
+        grant is committed 'unknown' holding its full granted amount, which
+        blocks further admissions. T044 must supply the authenticated provider
+        proof verifier; the provider key-level lifetime cap is the independent
+        backstop regardless of local settlement.
+        """
         validate('HostedBundle',bundle)
         current = self.snapshot()
         _require(current == bundle['ledger_reserved'])
         rows = self.db.execute('SELECT body FROM snapshots WHERE sequence=?',(current['sequence']-1,)).fetchone()
         _require(rows is not None and load_bytes(rows[0]) == bundle['ledger_before'])
-        after = bundle['ledger_after']
+        proposed = bundle['ledger_after']
+        proof = None
+        try:
+            proof = (verifier or reject_unverified_settlement)(deepcopy(bundle))
+        except Exception:
+            proof = None
+        if verified_matches(proof, proposed):
+            after = deepcopy(proposed)
+        else:
+            after = held_snapshot(current, proposed)
         self._commit(after)
         return deepcopy(after)
 

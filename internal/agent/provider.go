@@ -36,6 +36,13 @@ type ChargedTransient interface {
 	error
 	ChargedTransient() bool
 }
+
+// ContextOverflow marks a pre-dispatch refusal because the provider's proven
+// input bound exceeds its context limit. It maps to the native context_overflow.
+type ContextOverflow interface {
+	error
+	ContextOverflow() bool
+}
 type nativeAdapter struct {
 	model   Model
 	config  ModelConfig

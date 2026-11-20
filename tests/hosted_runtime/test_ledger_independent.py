@@ -13,7 +13,15 @@ import tempfile
 import unittest
 
 from contracts.validate import canonical_hash, load_file
-from launcher.hosted_ledger import HostedLedger, LedgerError
+from launcher.hosted_ledger import HostedLedger, LedgerError, VerifiedSettlement
+
+
+def fictional_verifier(bundle):
+    """Test-only stand-in for T044's host-authenticated provider proof."""
+    grant = bundle['ledger_after']['grants'][-1]
+    return VerifiedSettlement(grant_id=grant['grant_id'], settled_nano_usd=grant['settled_nano_usd'],
+                              request_ids=grant['request_ids'], generation_ids=grant['generation_ids'],
+                              proof_sha256='0'*64)
 
 
 class LedgerIndependent(unittest.TestCase):
@@ -38,6 +46,18 @@ class LedgerIndependent(unittest.TestCase):
                      grant_id='grant-fictional-next', ledger_hash=canonical_hash(snapshot))
         return value
 
+    def test_unverified_agent_evidence_holds_full_grant_unknown(self):
+        with self.create() as ledger:
+            _, _, grant = ledger.reserve(self.config, self.admission)
+            after = ledger.settle(self.bundle)
+            held = after['grants'][-1]
+            self.assertEqual(held['state'], 'unknown')
+            self.assertEqual(held['settled_nano_usd'], 0)
+            self.assertEqual(held['outstanding_nano_usd'], grant['granted_nano_usd'])
+        with self.reopen() as ledger:
+            with self.assertRaises(LedgerError):
+                ledger.reserve(self.config, self.next_admission(ledger.snapshot()))
+
     def test_initial_state_and_reservation_are_durable(self):
         with self.create() as ledger:
             self.assertEqual(ledger.snapshot(), self.bundle['ledger_before'])
@@ -54,7 +74,7 @@ class LedgerIndependent(unittest.TestCase):
     def test_authenticated_settlement_survives_reopen_without_resetting_spend(self):
         with self.create() as ledger:
             ledger.reserve(self.config, self.admission)
-            after = ledger.settle(self.bundle)
+            after = ledger.settle(self.bundle, verifier=fictional_verifier)
             self.assertEqual(after, self.bundle['ledger_after'])
         with self.reopen() as ledger:
             snapshot = ledger.snapshot()

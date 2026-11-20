@@ -1,6 +1,7 @@
 """Validate hosted artifacts and join their eligibility with independent grading."""
 from copy import deepcopy
 import os
+import re
 import stat
 
 from contracts.validate import canonical_hash, load_bytes, validate, validate_event_stream
@@ -52,8 +53,28 @@ def read_jsonl(files, path, contract):
         os.close(directory)
 
 
+# The host never reads the provider key, so it cannot redact the exact value.
+# Fail closed on key-shaped material instead; callers must never echo a match.
+KEY_PATTERNS = (re.compile(r'sk-or-', re.IGNORECASE),
+                re.compile(r'bearer\s+[A-Za-z0-9._~+/=-]{16,}', re.IGNORECASE))
+
+
+def contains_key_material(raw):
+    """True when bytes (raw or JSON/unicode-unescaped) hold key-shaped text."""
+    views = [raw.decode('utf-8', 'replace')]
+    try:
+        views.append(raw.decode('unicode_escape', 'ignore'))
+    except Exception:
+        return True  # undecodable escapes cannot be cleared
+    return any(pattern.search(view) for view in views for pattern in KEY_PATTERNS)
+
+
 def settlement_snapshot(reserved, calls, result):
-    """Proposed snapshot only; durable ledger independently validates the bundle."""
+    """Agent-derived PROPOSAL only (costs from agent-written files are unverified).
+
+    The durable ledger commits it only with a host-verified provider proof;
+    otherwise it holds the full grant as 'unknown'.
+    """
     after = deepcopy(reserved)
     after.update(sequence=reserved['sequence']+1,previous_hash=canonical_hash(reserved))
     grant = after['grants'][-1]
@@ -167,13 +188,17 @@ def hosted_metrics(bundle):
     return result
 
 
-def join_evaluation(evaluation, bundle, streams):
-    """Preserve database/answer/task outcome; hosted validity is only a conjunct."""
+def join_evaluation(evaluation, bundle, streams, *, settlement_verified=False):
+    """Preserve database/answer/task outcome; hosted validity is only a conjunct.
+
+    Agent-reported costs are unverified observations. Comparison eligibility
+    additionally requires host-verified settlement (T044 provider proof).
+    """
     result = deepcopy(evaluation)
     eligible, metrics = False, None
     try:
         join_core(bundle,streams)
-        eligible = bundle['result']['comparison_valid'] and bundle['result']['trace_complete']
+        eligible = settlement_verified is True and bundle['result']['comparison_valid'] and bundle['result']['trace_complete']
         metrics = hosted_metrics(bundle)
     except (ValueError,KeyError,TypeError):
         pass
@@ -183,7 +208,9 @@ def join_evaluation(evaluation, bundle, streams):
         result['overall_status']='failed'
     if metrics is not None:
         target=result['metrics']
-        target.update(cost_usd=metrics['cost_usd'],cost_basis='hosted provider reported nanoUSD (presentation projection)' if metrics['cost_usd'] is not None else None)
+        basis = ('host-verified provider nanoUSD (presentation projection)' if settlement_verified is True
+                 else 'agent-reported unverified nanoUSD (presentation projection)')
+        target.update(cost_usd=metrics['cost_usd'],cost_basis=basis if metrics['cost_usd'] is not None else None)
         # Existing metric names describe prompt/output only; subsets stay separate.
         for old,new in [('prompt_tokens','prompt_tokens'),('output_tokens','completion_tokens')]:
             if old in target: target[old]=metrics[new]

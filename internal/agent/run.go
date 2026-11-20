@@ -159,6 +159,11 @@ func (r Runner) run(ctx context.Context, q AgentRequest, a AuthInput, hosted boo
 		mcancel()
 		duration := float64(time.Since(start).Microseconds()) / 1000
 		if e != nil || modelErr != nil {
+			var overflow ContextOverflow
+			if hosted && errors.As(e, &overflow) && overflow.ContextOverflow() {
+				// Same failure code as the native pre-dispatch input-bound check.
+				return fail("context_overflow")
+			}
 			var charged ChargedTransient
 			if hosted && errors.As(e, &charged) && charged.ChargedTransient() && out.Counts.Retries < q.Budgets.TransientRetries && out.Counts.ModelCalls < q.Budgets.ModelTurns && ctx.Err() == nil {
 				out.Counts.Retries++

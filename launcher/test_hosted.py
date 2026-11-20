@@ -15,6 +15,8 @@ from eval.runner.test_lifecycle import ScriptedBackend
 from eval.runner import test_lifecycle as lifecycle_fixtures
 from launcher.hosted import HostedLauncher, HostedDockerTransport, PinnedEvidenceStore, PrivateSources
 from launcher.hosted_ledger import HostedLedger
+from launcher.test_hosted_ledger import fictional_verifier
+from eval.runner.hosted import contains_key_material
 from launcher.test_run import ScriptedTransport, Clock
 from launcher.transport import Outcome
 
@@ -100,7 +102,7 @@ class HostedTests(unittest.TestCase):
             clock=Clock();backend=ScriptedBackend();transport=SyntheticTransport(clock,backend)
             operator=dict(hosted_config=load_file(ROOT/'contracts/hosted/v1/config.example.json'),key_ref='fictional-key-reference',key_source_root=str(keyroot),key_file='fictional')
             with HostedLedger.create(root/'ledger',key_ref=operator['key_ref']) as ledger:
-                launcher=SyntheticLauncher(parent,transport,ledger,operator,proofs=FakeProofs(),monotonic=clock.mono,wall=clock.wall)
+                launcher=SyntheticLauncher(parent,transport,ledger,operator,proofs=FakeProofs(),settlement_verifier=fictional_verifier,monotonic=clock.mono,wall=clock.wall)
                 final=launcher.run(backend.task,backend.fixture,dict(mapping=deepcopy(backend.mapping),idempotency_key=backend.scope.idempotency_key),{'database.json':b'{}','controller.pgpass':b'fictional-controller','grader.pgpass':b'fictional-grader'})
                 evaluation=Artifacts(launcher.paths['evaluator']).read(final['outputs']['evaluation'],'EvaluationResult')
                 self.assertTrue(final['original_pass'])
@@ -128,7 +130,7 @@ class HostedTests(unittest.TestCase):
             clock=Clock();backend=ScriptedBackend();transport=SyntheticTransport(clock,backend)
             operator=dict(hosted_config=load_file(ROOT/'contracts/hosted/v1/config.example.json'),key_ref='fictional-key-reference',key_source_root=str(keyroot),key_file='fictional')
             with HostedLedger.create(root/'ledger',key_ref=operator['key_ref']) as ledger:
-                launcher=SyntheticLauncher(parent,transport,ledger,operator,proofs=FakeProofs(),monotonic=clock.mono,wall=clock.wall)
+                launcher=SyntheticLauncher(parent,transport,ledger,operator,proofs=FakeProofs(),settlement_verifier=fictional_verifier,monotonic=clock.mono,wall=clock.wall)
                 with patch.object(Artifacts,'write',fail_ack):
                     final=launcher.run(backend.task,backend.fixture,dict(mapping=deepcopy(backend.mapping),idempotency_key=backend.scope.idempotency_key),{'database.json':b'{}','controller.pgpass':b'fictional-controller','grader.pgpass':b'fictional-grader'})
                 evaluation=Artifacts(launcher.paths['evaluator']).read(final['outputs']['evaluation'],'EvaluationResult')
@@ -142,3 +144,67 @@ class HostedTests(unittest.TestCase):
                 incomplete=launcher.host.load('journal/hosted-incomplete.json')
                 self.assertEqual(incomplete,dict(schema_version=1,reason='hosted_evidence_incomplete',
                     settlement_status='committed',reservation_released=True,settlement_acknowledged=False))
+
+    @unittest.skipUnless(os.getuid()==1000 and os.getgid()==1000,'fixed launch identity requires UID/GID1000')
+    def test_default_settlement_holds_agent_reported_costs_unverified(self):
+        with tempfile.TemporaryDirectory() as root:
+            os.chmod(root,0o700);root=Path(root)
+            keyroot=root/'keys';keyroot.mkdir(mode=0o700)
+            key=keyroot/'fictional';key.write_bytes(b'FICTIONAL-TEST-NOT-A-CREDENTIAL');key.chmod(0o400)
+            parent=root/'runs';parent.mkdir(mode=0o700)
+            clock=Clock();backend=ScriptedBackend();transport=SyntheticTransport(clock,backend)
+            operator=dict(hosted_config=load_file(ROOT/'contracts/hosted/v1/config.example.json'),key_ref='fictional-key-reference',key_source_root=str(keyroot),key_file='fictional')
+            with HostedLedger.create(root/'ledger',key_ref=operator['key_ref']) as ledger:
+                launcher=SyntheticLauncher(parent,transport,ledger,operator,proofs=FakeProofs(),monotonic=clock.mono,wall=clock.wall)
+                final=launcher.run(backend.task,backend.fixture,dict(mapping=deepcopy(backend.mapping),idempotency_key=backend.scope.idempotency_key),{'database.json':b'{}','controller.pgpass':b'fictional-controller','grader.pgpass':b'fictional-grader'})
+                evaluation=Artifacts(launcher.paths['evaluator']).read(final['outputs']['evaluation'],'EvaluationResult')
+                self.assertTrue(final['original_pass'])
+                self.assertFalse(evaluation['comparison_valid'])
+                grant=ledger.snapshot()['grants'][0]
+                self.assertEqual((grant['state'],grant['settled_nano_usd'],grant['outstanding_nano_usd']),('unknown',0,grant['granted_nano_usd']))
+                settled=launcher.files.load('evidence/hosted-settled.json')
+                self.assertFalse(settled['settlement_verified'])
+                self.assertNotEqual(settled['ledger_hash'],settled['proposed_ledger_hash'])
+                self.assertEqual(launcher.host.load('journal/hosted-incomplete.json')['reason'],'hosted_settlement_unverified')
+
+    @unittest.skipUnless(os.getuid()==1000 and os.getgid()==1000,'fixed launch identity requires UID/GID1000')
+    def test_failed_freshness_recheck_strands_no_reservation(self):
+        class StaleAtLaunch(FakeProofs):
+            calls=0
+            def verify(self,*_):
+                StaleAtLaunch.calls+=1
+                if StaleAtLaunch.calls>1:raise ValueError('hosted_evidence_stale')
+        with tempfile.TemporaryDirectory() as root:
+            os.chmod(root,0o700);root=Path(root)
+            parent=root/'runs';parent.mkdir(mode=0o700)
+            clock=Clock();backend=ScriptedBackend();transport=SyntheticTransport(clock,backend)
+            operator=dict(hosted_config=load_file(ROOT/'contracts/hosted/v1/config.example.json'),key_ref='fictional-key-reference',key_source_root=str(root/'keys'),key_file='fictional')
+            with HostedLedger.create(root/'ledger',key_ref=operator['key_ref']) as ledger:
+                initial=ledger.snapshot()
+                launcher=SyntheticLauncher(parent,transport,ledger,operator,proofs=StaleAtLaunch(),monotonic=clock.mono,wall=clock.wall)
+                with self.assertRaises(ValueError):
+                    launcher.run(backend.task,backend.fixture,dict(mapping=deepcopy(backend.mapping),idempotency_key=backend.scope.idempotency_key),{'database.json':b'{}','controller.pgpass':b'fictional-controller','grader.pgpass':b'fictional-grader'})
+                self.assertEqual(ledger.snapshot(),initial)
+                self.assertFalse(any(call[0]=='agent' for call in transport.calls))
+
+    def test_key_shaped_material_detected_without_echo(self):
+        for raw in (b'{"x":"sk-or-v1-fictional"}',b'{"x":"\\u0073k-or-v1-fictional"}',b'Authorization: Bearer abcdefghijklmnopqrstuvwx'):
+            with self.subTest(raw=len(raw)):self.assertTrue(contains_key_material(raw))
+        self.assertFalse(contains_key_material(b'{"invoice_id":"inv-1"}'))
+
+    def test_fictional_example_receipt_rejected(self):
+        from launcher.hosted import fictional_example_hashes
+        hashes=fictional_example_hashes()
+        for name in ('config.example.json','admission.example.json','bundle.example.json'):
+            self.assertIn(canonical_hash(load_file(ROOT/'contracts/hosted/v1'/name)),hashes)
+
+    def test_receipt_contract_requires_collection_attestation(self):
+        receipt=dict(schema_version=1,kind='key',source='authenticated_provider_metadata',checked_at='2026-01-01T00:00:00Z',
+                     collection_run_id='collection-run',attestation_sha256='0'*64,claims={})
+        runtime_validate('HostedEvidenceReceipt',receipt)
+        for field in ('collection_run_id','attestation_sha256'):
+            with self.subTest(field=field):
+                bad=deepcopy(receipt);bad.pop(field)
+                with self.assertRaises(ValueError):runtime_validate('HostedEvidenceReceipt',bad)
+        bad=deepcopy(receipt);bad['collection_run_id']=''
+        with self.assertRaises(ValueError):runtime_validate('HostedEvidenceReceipt',bad)

@@ -10,7 +10,8 @@ import (
 
 // ReadKey accepts only the fixed mounted path. openat pins every ancestor and
 // forbids links; the private secret directory and regular single-link key must
-// belong to the unprivileged runtime identity.
+// belong to the unprivileged runtime identity. The /run ancestor must not be
+// group- or world-writable.
 func ReadKey() (string, error) {
 	fd, e := syscall.Open("/", syscall.O_RDONLY|syscall.O_DIRECTORY|syscall.O_NOFOLLOW, 0)
 	if e != nil {
@@ -31,6 +32,12 @@ func ReadKey() (string, error) {
 		fd = next
 		var st syscall.Stat_t
 		if syscall.Fstat(fd, &st) != nil {
+			syscall.Close(fd)
+			return "", errCall
+		}
+		// The /run ancestor is pinned by the same descriptor walk and must not be
+		// group- or world-writable, so no other identity can swap its children.
+		if i < len(parts)-2 && st.Mode&0022 != 0 {
 			syscall.Close(fd)
 			return "", errCall
 		}

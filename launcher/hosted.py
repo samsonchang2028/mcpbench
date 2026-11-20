@@ -3,7 +3,12 @@
 Pinned proof files attest declared operator-reviewed claims and file integrity,
 not the truth/authentication of provider responses. T044 must collect and review
 actual provenance before provisioning these private pins. No examples authorize
-production. Test collectors are injectable only by trusted Python callers.
+production: receipts/configs whose canonical hash equals any contracts/hosted/v1
+example object are rejected, every receipt needs a collection run id and
+attestation digest, and the default attestation verifier rejects (no real proof
+exists before T044). Settlement likewise defaults to a rejecting verifier, so
+agent-reported costs never release capacity. Test collectors/verifiers are
+injectable only by trusted Python callers.
 """
 from copy import deepcopy
 from datetime import datetime, timezone
@@ -12,14 +17,18 @@ import os
 from pathlib import Path
 import stat
 
-from contracts.validate import canonical_bytes, canonical_hash, load_bytes, validate
+from contracts.validate import ROOT as CONTRACTS_ROOT, canonical_bytes, canonical_hash, load_bytes, validate
 from contracts.hosted_runtime_validate import runtime_task, validate as validate_runtime
 from eval.runner.artifacts import Artifacts, wire_bytes
-from eval.runner.hosted import collect_hosted_bundle, hosted_metrics
+from eval.runner.hosted import collect_hosted_bundle, contains_key_material, hosted_metrics
+from .hosted_ledger import reject_unverified_settlement
 from .run import Launcher, utc
 from .transport import DockerTransport
 
 TARGETS = ('/run/mcpbench/request.json','/run/secrets/auth.json','/run/mcpbench/output','/run/secrets/openrouter-api-key')
+EXAMPLES = CONTRACTS_ROOT/'hosted/v1'
+# Host-copied agent-derived evaluator inputs scanned for key-shaped material.
+SCANNED_INPUTS = ('events/agent.jsonl','events/mcp.jsonl','agent/result.json')
 
 
 def require(ok, code='hosted_admission_unavailable'):
@@ -31,6 +40,32 @@ def freshness(admission, now):
     for field, limit in [('admitted_at',60),('endpoint_checked_at',3600),('privacy_checked_at',3600),('compatibility_checked_at',3600),('key_checked_at',60)]:
         age = (now-datetime.fromisoformat(admission[field].replace('Z','+00:00'))).total_seconds()
         require(0<=age<=limit,'hosted_evidence_stale')
+
+
+def fictional_example_hashes(directory=EXAMPLES):
+    """Canonical hashes of every object in the read-only fictional examples.
+
+    Includes each whole file (canonical and raw sha256) and every nested
+    object, so an example (or an embedded example object) is never admission.
+    """
+    hashes=set()
+    def walk(value):
+        if isinstance(value,dict):
+            hashes.add(canonical_hash(value))
+            for item in value.values(): walk(item)
+        elif isinstance(value,list):
+            for item in value: walk(item)
+    for path in sorted(Path(directory).glob('*.json')):
+        raw=path.read_bytes()
+        hashes.add(hashlib.sha256(raw).hexdigest())
+        walk(load_bytes(raw))
+    require(hashes,'hosted_examples_unavailable')
+    return frozenset(hashes)
+
+
+def reject_unattested(kind, receipt):
+    """Default attestation verifier: no authenticated T044 proof, so reject."""
+    return False
 
 
 def private_bytes(path):
@@ -59,8 +94,10 @@ class PinnedEvidenceStore:
     source labels are declarations requiring external T044 review; this class
     never claims they cryptographically authenticate an upstream response.
     """
-    def __init__(self, root, pins):
+    def __init__(self, root, pins, *, attestation_verifier=reject_unattested):
         self.root=Path(root).absolute(); Artifacts(self.root)
+        self.attestation_verifier=attestation_verifier
+        self.fictional=fictional_example_hashes()
         require(set(pins)=={'endpoint','privacy','compatibility','key'})
         self.pins=deepcopy(pins)
         for name,pin in self.pins.items():
@@ -69,13 +106,20 @@ class PinnedEvidenceStore:
 
     def verify(self, config, admission, now):
         freshness(admission,now)
-        require(not any('fictional' in str(value).lower() or 'offline-only' in str(value).lower() for value in (config['provider_slug'],config['provider_display_name'],admission['key_ref'])))
+        # Fail closed on example identity rather than on name substrings.
+        require(canonical_hash(config) not in self.fictional and canonical_hash(admission) not in self.fictional,'hosted_fictional_receipt')
         for name in self.pins:
             raw=private_bytes(self.root/self.pins[name]['file'])
             receipt=load_bytes(raw)
             digest=canonical_hash(receipt)
+            require(digest not in self.fictional and hashlib.sha256(raw).hexdigest() not in self.fictional
+                    and canonical_hash(receipt['claims'] if isinstance(receipt,dict) and isinstance(receipt.get('claims'),dict) else {}) not in self.fictional,'hosted_fictional_receipt')
             require(digest==self.pins[name]['sha256']==admission[name+'_evidence_hash'])
-            require(set(receipt)=={'schema_version','kind','source','checked_at','claims'} and receipt['schema_version']==1 and receipt['kind']==name)
+            validate_runtime('HostedEvidenceReceipt',receipt)
+            require(receipt['kind']==name and receipt['collection_run_id'] and receipt['attestation_sha256'],'hosted_receipt_attestation')
+            # Only a trusted T044 verifier authenticating the collection run and
+            # attestation may return exactly True; the default rejects.
+            require(self.attestation_verifier(name,deepcopy(receipt)) is True,'hosted_receipt_unattested')
             require(receipt['source']==('authenticated_provider_metadata' if name in {'endpoint','key'} else 'reviewed_operator_evidence'))
             require(receipt['checked_at']==admission[name+'_checked_at'])
             claims=receipt['claims']
@@ -145,7 +189,9 @@ class PrivateSources:
         source,info,directory=self.entries[reference]
         current=os.fstat(source)
         require((current.st_dev,current.st_ino,current.st_uid,current.st_gid,current.st_mode,current.st_nlink,current.st_size)==(info.st_dev,info.st_ino,info.st_uid,info.st_gid,info.st_mode,info.st_nlink,info.st_size),'hosted_source_changed')
-        # Daemon binds the held inode, not a pathname an attacker can replace.
+        # The daemon is given a /proc/<pid>/fd path for the held descriptor.
+        # Whether the daemon resolves it to the held inode (rather than a
+        # replaceable pathname) is UNVERIFIED pending T044 live mount checks.
         return Path(f'/proc/{os.getpid()}/fd/{source}')
 
     def close(self):
@@ -175,11 +221,15 @@ class HostedDockerTransport(DockerTransport):
 
 
 class HostedLauncher(Launcher):
-    def __init__(self,parent,transport,ledger,operator,*,proofs=None,**clocks):
+    def __init__(self,parent,transport,ledger,operator,*,proofs=None,settlement_verifier=reject_unverified_settlement,**clocks):
         super().__init__(parent,transport,**clocks)
         self.ledger,self.operator=ledger,deepcopy(operator)
         self.proofs=proofs or PinnedEvidenceStore(operator['evidence_root'],operator['evidence_pins'])
+        # Host-verified provider-side settlement proof hook (T044). The default
+        # rejects, so every grant is committed 'unknown' with a full hold.
+        self.settlement_verifier=settlement_verifier
         self.sources=None
+        self.reservation_committed=False
 
     def run(self,task,fixture,config,control_files):
         """config supplies trusted mapping/idempotency only, never model settings."""
@@ -191,7 +241,14 @@ class HostedLauncher(Launcher):
         now=self.wall()
         admission=self.admission_from_proofs(hosted,config['mapping'],before,now)
         self.proofs.verify(hosted,admission,now)
-        self.before,self.reserved,grant=self.ledger.reserve(hosted,admission)
+        # Plan only: the invocation binds the exact reserved snapshot before
+        # prepare, but the durable commit waits for before_child's freshness
+        # recheck, immediately before agent launch. A failed prepare/recheck
+        # therefore strands no grant. A commit followed by a failure before the
+        # agent produces settleable evidence leaves 'reserved', which blocks
+        # admission until reviewed operator reconciliation (never automatic).
+        self.hosted_admission=admission
+        self.before,self.reserved,grant=self.ledger.plan_reservation(hosted,admission)
         runtime=runtime_task(task,hosted)
         request=dict(schema_version=1,run_id=config['mapping']['run_id'],attempt_id=config['mapping']['attempt_id'],task_id=task['task_id'],
                      prompt=task['prompt'],strategy='full_context',catalog_id='billing-baseline',principal_id=task['principal_id'],
@@ -245,7 +302,7 @@ class HostedLauncher(Launcher):
         if kind!='agent':return
         require(request==self.invocation,'hosted_invocation_substitution')
         self.proofs.verify(request['config'],request['admission'],self.wall())
-        require(self.ledger.snapshot()==self.reserved,'hosted_reservation_changed')
+        require(self.ledger.snapshot()==self.before,'hosted_reservation_changed')
         self.sources=PrivateSources()
         refs=('request-ref','auth-ref','output-ref',self.operator['key_ref'])
         fixed=(inputs.root/'transport/request.json',inputs.root/'transport/auth.json',self.paths['agent-output']/'transport',Path(self.operator['key_source_root'])/self.operator['key_file'])
@@ -277,6 +334,11 @@ class HostedLauncher(Launcher):
         reserved='journal/reserved-hosted-agent-observation.json'
         self.host.write_bytes(reserved,b' '*65536)
         self.host._control_slots[path]=(reserved,65536)
+        # Last step before launch: durably commit the planned reservation.
+        self.ledger.commit_reservation(request['config'],request['admission'],self.reserved)
+        self.reservation_committed=True
+        self.host.write('journal/hosted-reserved.json',dict(schema_version=1,ledger_hash=canonical_hash(self.reserved),
+                        reconciliation='reviewed operator reconciliation required if no settlement follows'),private=True)
 
     def observe_child_outcome(self,kind,outcome,started):
         if kind!='agent':return
@@ -287,24 +349,64 @@ class HostedLauncher(Launcher):
                          scope='launcher transport observation before artifact admission')
         self.host._consume_control_slot('journal/hosted-agent-observation.json',wire_bytes(observation)+b'\n')
 
+    def key_material_in_inputs(self):
+        """Fail-closed scan of host-copied evaluator inputs; never returns a value."""
+        for path in SCANNED_INPUTS:
+            try:
+                directory,name=self.files._parent(path)
+                try:
+                    fd=os.open(name,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK,dir_fd=directory)
+                    with os.fdopen(fd,'rb') as stream: raw=stream.read(1024**2+1)
+                finally: os.close(directory)
+            except FileNotFoundError:
+                continue
+            except Exception:
+                return True  # unreadable input cannot be cleared
+            if contains_key_material(raw): return True
+        return False
+
     def after_agent_evidence(self,output):
+        """Publish evidence and settle; agent-reported costs never release capacity.
+
+        Settlement is 'committed' (capacity released) only when the injected
+        host verifier returns provider-side proof; otherwise 'held_unverified'
+        (grant committed 'unknown', full hold). Key-shaped material in any
+        host-copied artifact holds the grant, publishes no bundle, records the
+        result incomplete and quarantines without echoing the match.
+        """
         settlement_status='not_attempted'
         reservation_released=False
+        reason=None
+        acknowledged=False
+        leaked=self.key_material_in_inputs()
         try:
             streams={name:self.files.read_jsonl(path) for name,path in [('agent','events/agent.jsonl'),('mcp','events/mcp.jsonl')]}
             bundle=collect_hosted_bundle(Artifacts(output.root/'transport'),invocation=self.invocation,launch=self.launch,
                                         ledger_before=self.before,ledger_reserved=self.reserved,core_streams=streams)
-            # Publish immutable evidence before settling known charges. The
-            # evaluator additionally requires the separate durable acknowledgment.
-            self.files.write('evidence/hosted-bundle.json',bundle,contract='HostedBundle')
-            self.files.write('evidence/hosted-metrics.json',hosted_metrics(bundle))
+            leaked=leaked or contains_key_material(wire_bytes(bundle)) or contains_key_material(wire_bytes(hosted_metrics(bundle)))
+            if not leaked:
+                # Publish immutable evidence (agent-reported, unverified) before
+                # settling; the evaluator also requires the durable acknowledgment.
+                self.files.write('evidence/hosted-bundle.json',bundle,contract='HostedBundle')
+                self.files.write('evidence/hosted-metrics.json',hosted_metrics(bundle))
             settlement_status='unknown'
             reservation_released=None
-            after=self.ledger.settle(bundle)
-            settlement_status='committed'
-            reservation_released=after['grants'][-1]['state']=='settled'
-            self.files.write('evidence/hosted-settled.json',dict(schema_version=1,ledger_hash=canonical_hash(after)))
+            after=self.ledger.settle(bundle,verifier=reject_unverified_settlement if leaked else self.settlement_verifier)
+            verified=after['grants'][-1]['state']=='settled'
+            settlement_status='committed' if verified else 'held_unverified'
+            reservation_released=verified
+            if leaked:
+                reason='hosted_key_material_detected'
+            else:
+                self.files.write('evidence/hosted-settled.json',dict(schema_version=1,ledger_hash=canonical_hash(after),
+                                 proposed_ledger_hash=canonical_hash(bundle['ledger_after']),settlement_verified=verified))
+                acknowledged=True
+                if not verified: reason='hosted_settlement_unverified'
         except Exception:
-            self.host.write('journal/hosted-incomplete.json',dict(schema_version=1,reason='hosted_evidence_incomplete',
+            reason='hosted_key_material_detected' if leaked else 'hosted_evidence_incomplete'
+        if reason is not None:
+            self.host.write('journal/hosted-incomplete.json',dict(schema_version=1,reason=reason,
                             settlement_status=settlement_status,reservation_released=reservation_released,
-                            settlement_acknowledged=False),private=True)
+                            settlement_acknowledged=acknowledged),private=True)
+        if leaked:
+            raise ValueError('hosted_key_material_detected')

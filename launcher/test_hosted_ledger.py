@@ -8,9 +8,16 @@ import tempfile
 import unittest
 
 from contracts.validate import canonical_hash, load_file
-from launcher.hosted_ledger import HostedLedger, LedgerError
+from launcher.hosted_ledger import HostedLedger, LedgerError, VerifiedSettlement
 
 ROOT=Path(__file__).resolve().parents[1]/'contracts/hosted/v1'
+
+
+def fictional_verifier(bundle):
+    """Test-only stand-in for T044 host-verified provider proof."""
+    grant=bundle['ledger_after']['grants'][-1]
+    return VerifiedSettlement(grant_id=grant['grant_id'],settled_nano_usd=grant['settled_nano_usd'],
+                              request_ids=grant['request_ids'],generation_ids=grant['generation_ids'],proof_sha256='0'*64)
 
 
 class LedgerTests(unittest.TestCase):
@@ -32,14 +39,44 @@ class LedgerTests(unittest.TestCase):
             with self.assertRaises(LedgerError):ledger.reserve(self.config,admission)
         with self.assertRaises(LedgerError):HostedLedger.create(self.root,key_ref=self.key)
 
-    def test_complete_bundle_settlement_survives_reopen(self):
+    def test_verified_bundle_settlement_survives_reopen(self):
         bundle=load_file(ROOT/'bundle.example.json')
         with HostedLedger.create(self.root,key_ref=self.key) as ledger:
             ledger.reserve(self.config,self.admission)
-            self.assertEqual(ledger.settle(bundle),bundle['ledger_after'])
-            with self.assertRaises(LedgerError):ledger.settle(bundle)
+            self.assertEqual(ledger.settle(bundle,verifier=fictional_verifier),bundle['ledger_after'])
+            with self.assertRaises(LedgerError):ledger.settle(bundle,verifier=fictional_verifier)
         with HostedLedger.open(self.root,key_ref=self.key) as ledger:
             self.assertEqual(ledger.snapshot()['grants'][0]['settled_nano_usd'],220)
+
+    def test_agent_only_evidence_holds_full_grant_unknown(self):
+        bundle=load_file(ROOT/'bundle.example.json')
+        def mismatched(value):
+            grant=value['ledger_after']['grants'][-1]
+            return VerifiedSettlement(grant_id=grant['grant_id'],settled_nano_usd=grant['settled_nano_usd']+1,
+                                      request_ids=grant['request_ids'],generation_ids=grant['generation_ids'],proof_sha256='0'*64)
+        def raising(_):raise RuntimeError('synthetic verifier failure')
+        for verifier in (None,mismatched,raising,lambda _:True):
+            with self.subTest(verifier=verifier):
+                root=Path(self.temp.name)/('ledger-'+str(id(verifier)))
+                with HostedLedger.create(root,key_ref=self.key) as ledger:
+                    _,reserved,_=ledger.reserve(self.config,self.admission)
+                    after=ledger.settle(bundle) if verifier is None else ledger.settle(bundle,verifier=verifier)
+                    grant=after['grants'][-1]
+                    self.assertEqual(grant['state'],'unknown')
+                    self.assertEqual((grant['settled_nano_usd'],grant['outstanding_nano_usd']),(0,grant['granted_nano_usd']))
+                    self.assertEqual(grant['request_ids'],bundle['ledger_after']['grants'][-1]['request_ids'])
+                    admission=deepcopy(self.admission);admission.update(ledger_hash=canonical_hash(after),grant_id='next-grant',attempt_id='next-attempt')
+                    with self.assertRaises(LedgerError):ledger.reserve(self.config,admission)
+
+    def test_plan_reservation_commits_nothing_until_commit(self):
+        with HostedLedger.create(self.root,key_ref=self.key) as ledger:
+            before,reserved,grant=ledger.plan_reservation(self.config,self.admission)
+            self.assertEqual(ledger.snapshot(),before)
+            altered=deepcopy(reserved);altered['grants'][-1]['granted_nano_usd']+=1
+            with self.assertRaises(ValueError):ledger.commit_reservation(self.config,self.admission,altered)
+            self.assertEqual(ledger.snapshot(),before)
+            self.assertEqual(ledger.commit_reservation(self.config,self.admission,reserved),grant)
+            self.assertEqual(ledger.snapshot(),reserved)
 
     def test_restore_database_or_delete_tip_blocks(self):
         with HostedLedger.create(self.root,key_ref=self.key) as ledger:

@@ -470,7 +470,7 @@ class Evaluator:
         self.files.write('evidence/metrics-availability.json', {
             'schema_version': 1, 'trace_complete': artifact_complete,
             'cpu_ms': 'not_measured', 'lifecycle_latency_ms': 'host_summary_separate_scope',
-            'cost_usd': ('reported_hosted_nano_usd_projection' if self.state.get('hosted_metrics') and metrics['cost_usd'] is not None else 'partial_or_unavailable' if self.config.get('kind') == 'mcpbench.hosted-evaluator-config' else 'no_declared_rate'), 'energy_joules': 'not_metered',
+            'cost_usd': (('verified_hosted_nano_usd_projection' if self.state.get('hosted_settlement_verified') else 'agent_reported_unverified_hosted_nano_usd_projection') if self.state.get('hosted_metrics') and metrics['cost_usd'] is not None else 'partial_or_unavailable' if self.config.get('kind') == 'mcpbench.hosted-evaluator-config' else 'no_declared_rate'), 'energy_joules': 'not_metered',
             'retrieval_precision': 'measured' if metrics['retrieval_precision'] is not None else 'selection_or_gold_unavailable',
             'required_tool_recall': 'measured' if metrics['required_tool_recall'] is not None else 'selection_or_required_set_unavailable',
             'prompt_tokens': 'partial_or_unavailable' if metrics['missing_token_components'] else 'reported',
@@ -537,15 +537,23 @@ class Evaluator:
                    verification_assertions=verification_assertions, metrics=metrics)
         if self.config.get('kind') == 'mcpbench.hosted-evaluator-config':
             from .hosted import join_evaluation
-            bundle = None
+            bundle, verified = None, False
             try:
                 bundle = self.files.load('evidence/hosted-bundle.json', 'HostedBundle')
                 require(bundle['invocation'] == self.config['invocation'], 'hosted_evaluator_binding')
                 settled = self.files.load('evidence/hosted-settled.json')
-                require(settled == dict(schema_version=1,ledger_hash=canonical_hash(bundle['ledger_after'])), 'hosted_durable_settlement')
+                proposed = canonical_hash(bundle['ledger_after'])
+                # bundle.ledger_after is the agent-derived proposal; the durable
+                # commit equals it only with host-verified provider proof.
+                require(set(settled) == {'schema_version','ledger_hash','proposed_ledger_hash','settlement_verified'}
+                        and settled['schema_version'] == 1 and settled['proposed_ledger_hash'] == proposed
+                        and type(settled['settlement_verified']) is bool
+                        and (settled['ledger_hash'] == proposed) == settled['settlement_verified'], 'hosted_durable_settlement')
+                verified = settled['settlement_verified']
             except Exception:
-                bundle = None
-            row, hosted = join_evaluation(row, bundle, self.state.get('metric_streams', {}))
+                bundle, verified = None, False
+            row, hosted = join_evaluation(row, bundle, self.state.get('metric_streams', {}), settlement_verified=verified)
             self.state['hosted_metrics'] = hosted
+            self.state['hosted_settlement_verified'] = verified is True and bundle is not None
         validate('EvaluationResult', row)
         return row

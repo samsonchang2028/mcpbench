@@ -294,6 +294,54 @@
         "budgets"
       ],
       "additionalProperties": false
+    },
+    "HostedEvidenceReceipt": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1,
+          "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "endpoint",
+            "privacy",
+            "compatibility",
+            "key"
+          ],
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "authenticated_provider_metadata",
+            "reviewed_operator_evidence"
+          ],
+          "type": "string"
+        },
+        "checked_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "collection_run_id": {
+          "$ref": "https://mcpbench.local/contracts/v1/schema.json#/$defs/Identifier"
+        },
+        "attestation_sha256": {
+          "$ref": "https://mcpbench.local/contracts/v1/schema.json#/$defs/SHA256"
+        },
+        "claims": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "source",
+        "checked_at",
+        "collection_run_id",
+        "attestation_sha256",
+        "claims"
+      ],
+      "additionalProperties": false
     }
   }
 }

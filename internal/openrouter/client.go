@@ -215,7 +215,7 @@ func (c *Client) payload(call agent.Call) ([]byte, error) {
 		}
 	}
 	if len(raw)+512 > 7168 {
-		return nil, errCall
+		return nil, overflowError{}
 	}
 	return raw, nil
 }
@@ -226,6 +226,14 @@ func (chargedError) Error() string          { return "hosted charged transient f
 func (chargedError) ChargedTransient() bool { return true }
 
 type preflightError struct{}
+
+// overflowError is a proven pre-dispatch refusal: the conservative input bound
+// exceeds the fixed 7168-token input limit. The loop maps it to context_overflow.
+type overflowError struct{}
+
+func (overflowError) Error() string         { return "hosted input exceeds the context bound" }
+func (overflowError) NotDispatched() bool   { return true }
+func (overflowError) ContextOverflow() bool { return true }
 
 func (preflightError) Error() string       { return "hosted request rejected before dispatch" }
 func (preflightError) NotDispatched() bool { return true }
@@ -245,6 +253,10 @@ func (c *Client) Complete(ctx context.Context, in agent.Call) (agent.Reply, erro
 	}
 	payload, e := c.payload(in)
 	if e != nil {
+		var overflow overflowError
+		if errors.As(e, &overflow) {
+			return out, overflow
+		}
 		return out, preflightError{}
 	}
 	if len(c.usage) > 0 && c.usage[len(c.usage)-1]["error_kind"] == "transient" && !in.Retry {
@@ -300,18 +312,25 @@ func (c *Client) Complete(ctx context.Context, in agent.Call) (agent.Reply, erro
 		return out, preflightError{}
 	}
 	if e = c.write(c.calls, call); e != nil {
+		c.stopped, c.broken = true, true
 		return out, e
 	}
 	c.callRows = append(c.callRows, call)
+	// From here the intent row is durable. The host treats a journaled intent with
+	// no matching outcome as an unknown charge, so any failure before HTTP must
+	// stop and break this client: no later request may occur.
 	if e = c.event(call, "reserved", call["reserved_at_ms"].(int64)); e != nil {
+		c.stopped, c.broken = true, true
 		return out, e
 	}
 	if e = c.event(call, "dispatched", call["dispatch_at_ms"].(int64)); e != nil {
+		c.stopped, c.broken = true, true
 		return out, e
 	}
 	c.previousRequest = id
 	req, e := http.NewRequestWithContext(ctx, "POST", Endpoint, bytes.NewReader(payload))
 	if e != nil {
+		c.stopped, c.broken = true, true
 		return out, errCall
 	}
 	req.Header.Set("Content-Type", "application/json")
@@ -378,7 +397,9 @@ func (c *Client) Result(result agent.AgentResult) hosted.Object {
 	m["usage"] = c.usage
 	m["task_elapsed_ms"] = c.elapsed()
 	m["trace_complete"] = !c.broken
-	valid := !c.broken && !c.stopped
+	// A run that made no model request has no settled usage and is never a
+	// valid comparison (for example the MCP-connect-failure path).
+	valid := !c.broken && !c.stopped && len(c.usage) > 0
 	for i, u := range c.usage {
 		if u["cost_nano_usd"] == nil || u["identity_evidence_hash"] == nil || u["status"] == "invalid_response" || u["status"] == "unknown" {
 			valid = false

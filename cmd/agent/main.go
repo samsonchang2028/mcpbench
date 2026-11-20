@@ -44,16 +44,12 @@ func executeWithConnector(args []string, connect func(context.Context, agent.Aut
 	if e != nil {
 		return e
 	}
-	parsed, e := hosted.Parse(request, true)
-	if e != nil {
-		return e
-	}
-	object, ok := parsed.(map[string]any)
-	if !ok {
-		return hosted.ErrInvalid
-	}
+	// Only the closed top-level "kind" discriminator selects the hosted path. The
+	// probe is advisory: any document carrying that exact key must pass the strict
+	// hosted parse and invocation validation, while native and verify requests
+	// keep their previous decoding (the probe result is otherwise ignored).
 	var invocation hosted.Object
-	if _, present := object["kind"]; present {
+	if isHostedRequest(request) {
 		if args[0] != "run" {
 			return hosted.ErrInvalid
 		}
@@ -188,6 +184,17 @@ func executeWithConnector(args []string, connect func(context.Context, agent.Aut
 	return nil
 }
 
+// isHostedRequest reports whether the request object carries the exact
+// top-level "kind" member that discriminates a hosted invocation.
+func isHostedRequest(request []byte) bool {
+	var probe map[string]json.RawMessage
+	if json.Unmarshal(request, &probe) != nil {
+		return false
+	}
+	_, present := probe["kind"]
+	return present
+}
+
 func jsonTree(v any) map[string]any {
 	b, _ := json.Marshal(v)
 	var m map[string]any
@@ -198,14 +205,20 @@ func publishHosted(dir string, w *observability.Writer, client *openrouter.Clien
 	if e := w.Close(); e != nil {
 		return e
 	}
-	if e := agent.WriteResult(dir, r); e != nil {
+	if e := client.Close(); e != nil {
 		return e
 	}
+	// Build and validate hosted-result.json in memory before publishing anything,
+	// so a result.json is never left without its validated hosted companion.
 	hr := client.Result(r)
 	if e := hosted.Shape("HostedResult", hr); e != nil {
 		return e
 	}
-	if e := client.Close(); e != nil {
+	if b, e := json.Marshal(hr); e != nil || len(b) > 1048576 {
+		return hosted.ErrInvalid
+	}
+	// A valid failed outcome still publishes both files before the nonzero exit.
+	if e := agent.WriteResult(dir, r); e != nil {
 		return e
 	}
 	if e := agent.WriteNamedResult(dir, "hosted-result.json", hr); e != nil {
