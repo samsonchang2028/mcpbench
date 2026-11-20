@@ -175,6 +175,18 @@ Details and exact candidate/test revisions remain in the linked reports.
   [Resource review](../state/reviews/T021-runtime-resource-review.md),
   [independent functional tests](../state/reviews/T021-runtime-tester.md).
 
+## T046 candidate finding
+
+- **BUG-055 — Open P1 / candidate only:** security harness cleanup at candidate
+  `6c8ea27` checks diagnostic before/after snapshots, then seals and resets without
+  comparing settled state. A late write committed after the diagnostic capture
+  could be erased and falsely pass the no-write test. Independent review requires
+  acknowledged fencing and complete, identity-bound settled snapshots for ALL
+  five runs, compared before ANY reset. Any late change or uncertain capture must
+  preserve every run and evidence. No PG deployment occurred. Source repair and
+  independent late-on-seal/misbound-final-snapshot regressions are in progress.
+  [Review](../state/reviews/T046-review.md).
+
 ## Updating this log
 
 Keep IDs stable. Add the trigger, impact, smallest correction and evidence for each

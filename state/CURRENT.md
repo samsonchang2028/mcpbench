@@ -159,3 +159,8 @@ the earlier pause for authorized work. T046 added as explicit T020 prerequisite;
 24/46 DONE,22remaining. User approval is no longer a blocker. T046 READY, root
 refreshing host/resource evidence before cached tests. No token-format, model,
 permission, security-threshold or provider-policy change. Runtime stays gated.
+
+T046 author6c8ea27 passed51 ownchecks and independent21; source review found
+BUG055 P1 in candidate harness cleanup. Fix/test now in progress, no runtime
+admission or deployment. The earlier green tests do not clear the new finding.
+Baseline v0 compatibility and all fixed baseline/oracle bytes remain required.
