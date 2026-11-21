@@ -88,20 +88,19 @@ Progress (root, 2026-11-20; independent R/V waived by user, offline checks only)
   PASS, reader 1 PASS, zero writes across five mappings, service/agent boundary), independent
   evidence review APPROVE; state/reviews/T020-runtime.md. UNRUN/P2: no monitor record for
   attempt 02 (BUG054), sanitized denial-event/receipt exports, real-model denied calls, T044.
-- T044 CODE INTEGRATED f04acbe (task stays WAITING for the live probe)
+- T044 CODE INTEGRATED f04acbe (task stays WAITING for the live probe): host OpenRouter
+  evidence collector, attestation/settlement verifiers, --hosted-live, BUG-057 CA fix;
+  review APPROVE state/reviews/T044-code-review.md. Agent image sha256:42a53b6d…. UNRUN:
+  live probe (credits $0); runbook state/reviews/T044-probe-runbook.md,
+  scripts/t044-probe/run_t044_probe.py.
 - SCALE CODE INTEGRATED b884e4c..10878e2: hash-pinned 100/1000 MCP mocks,
   server listing parity and agent catalog_size pins; go verify PASS. UNRUN: container
   serving, pilot.
 - T032 OFFLINE GATE DONE: tests/fairness/gate_test.go + launcher.test_hosted_pinned
   fairness parity; go/python tests PASS. UNRUN: live server ACL for scaled sizes.
 - T035 reconciled DONE (offline harness was 628700a; tests/reliability PASS).
-- T044 probe runner scripts/t044-probe/run_t044_probe.py (blocks on $0 credits); runbook state/reviews/T044-probe-runbook.md.
 - LV2 CODE INTEGRATED 5721aeb: pinned hosted retrieval (--retrieval), hosted v3
   bundle, strategy mounts merged with --hosted-live; verify PASS. UNRUN: live runs.
-: host OpenRouter
-  evidence collector, re-deriving attestation verifier, generation + key-usage settlement
-  verifier, --hosted-live entry, agent CA bundle (BUG-057). Review APPROVE after 3 rounds;
-  state/reviews/T044-code-review.md. UNRUN: image rebuild, live probe (account credits $0).
 
 ## Authority, scope and current evidence
 
