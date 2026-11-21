@@ -16,7 +16,7 @@ build if `main` or images drift before live spend.
 **When credits exist:**
 
 1. Fresh 60 s admission (script calls `launcher.resource_monitor.admission`).
-2. Rebuild owned images from clean `main` HEAD (`mcpbench-*:t044-probe` tags).
+2. Rebuild owned images from clean `main` HEAD (`mcpbench-*:paid-live` tags).
 3. Write private `live-plan.json` under `artifacts/private/t044-probe-<stamp>/` (mode 0700).
 4. Run: `.venv/bin/python -m launcher --hosted-live <plan>` for task `baseline-project` (read-only).
 

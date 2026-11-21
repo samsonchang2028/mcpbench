@@ -9,7 +9,7 @@ from hosted_runner import HostedRunConfig, run
 ROOT = Path(__file__).resolve().parents[2]
 CFG = HostedRunConfig(
     out_dir=ROOT / 'artifacts/admission/t044-probe-latest',
-    image_tag='t044-probe',
+    image_tag='paid-live',
     task_id='baseline-project',
     admit_scope='T044 live probe; baseline-project read-only',
     private_dir_prefix='t044-probe',

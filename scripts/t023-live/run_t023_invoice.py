@@ -10,7 +10,7 @@ from hosted_runner import HostedRunConfig, run
 ROOT = Path(__file__).resolve().parents[2]
 CFG = HostedRunConfig(
     out_dir=ROOT / 'artifacts/admission/t023-live-latest',
-    image_tag='t023-live',
+    image_tag='paid-live',
     task_id='smoke-invoice',
     admit_scope='T023 live smoke-invoice; draft 25000 cents',
     private_dir_prefix='t023-live',
