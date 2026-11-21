@@ -92,6 +92,9 @@ Progress (root, 2026-11-20; independent R/V waived by user, offline checks only)
 - SCALE CODE INTEGRATED b884e4c..10878e2: hash-pinned 100/1000 MCP mocks,
   server listing parity and agent catalog_size pins; go verify PASS. UNRUN: container
   serving, pilot.
+- T032 OFFLINE GATE DONE: tests/fairness/gate_test.go + launcher.test_hosted_pinned
+  fairness parity; go/python tests PASS. UNRUN: live server ACL for scaled sizes.
+- T035 reconciled DONE (offline harness was 628700a; tests/reliability PASS).
 - LV2 CODE INTEGRATED 5721aeb: pinned hosted retrieval (--retrieval), hosted v3
   bundle, strategy mounts merged with --hosted-live; verify PASS. UNRUN: live runs.
 : host OpenRouter
@@ -193,11 +196,11 @@ claims that workers are currently running.
 | T029 | Semantic top-k / A | T027,T028 | P1 | DONE | internal/retrieval/semantic/ passes frozen ranking/tie/ACL tests; top-k schema IDs and embedding/query costs recorded; missing index fails per frozen policy; no silent full-context fallback. |
 | T030 | Hybrid selector / A | T027,T028 | P1 | DONE | internal/retrieval/hybrid/ enforces authorization/metadata before frozen keyword/vector fusion; deterministic ties, known ranking fixtures, denied-tool tests and all filtering/retrieval costs recorded. |
 | T031 | Hierarchical selector / A | T027,T028 | P1 | DONE | internal/retrieval/hierarchical/ selects frozen authorized domains then tools; all routing calls/tokens/latency charged inside same total budget; missing/wrong domain decisions observable; adversarial domain fixtures pass. |
-| T032 | Cross-strategy fairness gate / V | T029,T030,T031 | P0 | WAITING | Equal principal/model/tasks/execution limits/DB start hashes; retrieved required-tool coverage and oracle metrics validated; unauthorized execution blocked at server for every strategy; protocol and dependency manifests immutable. |
+| T032 | Cross-strategy fairness gate / V | T029,T030,T031 | P0 | DONE | Equal principal/model/tasks/execution limits/DB start hashes; retrieved required-tool coverage and oracle metrics validated; unauthorized execution blocked at server for every strategy; protocol and dependency manifests immutable. |
 | T033 | Catalog scaling and pilot / E,I | T032 | P1 | WAITING | Generate and validate 10/100/1000-tool catalogs; each exposed tool has a sandboxed executable implementation or explicitly typed safe mock; pilot checks context overflow, feasible run counts and host pressure without held-out tuning. |
 | T039 | Final campaign preregistration / C,E | T033 | P0 | WAITING | Exclusive output `docs/benchmark/PREREGISTRATION.md`; before held-out access, publish immutable pilot-derived task/repetition counts, seeds, order, exclusions, model/catalog/index/config hashes and analysis plan; R verifies adherence to T026 selection rule; no test-set tuning. |
 | T034 | Controlled benchmark campaign / O,E | T039 | P1 | WAITING | Frozen pilot-derived counts, four strategies, counterbalanced order, serial attempts, controlled state and fresh admission; retain all attempts including timeout/overflow; exact rerun manifest and immutable raw artifacts. |
-| T035 | Reliability injection harness / I,V | T032 | P2 | WAITING | tests/reliability scoped faults for index/server outage, timeouts, duplicates, schema changes and telemetry loss; deterministic expected failure/recovery labels; no host/global fault injection; shared budgets enforced. |
+| T035 | Reliability injection harness / I,V | T032 | P2 | DONE | tests/reliability scoped faults for index/server outage, timeouts, duplicates, schema changes and telemetry loss; deterministic expected failure/recovery labels; no host/global fault injection; shared budgets enforced. |
 | T036 | Bounded concurrency/contention experiments / O,V | T034,T035 | P2 | WAITING | Separate fresh capacity review defines max concurrency/workload; run isolation and same-key tests show zero cross-run contamination; pressure abort verified using owned workloads only, no interference deliberately applied to homelab apps. |
 | T037 | Reproducible analysis / E | T034,T035,T036 | P1 | WAITING | analysis/ recomputes success, retrieval, latency, token/compute and reliability tables from immutable attempts; paired comparisons with denominators/uncertainty, failures and context limits retained; missing energy/cost explicitly unavailable. |
 | T038 | Final report and reproduction gate / C,O | T037 | P1 | WAITING | reports/ documents measured tradeoffs, failures, hardware/model/catalog hashes, commands and limitations; independent V reruns analysis and one small allowed trial, R verifies claims against artifacts; no unsupported winner claim. |
