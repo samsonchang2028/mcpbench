@@ -185,3 +185,12 @@ Observed artifacts (2026-11-20):
 A rerun of the build step reproduced the vectors files byte-for-byte. Agreement
 with the reference sentence-transformers (PyTorch) output was not measured
 (sentence-transformers is not installed); index memory after fresh admission is UNRUN.
+
+Registration and agent use (2026-11-20): the pin is registered byte-identically as
+`contracts/retrieval/embedder/production-v1.json` under
+`manifest.retrieval_embedder_production`. `retrieval/v1/protocol.json` is unchanged
+(its `production` entry still reads `unresolved`), and the model digest is the
+`onnx/model.onnx` SHA-256 in the pinned config. The Event v3 validator accepts a
+non-development embedder label only if it equals this identity. `agent.LoadIndex`
+loads a production index with its lookup-only query embedder, or a development
+index. A query with no stored vector fails as `index_stale` before any routing call.

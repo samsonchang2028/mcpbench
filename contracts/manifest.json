@@ -321,5 +321,12 @@
         "file": "hosted/v2/invocation.example.json"
       }
     ]
+  },
+  "retrieval_embedder_production": {
+    "file": "retrieval/embedder/production-v1.json",
+    "sha256": "7bd4797bd96b14ddb9fef89d485cecfaaef25cdf73e17432a9f5eb6810e725b3",
+    "config_sha256": "bfefeccb7abaadf81c859321491b344c269e3739f62abfe400481a2fc5afaba5",
+    "registered": "2026-11-20",
+    "note": "Production embedder pin (user approved). Byte-identical to internal/retrieval/embed/production.json; retrieval/v1/protocol.json is unchanged. Query vectors cover development prompts only."
   }
 }

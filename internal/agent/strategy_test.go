@@ -62,6 +62,11 @@ func loadDevIndex(t *testing.T) (*index.Index, embed.Embedder) {
 // hosted v2 request body) with a pin matching the exposure, and a v3 writer.
 func pinnedFixture(t *testing.T, name, principal string, isHosted bool) (AgentRequest, AuthInput, *observability.Writer, string, Exposure) {
 	t.Helper()
+	return pinnedFixtureAt(t, name, principal, isHosted, devIndexPath)
+}
+
+func pinnedFixtureAt(t *testing.T, name, principal string, isHosted bool, indexPath string) (AgentRequest, AuthInput, *observability.Writer, string, Exposure) {
+	t.Helper()
 	q, a, _, _ := fixture(t)
 	q.PrincipalID, q.Strategy, q.SchemaVersion = principal, name, 3
 	if isHosted {
@@ -73,7 +78,10 @@ func pinnedFixture(t *testing.T, name, principal string, isHosted bool) (AgentRe
 	if name == ExposureFullContext {
 		x, e = PinnedExposure(name, nil, nil, nil)
 	} else {
-		idx, emb := loadDevIndex(t)
+		idx, emb, e := LoadIndex(indexPath)
+		if e != nil {
+			t.Fatal(e)
+		}
 		pin.K, pin.IndexSHA256, pin.EmbedderConfigSHA256 = intp(5), strp(idx.SHA256()), strp(emb.Identity().ConfigSHA256)
 		x, e = PinnedExposure(name, idx, emb, nil)
 	}
@@ -341,6 +349,48 @@ func TestListedSchemaDriftIsIndexStale(t *testing.T) {
 		m := &fakeModel{}
 		r, e := (Runner{m, &driftedTools{snapshotTools{fakeTools{principal: "billing-drafter"}}}, w}).RunWith(context.Background(), q, a, x)
 		if e != nil || w.Close() != nil || r.Status != "failed" || len(m.messages) != 0 {
+			t.Fatalf("%s: %+v %v", name, r, e)
+		}
+		fails := eventsOf(events(t, path), "failure")
+		if len(fails) != 1 || fails[0]["data"].(map[string]any)["failure"].(map[string]any)["code"] != "index_stale" {
+			t.Fatalf("%s: %v", name, fails)
+		}
+	}
+}
+
+const prodIndexPath = "../../catalog/v1/ten-tool.prod-index.json"
+
+func TestProductionIndexIsSemanticFinding(t *testing.T) {
+	for _, name := range []string{ExposureSemantic, ExposureHybrid, ExposureHierarchical} {
+		q, a, w, path, x := pinnedFixtureAt(t, name, "billing-reader", false, prodIndexPath)
+		if *q.Retrieval.EmbedderConfigSHA256 != embed.Production().ConfigSHA256 {
+			t.Fatal("production index loaded with another embedder")
+		}
+		replies := []ollama.Response{answer("Finished")}
+		if name == ExposureHierarchical {
+			replies = append([]ollama.Response{routeTo("customers", "items")}, replies...)
+		}
+		r, e := (Runner{&fakeModel{replies: replies}, &snapshotTools{fakeTools{principal: "billing-reader"}}, w}).RunWith(context.Background(), q, a, x)
+		if e != nil || w.Close() != nil || r.Status != "completed" {
+			t.Fatalf("%s: %+v %v", name, r, e)
+		}
+		data := eventsOf(events(t, path), "retrieval.completed")[0]["data"].(map[string]any)
+		label := data["embedder"].(map[string]any)
+		if data["semantic_findings"] != true || label["development_only"] != false || label["model_id"] != embed.Production().ModelID || data["index_sha256"] != *q.Retrieval.IndexSHA256 {
+			t.Fatalf("%s event %v", name, data)
+		}
+		b, _ := os.ReadFile(path)
+		parityTrace(t, b)
+	}
+}
+
+func TestProductionIndexUnseenQueryIsStale(t *testing.T) {
+	for _, name := range []string{ExposureSemantic, ExposureHybrid, ExposureHierarchical} {
+		q, a, w, path, x := pinnedFixtureAt(t, name, "billing-drafter", false, prodIndexPath)
+		q.Prompt = "List every customer created this week."
+		m := &fakeModel{replies: []ollama.Response{routeTo("customers")}}
+		r, e := (Runner{m, &snapshotTools{fakeTools{principal: "billing-drafter"}}, w}).RunWith(context.Background(), q, a, x)
+		if e != nil || w.Close() != nil || r.Status != "failed" || len(m.messages) != 0 || r.Counts.ModelCalls != 0 {
 			t.Fatalf("%s: %+v %v", name, r, e)
 		}
 		fails := eventsOf(events(t, path), "failure")

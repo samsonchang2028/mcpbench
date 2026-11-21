@@ -177,3 +177,9 @@ Go embeds both schemas byte-identically (`internal/agent/schema-v3.json` and
 `python -m unittest contracts.tests.test_v3_contracts contracts.tests.test_hosted_v2_contracts`.
 The Python launcher does not yet emit v2 invocations, so offline validity is not
 evidence of a live run.
+
+The production embedder pin is registered as
+[retrieval/embedder/production-v1.json](retrieval/embedder/production-v1.json)
+(`manifest.retrieval_embedder_production`) without editing retrieval/v1. It is
+byte-identical to `internal/retrieval/embed/production.json`, and its config
+hash is recomputed by the v3 contract tests.

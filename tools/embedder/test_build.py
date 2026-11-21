@@ -2,8 +2,8 @@
 
     .venv/bin/python -m unittest tools.embedder.test_build
 
-Tests that need the pinned model files skip (reported as skipped, not passed)
-when the local model cache is absent.
+Tests that need the pinned model files or the uv `embed` dependency group skip
+(reported as skipped, not passed) when they are absent.
 """
 
 from __future__ import annotations
@@ -26,6 +26,13 @@ from tools.embedder import build as b
 CONFIG, IDENTITY = b.load_pinned()
 MODEL_DIR = b.default_model_dir()
 HAVE_MODEL = (MODEL_DIR / CONFIG["onnx_file"]).is_file()
+try:
+    import numpy  # noqa: F401
+    import onnxruntime  # noqa: F401
+    HAVE_EMBED_GROUP = True
+except ImportError:
+    HAVE_EMBED_GROUP = False
+NEEDS_EMBED_GROUP = "uv dependency group 'embed' not installed in this interpreter (UNRUN)"
 
 
 def entry(text: str, **extra) -> dict:
@@ -70,6 +77,7 @@ class PinTests(unittest.TestCase):
             with self.assertRaises(b.EmbedderError):
                 b.load_pinned(p)
 
+    @unittest.skipUnless(HAVE_EMBED_GROUP, NEEDS_EMBED_GROUP)
     def test_runtime_versions_pinned(self):
         b.check_runtime(CONFIG)
         bad = json.loads(json.dumps(CONFIG))
@@ -114,6 +122,7 @@ class InputTests(unittest.TestCase):
 
 
 @unittest.skipUnless(HAVE_MODEL, f"pinned model cache absent at {MODEL_DIR} (UNRUN)")
+@unittest.skipUnless(HAVE_EMBED_GROUP, NEEDS_EMBED_GROUP)
 class ModelTests(unittest.TestCase):
     def linked_copy(self, d: Path) -> Path:
         dst = d / "model"

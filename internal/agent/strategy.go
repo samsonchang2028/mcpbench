@@ -69,23 +69,39 @@ func PinnedExposure(name string, idx *index.Index, emb embed.Embedder, loadErr e
 	default:
 		return Exposure{}, invalid
 	}
-	if emb == nil || (idx == nil) == (loadErr == nil) {
+	if (idx == nil) == (loadErr == nil) || (loadErr == nil && emb == nil) {
 		return Exposure{}, invalid
 	}
 	x.index, x.embedder, x.indexErr = idx, emb, loadErr
 	return x, nil
 }
 
-// LoadIndex loads a ranked-exposure index bound to the embedded catalog. Only
-// the development embedder is available to the agent; its results are never
-// semantic findings.
+// LoadIndex loads a ranked-exposure index bound to the embedded catalog: a
+// production index, whose stored query vectors are served lookup-only (an
+// unseen query is index_stale), or a development index, whose results are
+// never semantic findings.
 func LoadIndex(path string) (*index.Index, embed.Embedder, error) {
-	emb := embed.Dev{}
-	idx, e := index.Load(path, CatalogSHA256(), emb.Identity())
-	return idx, emb, e
+	idx, e := index.Load(path, CatalogSHA256(), embed.Production())
+	if e == nil {
+		q, e := idx.QueryEmbedder()
+		if e != nil {
+			return nil, nil, e
+		}
+		return idx, q, nil
+	}
+	if !errors.Is(e, retrieval.ErrStaleIndex) {
+		return nil, nil, e
+	}
+	dev := embed.Dev{}
+	if idx, e = index.Load(path, CatalogSHA256(), dev.Identity()); e != nil {
+		return nil, nil, e
+	}
+	return idx, dev, nil
 }
 
-func developmentEmbedder(id embed.Identity) bool { return id == (embed.Dev{}).Identity() }
+// developmentEmbedder is true for every embedder except the registered
+// production one, so only production results can be semantic findings.
+func developmentEmbedder(id embed.Identity) bool { return id != embed.Production() }
 
 // CheckPin rejects a request whose contract version or retrieval pin does not
 // match the trusted exposure, before any connection or model call.
@@ -118,11 +134,8 @@ func checkPin(x Exposure, q AgentRequest, isHosted bool) error {
 	if p.K == nil || p.IndexSHA256 == nil || p.EmbedderConfigSHA256 == nil || (*p.K != 3 && *p.K != 5 && *p.K != 10) {
 		return invalid
 	}
-	if *p.EmbedderConfigSHA256 != x.embedder.Identity().ConfigSHA256 {
-		return invalid
-	}
-	// A failed load has no hash to compare; the load error is recorded instead.
-	if x.indexErr == nil && *p.IndexSHA256 != x.index.SHA256() {
+	// A failed load has no hashes to compare; the load error is recorded instead.
+	if x.indexErr == nil && (*p.EmbedderConfigSHA256 != x.embedder.Identity().ConfigSHA256 || *p.IndexSHA256 != x.index.SHA256()) {
 		return invalid
 	}
 	return nil
@@ -143,6 +156,13 @@ func selectPinned(ctx context.Context, x Exposure, q AgentRequest, req retrieval
 	}
 	if x.indexErr != nil {
 		return retrieval.Selection{}, none, x.indexErr
+	}
+	// A query without a precomputed vector cannot succeed: fail before any
+	// (possibly paid) routing call.
+	if p, ok := x.embedder.(*embed.Precomputed); ok {
+		if _, e := p.Embed(ctx, []string{req.Query}); e != nil {
+			return retrieval.Selection{}, none, e
+		}
 	}
 	k := *q.Retrieval.K
 	switch x.Name {

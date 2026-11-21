@@ -317,3 +317,9 @@ Recorded where protocol v1 is silent; protocol.json is unchanged.
   ledger's: `cost_nano_usd` stays null in the trace.
 - Scaled catalogs (100/1000) are contract-labelled but not served: the agent accepts
   only `catalog_size` 10 until the MCP server registers the scaled mocks.
+- Production embedder (EMB): ranked exposures accept the production indexes
+  (`catalog/v1/ten-tool.prod-index.json`), and their events report
+  `semantic_findings: true` with the registered production label. Development
+  indexes still report `false`. Only development prompts have stored query
+  vectors, so a held-out prompt fails as `index_stale` until the T039 index is
+  built.

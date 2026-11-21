@@ -191,6 +191,38 @@ class V3ContractTests(unittest.TestCase):
         # One producer stream cannot switch event versions.
         self.reject("EventStream", [v2, {**event, "event_id": "agent-2", "sequence": 2}])
 
+    def test_production_embedder_registration(self):
+        m = c.load_file(c.ROOT / "manifest.json")["retrieval_embedder_production"]
+        raw = (c.ROOT / m["file"]).read_bytes()
+        pin = c.load_bytes(raw)
+        self.assertEqual(m["sha256"], hashlib.sha256(raw).hexdigest())
+        self.assertEqual(c.canonical_hash(pin["config"]), pin["identity"]["config_sha256"])
+        self.assertEqual(m["config_sha256"], pin["identity"]["config_sha256"])
+        go = c.ROOT.parent / "internal/retrieval/embed/production.json"
+        self.assertEqual(go.read_bytes(), raw)
+        # The frozen protocol is not edited; the pin is registered beside it.
+        self.assertEqual(c.load_file(c.ROOT / "retrieval/v1/protocol.json")["embedders"]["production"]["status"], "unresolved")
+
+    def test_production_embedder_label(self):
+        pin = c.load_file(c.ROOT / "retrieval/embedder/production-v1.json")["identity"]
+        e = self.event("semantic")
+        e["data"]["embedder"] = {**pin, "development_only": False}
+        e["data"]["embedder_config_sha256"] = pin["config_sha256"]
+        e["data"]["semantic_findings"] = True
+        c.validate("Event", e)
+        for name, edit in {
+            "labelled development": lambda d: d["embedder"].update(development_only=True),
+            "other revision": lambda d: d["embedder"].update(version="0" * 40),
+            "other dimension": lambda d: d["embedder"].update(dimension=768),
+        }.items():
+            with self.subTest(name=name):
+                bad = deepcopy(e)
+                edit(bad["data"])
+                self.reject("Event", bad)
+        unregistered = deepcopy(e)
+        unregistered["data"]["embedder"].update(model_id="example/other-model")
+        self.reject("Event", unregistered)
+
 
 if __name__ == "__main__":
     unittest.main()

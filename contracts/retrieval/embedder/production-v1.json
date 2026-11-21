@@ -1,0 +1,53 @@
+{
+  "config": {
+    "batching": "one_text_per_session_run",
+    "builder": "tools/embedder mcpbench-embedder-v1",
+    "dimension": 384,
+    "document_text": "retrieval.ToolDocument exactly, UTF-8, no prefix",
+    "files": {
+      "1_Pooling/config.json": {"bytes": 190, "sha256": "4be450dde3b0273bb9787637cfbd28fe04a7ba6ab9d36ac48e92b11e350ffc23"},
+      "config.json": {"bytes": 612, "sha256": "953f9c0d463486b10a6871cc2fd59f223b2c70184f49815e7efbcab5d8908b41"},
+      "modules.json": {"bytes": 349, "sha256": "84e40c8e006c9b1d6c122e02cba9b02458120b5fb0c87b746c41e0207cf642cf"},
+      "onnx/model.onnx": {"bytes": 90405214, "sha256": "6fd5d72fe4589f189f8ebc006442dbb529bb7ce38f8082112682524616046452"},
+      "sentence_bert_config.json": {"bytes": 53, "sha256": "fc1993fde0a95c24ec6c022539d41cf6e2f7c9721e5415d6fb6897472a9cd4b7"},
+      "tokenizer.json": {"bytes": 466247, "sha256": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037"},
+      "tokenizer_config.json": {"bytes": 350, "sha256": "acb92769e8195aabd29b7b2137a9e6d6e25c476a4f15aa4355c233426c61576b"}
+    },
+    "max_seq_length": 256,
+    "model_id": "sentence-transformers/all-MiniLM-L6-v2",
+    "normalization": "l2",
+    "normalization_dtype": "float64",
+    "onnx_file": "onnx/model.onnx",
+    "onnx_inputs": ["input_ids", "attention_mask", "token_type_ids"],
+    "onnx_output": "last_hidden_state",
+    "padding": "none",
+    "pooling": "attention_mask_mean_over_last_hidden_state",
+    "pooling_dtype": "float64",
+    "query_text": "AgentRequest.prompt exactly, UTF-8, no prefix; development split only",
+    "repo": "sentence-transformers/all-MiniLM-L6-v2",
+    "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "runtime": {
+      "execution_mode": "ORT_SEQUENTIAL",
+      "execution_provider": "CPUExecutionProvider",
+      "graph_optimization_level": "ORT_ENABLE_BASIC",
+      "inter_op_num_threads": 1,
+      "intra_op_num_threads": 1,
+      "numpy": "2.5.5",
+      "onnxruntime": "1.32.0",
+      "python": "3.14.4",
+      "tokenizers": "0.23.3",
+      "use_deterministic_compute": true
+    },
+    "text_key": "sha256_hex_of_utf8_text",
+    "tokenizer": "tokenizer.json as shipped (BertNormalizer lowercase, [CLS]/[SEP] post-processor)",
+    "truncation": "longest_first_right_max_256_tokens_including_special_stride_0",
+    "vector_encoding": "float64_le_base64"
+  },
+  "identity": {
+    "config_sha256": "bfefeccb7abaadf81c859321491b344c269e3739f62abfe400481a2fc5afaba5",
+    "dimension": 384,
+    "model_id": "sentence-transformers/all-MiniLM-L6-v2",
+    "normalization": "l2",
+    "version": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+  }
+}

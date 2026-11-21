@@ -9,6 +9,8 @@ from . import validate as c
 PROTOCOL = json.loads((c.ROOT / 'retrieval/v1/protocol.json').read_text())
 HOSTED = json.loads((c.ROOT / 'hosted/v1/schema.json').read_text())
 DEV_EMBEDDER = PROTOCOL['embedders']['development']
+_MANIFEST = json.loads((c.ROOT / 'manifest.json').read_text())['retrieval_embedder_production']
+PRODUCTION_EMBEDDER = json.loads((c.ROOT / _MANIFEST['file']).read_text())['identity']
 RANKED = {'semantic_top_k', 'hybrid', 'hierarchical'}
 FULL = {'smoke3', 'full_context'}
 DETAIL_KIND = {'full_context': 'none', 'semantic_top_k': 'semantic', 'hybrid': 'hybrid', 'hierarchical': 'hierarchical'}
@@ -62,6 +64,10 @@ def _retrieval(d):
         if emb['model_id'] == DEV_EMBEDDER['identity']['model_id']:
             c._require(emb['config_sha256'] == DEV_EMBEDDER['config_sha256'] and emb['development_only'], 'development embedder not labelled')
         c._require(not (emb['development_only'] and d['semantic_findings']), 'development embedder reported as semantic finding')
+        # Only the registered production embedder can be a non-development label.
+        production = {k: emb[k] for k in PRODUCTION_EMBEDDER} == PRODUCTION_EMBEDDER
+        c._require(emb['development_only'] or production, 'unregistered production embedder')
+        c._require(not production or not emb['development_only'], 'production embedder labelled development')
     else:
         c._require(not d['semantic_findings'], 'semantic finding without embedder')
     exposed, authorized = d['exposed_tool_ids'], d['authorized_tool_ids']
