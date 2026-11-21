@@ -13,6 +13,11 @@ import (
 
 var invalid = errors.New("invalid JSON document")
 
+// decimalKeys may carry noninteger numbers outside the model wire: contract
+// durations and the Event v3 retrieval scores.
+var decimalKeys = map[string]bool{"elapsed_ms": true, "remaining_ms": true, "operation_timeout_ms": true, "duration_ms": true,
+	"score": true, "bm25_score": true, "cosine_score": true, "fused_score": true}
+
 func StrictJSON(b []byte) (any, error) { return strictJSON(b, false) }
 
 // Model wire arguments remain raw so the agent can record rejected decimal or
@@ -98,7 +103,7 @@ func strictJSON(b []byte, modelWire bool) (any, error) {
 			}
 			return nil, invalid
 		case json.Number:
-			if !modelWire && key != "elapsed_ms" && key != "remaining_ms" && key != "operation_timeout_ms" && key != "duration_ms" && strings.ContainsAny(string(x), ".eE") {
+			if !modelWire && !decimalKeys[key] && strings.ContainsAny(string(x), ".eE") {
 				return nil, invalid
 			}
 			n, e := strconv.ParseFloat(string(x), 64)

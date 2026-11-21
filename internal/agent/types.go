@@ -49,6 +49,8 @@ type AgentRequest struct {
 	PrincipalID   string      `json:"principal_id"`
 	Model         ModelConfig `json:"model"`
 	Budgets       Budgets     `json:"budgets"`
+	// Retrieval is present exactly in AgentRequest v3 and hosted request v2.
+	Retrieval *RetrievalPin `json:"retrieval,omitempty"`
 }
 type Counts struct {
 	ModelCalls int `json:"model_calls"`

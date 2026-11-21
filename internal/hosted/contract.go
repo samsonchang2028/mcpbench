@@ -401,6 +401,7 @@ func same(a, b Object, keys ...string) bool {
 	}
 	return true
 }
+
 // checkRetrievalPin applies the HostedRequestV2 cross-field rules: the pin
 // labels the request strategy; full context carries no ranking pins and every
 // ranked strategy pins k, index and embedder. The agent separately binds the

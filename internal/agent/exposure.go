@@ -1,12 +1,16 @@
 package agent
 
 import (
+	"bytes"
 	"context"
 	_ "embed"
 	"encoding/json"
 	"errors"
 	"mcpbench/internal/ollama"
 	"mcpbench/internal/retrieval"
+	"mcpbench/internal/retrieval/embed"
+	"mcpbench/internal/retrieval/hierarchical"
+	"mcpbench/internal/retrieval/index"
 	"time"
 )
 
@@ -25,6 +29,18 @@ const (
 //go:embed catalog.json
 var catalogBytes []byte
 
+//go:embed ten-tool.snapshot.json
+var snapshotBytes []byte
+
+// snapshotCatalog is the trusted ten-tool snapshot the indexes were built from.
+func snapshotCatalog() (retrieval.Catalog, error) {
+	_, c, e := index.ParseSnapshot(snapshotBytes, index.DefaultLimits())
+	if e != nil || c.Hash != CatalogSHA256() {
+		return retrieval.Catalog{}, invalid
+	}
+	return c, nil
+}
+
 // Exposure configures how tools are selected once before the first model turn.
 type Exposure struct {
 	Name     string
@@ -34,6 +50,12 @@ type Exposure struct {
 	Grants map[string][]string
 	// Trace, when set, receives the selection's cost trace (SelectionTrace).
 	Trace func(retrieval.CostTrace) error
+
+	// Pinned exposures (see PinnedExposure) carry their loaded index state.
+	pinned   bool
+	index    *index.Index
+	embedder embed.Embedder
+	indexErr error
 }
 
 // DefaultGrants is the trusted run mapping for the two frozen principals.
@@ -56,11 +78,24 @@ func ExposureByName(name string) (Exposure, error) {
 		return LegacySmoke3(), nil
 	case ExposureFullContextTen:
 		return FullContextTen(), nil
+	case ExposureFullContext:
+		return PinnedExposure(ExposureFullContext, nil, nil, nil)
 	}
 	return Exposure{}, invalid
 }
 
 func (x Exposure) legacy() bool { return x.Name == ExposureSmoke3 }
+
+// Pinned reports whether the exposure requires a request retrieval pin and
+// emits Event v3.
+func (x Exposure) Pinned() bool { return x.pinned }
+
+func (x Exposure) strategy() string {
+	if x.pinned {
+		return x.Name
+	}
+	return x.Selector.Strategy()
+}
 
 // smoke3Selector keeps the already validated MCP list order (it does not sort
 // by tool ID) so that default exposure bytes and hashes are unchanged.
@@ -103,6 +138,7 @@ type selected struct {
 	known       func(string) bool
 	allowed     func(string) bool
 	trace       retrieval.CostTrace
+	pinned      pinnedDetail
 	duration    float64
 	code, stage string
 }
@@ -111,7 +147,7 @@ var errSelection = errors.New("selection rejected")
 
 // selectTools runs the configured selector over the listed tools. A non-empty
 // code is a terminal failure; selector errors never fall back to full context.
-func selectTools(ctx context.Context, x Exposure, q AgentRequest, listed []Tool) selected {
+func selectTools(ctx context.Context, x Exposure, q AgentRequest, listed []Tool, router hierarchical.Router) selected {
 	byName := map[string]Tool{}
 	if x.legacy() {
 		tools := []retrieval.Tool{}
@@ -143,8 +179,23 @@ func selectTools(ctx context.Context, x Exposure, q AgentRequest, listed []Tool)
 		return out
 	}
 	catalog, e := tenCatalog()
-	if e != nil || x.Selector == nil {
+	if e != nil || (x.Selector == nil && !x.pinned) {
 		return selected{code: "protocol_error", stage: "agent"}
+	}
+	catalogHash := q.CatalogHash
+	if x.indexErr != nil {
+		return selected{code: retrieval.FailureCode(x.indexErr), stage: "retrieval"}
+	}
+	if x.pinned {
+		// The request names the catalog by canonical hash; indexes bind its file
+		// hash. Both must identify the embedded catalog.
+		if q.CatalogHash != catalogCanonicalHash() {
+			if x.Name == ExposureFullContext {
+				return selected{code: "protocol_error", stage: "agent"}
+			}
+			return selected{code: "index_stale", stage: "retrieval"}
+		}
+		catalogHash = CatalogSHA256()
 	}
 	grants := map[string]bool{}
 	for _, g := range x.Grants[q.PrincipalID] {
@@ -170,15 +221,51 @@ func selectTools(ctx context.Context, x Exposure, q AgentRequest, listed []Tool)
 			want++
 		}
 	}
+	if x.pinned && x.Name != ExposureFullContext {
+		// Ranked selectors rank the whole trusted snapshot, which the index binds,
+		// and prefilter it by grants. The listing must be exactly the permitted
+		// snapshot tools, byte-identical, or the index no longer describes it.
+		snap, e := snapshotCatalog()
+		if e != nil {
+			return selected{code: "protocol_error", stage: "agent"}
+		}
+		bySnap := map[string]retrieval.Tool{}
+		for _, t := range snap.Tools {
+			bySnap[t.ID] = t
+		}
+		listedPermitted := 0
+		for _, t := range tools {
+			st := bySnap[t.ID]
+			canon, e := index.Canonical(t.InputSchema)
+			if e != nil || st.ID == "" || st.Description != t.Description || st.Domain != t.Domain || !bytes.Equal(canon, st.InputSchema) {
+				return selected{code: "index_stale", stage: "retrieval"}
+			}
+			if permitted(t.ID) {
+				listedPermitted++
+			}
+		}
+		if len(tools) != want || listedPermitted != want {
+			return selected{code: "required_tool_missing", stage: "agent"}
+		}
+		tools = snap.Tools
+	}
 	budget := retrieval.Budget{ModelTurns: q.Budgets.ModelTurns, ContextTokens: q.Budgets.ContextTokens, OutputTokens: q.Budgets.OutputTokens}
 	start := time.Now()
-	s, e := x.Selector.Select(ctx, retrieval.Request{Query: q.Prompt, Catalog: retrieval.Catalog{ID: q.CatalogID, Version: "1", Hash: q.CatalogHash, Tools: tools}, Principal: retrieval.Principal{ID: q.PrincipalID, Grants: x.Grants[q.PrincipalID]}, Budget: budget})
+	req := retrieval.Request{Query: q.Prompt, Catalog: retrieval.Catalog{ID: q.CatalogID, Version: "1", Hash: catalogHash, Tools: tools}, Principal: retrieval.Principal{ID: q.PrincipalID, Grants: x.Grants[q.PrincipalID]}, Budget: budget}
+	var s retrieval.Selection
+	var detail pinnedDetail
+	if x.pinned {
+		s, detail, e = selectPinned(ctx, x, q, req, router)
+	} else {
+		s, e = x.Selector.Select(ctx, req)
+	}
 	duration := float64(time.Since(start).Microseconds()) / 1000
 	if e != nil {
-		return selected{code: retrieval.FailureCode(e), stage: "retrieval"}
+		// The trace is kept so that a dispatched routing call is still charged.
+		return selected{code: retrieval.FailureCode(e), stage: "retrieval", trace: s.Trace}
 	}
-	if validSelection(s, x.Selector.Strategy(), permitted) != nil {
-		return selected{code: "retrieval_unavailable", stage: "retrieval"}
+	if validSelection(s, x.strategy(), permitted) != nil {
+		return selected{code: "retrieval_unavailable", stage: "retrieval", trace: s.Trace}
 	}
 	if len(s.Trace.CandidateIDs) != want {
 		// The server listing narrower than the trusted grants would silently
@@ -186,7 +273,7 @@ func selectTools(ctx context.Context, x Exposure, q AgentRequest, listed []Tool)
 		return selected{code: "required_tool_missing", stage: "agent"}
 	}
 	out := selected{ids: map[string]bool{}, known: func(n string) bool { _, ok := catalog[n]; return ok }, allowed: permitted,
-		trace: s.Trace, duration: duration, authorized: append([]string{}, s.Trace.CandidateIDs...)}
+		trace: s.Trace, pinned: detail, duration: duration, authorized: append([]string{}, s.Trace.CandidateIDs...)}
 	for _, t := range s.Tools {
 		l := byName[t.ID]
 		// The selector's schema bytes are exposed unchanged, never truncated.

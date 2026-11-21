@@ -363,7 +363,7 @@ func (c *Client) Complete(ctx context.Context, in agent.Call) (agent.Reply, erro
 		return agent.Reply{}, e
 	}
 	if u["status"] == "success" {
-		if private != nil {
+		if private != nil && !in.Standalone {
 			c.privateMessages[len(in.Messages)] = private
 		}
 		return out, nil

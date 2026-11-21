@@ -279,3 +279,41 @@ gate and are recorded in docs/DEPENDENCIES.md when selected. Embedding is free a
 outside the $10 OpenRouter cap. Until built, only the lexical DEV embedder exists and
 its results are never reported as semantic findings. Native-Ollama 4096 budget note
 above is moot for the hosted-only plan.
+
+## Agent wiring readings (T032-prep, 2026-11-20)
+
+Recorded where protocol v1 is silent; protocol.json is unchanged.
+
+- Labels: [contracts/v3](../../contracts/v3/schema.json) (AgentRequest v3 and
+  Event v3 `retrieval.completed` with strategy, exposure, catalog size, k, scores,
+  index/embedder pins, cost and per-strategy detail) and
+  [contracts/hosted/v2](../../contracts/hosted/v2/schema.json) (HostedRequestV2:
+  strategy enum plus the same retrieval pin; budgets byte-identical to hosted/v1).
+  hosted/v1, v1, v2 and retrieval/v1 bytes are unchanged.
+- Exposure stays trusted launch configuration (`cmd/agent run ... --exposure NAME
+  [--index PATH]`). The pinned exposures `full_context`, `semantic_top_k`, `hybrid`
+  and `hierarchical` require a request pin naming the same exposure; ranked ones
+  bind k, the loaded index SHA-256 and the embedder config hash. A v1 request with
+  a pinned exposure, or a v2/v3 request on `smoke3`/`full_context_ten`, is rejected
+  before any connection or model call. `smoke3` (default) and the earlier
+  `full_context_ten` cohort keep their Event v2 bytes; every pinned run writes a
+  v3-only stream.
+- Catalog identity: the request `catalog_hash` is the canonical hash of
+  contracts/v1/catalog.json; indexes record its file SHA-256. The agent requires
+  the canonical hash to equal its embedded catalog's (else `index_stale`, or
+  `protocol_error` for full context) and passes the file hash to `index.Check`.
+- Ranked strategies rank the embedded trusted snapshot (catalog/v1) and prefilter
+  it by grants. The server listing must be exactly the permitted snapshot tools,
+  byte-identical after canonicalization, else `index_stale`.
+- A missing index is `retrieval_unavailable` and a stale one `index_stale`. Both are
+  recorded as the run's failure on its event stream, never a launch error and
+  never a fallback.
+- Hierarchical routing is model call 1 (`model-1`) through the cohort caller. In the
+  hosted path that is the same OpenRouter client, journal, per-call reservation and
+  grant, counted among the 8 model requests. The call is marked standalone, so its
+  provider reasoning never enters later turns. A reply without token counts is a
+  routing failure. A dispatched routing call is counted in `AgentResult.counts` even
+  when selection fails; a refused (not dispatched) call is not. Routing cost is the
+  ledger's: `cost_nano_usd` stays null in the trace.
+- Scaled catalogs (100/1000) are contract-labelled but not served: the agent accepts
+  only `catalog_size` 10 until the MCP server registers the scaled mocks.

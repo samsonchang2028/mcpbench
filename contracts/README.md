@@ -157,3 +157,23 @@ catalog domains, development embedder hash, trace authorization/tie order).
 Historical v1/v2/hosted contracts are unchanged. The production embedder remains
 an unresolved pinned parameter until before T033. Focused check:
 `python -m unittest contracts.tests.test_retrieval_contracts`.
+
+## Contract batch v3 and hosted protocol v2 (T032-prep)
+
+[contracts/v3](v3/schema.json) adds AgentRequest v3 (a required retrieval pin),
+Event v3 (identical to Event v2 except `schema_version` 3 and the
+`retrieval.completed` payload) and StrategyBudgets, registered under
+`manifest.v3`. `validate.validate` dispatches on `schema_version` 3 and
+[v3_validate.py](v3_validate.py) adds the cross-field rules: strategy equals
+exposure, pins, catalog size bounds up to 1000, tie order, the development
+embedder never reported as a semantic finding, and the native full-context
+exclusion. [contracts/hosted/v2](hosted/v2/schema.json) adds HostedRequestV2 and
+HostedInvocationV2 under `manifest.hosted_v2`. Their budgets are copied verbatim
+from hosted/v1, which stays byte-identical, and `ENTRYPOINTS` stays v1-only.
+
+Go embeds both schemas byte-identically (`internal/agent/schema-v3.json` and
+`internal/hosted/schema-v2.json`), with embed tests guarding drift. The Go
+`StrictJSON` decimal allowlist now also admits the v3 score keys. Focused checks:
+`python -m unittest contracts.tests.test_v3_contracts contracts.tests.test_hosted_v2_contracts`.
+The Python launcher does not yet emit v2 invocations, so offline validity is not
+evidence of a live run.

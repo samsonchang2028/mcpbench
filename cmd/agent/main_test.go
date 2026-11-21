@@ -271,3 +271,58 @@ func TestExposureFlag(t *testing.T) {
 		t.Fatal("expected pre-dispatch context_overflow")
 	}
 }
+
+func TestPinnedExposureFlags(t *testing.T) {
+	setup := func(t *testing.T, example string) (string, string, string) {
+		dir := t.TempDir()
+		request, auth, out := filepath.Join(dir, "request.json"), filepath.Join(dir, "auth.json"), filepath.Join(dir, "out")
+		os.Mkdir(out, 0700)
+		b, e := os.ReadFile(example)
+		if e != nil {
+			t.Fatal(e)
+		}
+		os.WriteFile(request, b, 0600)
+		var q struct {
+			RunID     string `json:"run_id"`
+			AttemptID string `json:"attempt_id"`
+		}
+		json.Unmarshal(b, &q)
+		a, _ := json.Marshal(agent.AuthInput{SchemaVersion: 1, RunID: q.RunID, AttemptID: q.AttemptID, Mode: "agent", Capability: strings.Repeat("a", 64), IdempotencyKey: "idem-test-one"})
+		os.WriteFile(auth, a, 0600)
+		return request, auth, out
+	}
+	devIndex := "../../catalog/v1/ten-tool.dev-index.json"
+	v1, v3 := "../../contracts/v1/agent-request.example.json", "../../contracts/v3/agent-request.example.json"
+	for _, tc := range []struct {
+		example string
+		flags   []string
+	}{
+		{v3, []string{"--exposure", agent.ExposureSemantic}},
+		{v3, []string{"--exposure", agent.ExposureSemantic, "--index", ""}},
+		{v3, []string{"--exposure", agent.ExposureSmoke3, "--index", devIndex}},
+		{v3, []string{"--exposure", agent.ExposureFullContext, "--index", devIndex}},
+		{v3, []string{"--exposure", agent.ExposureHybrid, "--index", devIndex}},
+		{v3, []string{"--index", devIndex, "--exposure", agent.ExposureSemantic}},
+		{v1, []string{"--exposure", agent.ExposureSemantic, "--index", devIndex}},
+		{v3, nil},
+	} {
+		request, auth, out := setup(t, tc.example)
+		n := 0
+		connector := func(context.Context, agent.AuthInput) (toolConnection, error) { n++; return nil, os.ErrNotExist }
+		if executeWithConnector(append([]string{"run", "--request", request, "--auth", auth, "--output", out}, tc.flags...), connector) == nil || n != 0 {
+			t.Fatalf("accepted %s %v", tc.example, tc.flags)
+		}
+	}
+	// A missing index is the run's recorded retrieval failure, on a v3 stream,
+	// before any model call.
+	request, auth, out := setup(t, v3)
+	f := &exposureTools{}
+	connector := func(context.Context, agent.AuthInput) (toolConnection, error) { return f, nil }
+	if e := executeWithConnector([]string{"run", "--request", request, "--auth", auth, "--output", out, "--exposure", agent.ExposureSemantic, "--index", filepath.Join(t.TempDir(), "absent.json")}, connector); e == nil {
+		t.Fatal("failed run reported success")
+	}
+	events, _ := os.ReadFile(filepath.Join(out, "events.jsonl"))
+	if !strings.Contains(string(events), `"retrieval_unavailable"`) || strings.Contains(string(events), "model.started") || strings.Contains(string(events), `"schema_version":2`) || f.calls != 0 {
+		t.Fatalf("events %s", events)
+	}
+}

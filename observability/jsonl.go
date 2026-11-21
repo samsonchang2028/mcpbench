@@ -34,6 +34,9 @@ type Options struct {
 	Validate                     Validator
 	Secrets                      []string
 	MaxBytes, MaxLine, MaxEvents int
+	// SchemaVersion is the producer's event contract version for the whole
+	// stream: 2 (default) or 3 (contracts/v3, retrieval-strategy events).
+	SchemaVersion int
 	// Now must preserve monotonic time; production defaults to time.Now.
 	Now func() time.Time
 }
@@ -80,6 +83,9 @@ func (e LogError) Error() string { return string(e) }
 
 // New creates a new 0600 file exclusively; it never resumes or appends to an
 // existing trace. The launcher must supply a trusted, symlink-free parent tree.
+// SchemaVersion is the event contract version of every record in the stream.
+func (w *Writer) SchemaVersion() int { return w.options.SchemaVersion }
+
 func New(path string, context Context, options Options) (*Writer, error) {
 	if !identifier.MatchString(context.RunID) || !identifier.MatchString(context.AttemptID) ||
 		!contains([]string{"launcher", "evaluator", "agent", "mcp"}, context.Source) {
@@ -96,6 +102,12 @@ func New(path string, context Context, options Options) (*Writer, error) {
 	}
 	if options.MaxEvents == 0 {
 		options.MaxEvents = 2500
+	}
+	if options.SchemaVersion == 0 {
+		options.SchemaVersion = 2
+	}
+	if options.SchemaVersion != 2 && options.SchemaVersion != 3 {
+		return nil, LogError("schema_version")
 	}
 	if options.MaxBytes < 1 || options.MaxBytes > 100*1024*1024 || options.MaxLine < 1 || options.MaxLine > 1024*1024 || options.MaxEvents < 1 || options.MaxEvents > 10000 {
 		return nil, LogError("limits")
@@ -263,7 +275,7 @@ func (w *Writer) Emit(record Record) error {
 	if err != nil {
 		return w.fail("data")
 	}
-	event := map[string]any{"schema_version": 2, "stream_id": w.streamID, "run_id": w.context.RunID, "attempt_id": w.context.AttemptID,
+	event := map[string]any{"schema_version": w.options.SchemaVersion, "stream_id": w.streamID, "run_id": w.context.RunID, "attempt_id": w.context.AttemptID,
 		"source": w.context.Source, "event_id": fmt.Sprintf("%s-%d", w.context.Source, w.count+1),
 		"sequence": w.count + 1, "timestamp": now.UTC().Format("2006-01-02T15:04:05.000000Z"),
 		"event_type": record.Type, "phase": record.Phase, "status": record.Status, "elapsed_ms": elapsed, "data": data}

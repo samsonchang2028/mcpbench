@@ -19,6 +19,9 @@ type Call struct {
 	Tools    []ModelTool
 	CallID   string
 	Retry    bool
+	// Standalone marks a call outside the agent conversation (the routing
+	// call): providers must not carry its private state into later turns.
+	Standalone bool
 }
 type Caller interface {
 	Complete(context.Context, Call) (Reply, error)

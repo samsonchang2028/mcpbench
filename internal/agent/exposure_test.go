@@ -75,8 +75,13 @@ func TestDefaultExposureBytesUnchanged(t *testing.T) {
 	if x, e := ExposureByName(""); e != nil || x.Name != ExposureSmoke3 {
 		t.Fatal("default exposure is not the legacy smoke cohort")
 	}
-	if _, e := ExposureByName("full_context"); e == nil {
-		t.Fatal("ambiguous exposure name accepted")
+	if x, e := ExposureByName(ExposureFullContext); e != nil || !x.Pinned() || x.Name == ExposureFullContextTen || x.legacy() {
+		t.Fatal("full_context does not resolve to the pinned v3 cohort")
+	}
+	for _, name := range []string{"full-context", ExposureSemantic, ExposureHybrid, ExposureHierarchical} {
+		if _, e := ExposureByName(name); e == nil {
+			t.Fatalf("exposure %q accepted without its index", name)
+		}
 	}
 }
 
@@ -84,6 +89,13 @@ func TestEmbeddedCatalogMatchesContract(t *testing.T) {
 	b, e := os.ReadFile("../../contracts/v1/catalog.json")
 	if e != nil || !bytes.Equal(b, catalogBytes) {
 		t.Fatal("internal/agent/catalog.json differs from contracts/v1/catalog.json")
+	}
+	b, e = os.ReadFile("../../catalog/v1/ten-tool.snapshot.json")
+	if e != nil || !bytes.Equal(b, snapshotBytes) {
+		t.Fatal("internal/agent/ten-tool.snapshot.json differs from catalog/v1/ten-tool.snapshot.json")
+	}
+	if _, e = snapshotCatalog(); e != nil {
+		t.Fatal(e)
 	}
 }
 

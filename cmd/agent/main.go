@@ -40,8 +40,22 @@ func executeWithConnector(args []string, connect func(context.Context, agent.Aut
 	entered := time.Now()
 	// Exposure is trusted launch configuration; the frozen AgentRequest v1 has
 	// no field for it. Omitted, the legacy three-tool smoke exposure is used.
+	// Ranked exposures also take the trusted index path; the request's
+	// retrieval pin must then name the same exposure, index and embedder.
 	exposure := agent.LegacySmoke3()
-	if len(args) == 9 && args[0] == "run" && args[7] == "--exposure" && args[8] != "" {
+	if len(args) == 11 && args[0] == "run" && args[7] == "--exposure" && args[9] == "--index" && args[10] != "" {
+		switch args[8] {
+		case agent.ExposureSemantic, agent.ExposureHybrid, agent.ExposureHierarchical:
+		default:
+			return fmt.Errorf("invalid arguments")
+		}
+		idx, emb, loadErr := agent.LoadIndex(args[10])
+		x, e := agent.PinnedExposure(args[8], idx, emb, loadErr)
+		if e != nil {
+			return fmt.Errorf("invalid arguments")
+		}
+		exposure, args = x, args[:7]
+	} else if len(args) == 9 && args[0] == "run" && args[7] == "--exposure" && args[8] != "" {
 		x, e := agent.ExposureByName(args[8])
 		if e != nil {
 			return fmt.Errorf("invalid arguments")
@@ -102,6 +116,9 @@ func executeWithConnector(args []string, connect func(context.Context, agent.Aut
 		if auth.Mode != "agent" || auth.RunID != q.RunID || auth.AttemptID != q.AttemptID {
 			return fmt.Errorf("auth mismatch")
 		}
+		if agent.CheckPin(exposure, q, invocation != nil) != nil {
+			return fmt.Errorf("invalid arguments")
+		}
 		var stop context.CancelFunc
 		ctx, stop = context.WithTimeout(ctx, time.Duration(q.Budgets.TaskTimeoutMS)*time.Millisecond)
 		defer stop()
@@ -133,7 +150,11 @@ func executeWithConnector(args []string, connect func(context.Context, agent.Aut
 		}
 		secrets = append(secrets, key)
 	}
-	w, e := observability.New(filepath.Join(args[6], "events.jsonl"), observability.Context{RunID: auth.RunID, AttemptID: auth.AttemptID, Source: "agent"}, observability.Options{Validate: agent.ValidateEvent, Secrets: secrets})
+	version := 2
+	if exposure.Pinned() {
+		version = 3
+	}
+	w, e := observability.New(filepath.Join(args[6], "events.jsonl"), observability.Context{RunID: auth.RunID, AttemptID: auth.AttemptID, Source: "agent"}, observability.Options{Validate: agent.ValidateEvent, Secrets: secrets, SchemaVersion: version})
 	if e != nil {
 		return e
 	}

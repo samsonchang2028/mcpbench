@@ -64,7 +64,11 @@ func (r Runner) RunWith(ctx context.Context, q AgentRequest, a AuthInput, x Expo
 func (r Runner) run(ctx context.Context, q AgentRequest, a AuthInput, hosted bool, caller Caller, x Exposure) (out AgentResult, err error) {
 	out = AgentResult{1, q.RunID, q.AttemptID, "failed", FinalAnswer{RecordIDs: []string{}}, Counts{}}
 	b, _ := json.Marshal(q)
-	if (!hosted && Validate("AgentRequest", b) != nil) || q.Strategy != "full_context" || validateAuth(a, q.RunID, q.AttemptID, "agent") != nil || (r.Model == nil && caller == nil) || r.Tools == nil || r.Events == nil || x.Selector == nil {
+	if (!hosted && Validate("AgentRequest", b) != nil) || checkPin(x, q, hosted) != nil || validateAuth(a, q.RunID, q.AttemptID, "agent") != nil || (r.Model == nil && caller == nil) || r.Tools == nil || r.Events == nil || (x.Selector == nil && !x.pinned) {
+		return out, invalid
+	}
+	// The stream's producer version is fixed: v3 exactly for pinned exposures.
+	if x.pinned != (r.Events.SchemaVersion() == 3) {
 		return out, invalid
 	}
 	if strings.Contains(q.Prompt, a.Capability) || strings.Contains(q.Prompt, a.IdempotencyKey) {
@@ -94,8 +98,10 @@ func (r Runner) run(ctx context.Context, q AgentRequest, a AuthInput, hosted boo
 	}
 	// Select once, before the first model turn: the prompt is the query and the
 	// history is empty. A selector error is terminal and never falls back.
-	sel := selectTools(ctx, x, q, catalog)
+	sel := selectTools(ctx, x, q, catalog, callerRouter{caller: caller, q: q, hosted: hosted, events: r.Events})
 	if sel.stage == "retrieval" {
+		// A dispatched routing call is counted even though selection failed.
+		out.Counts.ModelCalls += max(sel.trace.ModelCalls, 0)
 		if e := emit(r.Events, "failure", "retrieval", "error", "", map[string]any{"failure": tree(failure(sel.code, "retrieval", "", "terminal"))}); e != nil {
 			return out, e
 		}
@@ -117,11 +123,15 @@ func (r Runner) run(ctx context.Context, q AgentRequest, a AuthInput, hosted boo
 		authorized = append(authorized, id)
 	}
 	schemas, _ := json.Marshal(tools)
-	if e := emit(r.Events, "retrieval.completed", "retrieval", "ok", "", map[string]any{
+	data := map[string]any{
 		"exposed_tool_ids": exposed, "authorized_tool_ids": authorized,
 		"catalog_hash": q.CatalogHash, "query_hash": hash([]byte(q.Prompt)),
 		"schema_hash": hash(schemas), "duration_ms": sel.duration,
-	}); e != nil {
+	}
+	if x.pinned {
+		pinnedEventData(data, x, q, sel)
+	}
+	if e := emit(r.Events, "retrieval.completed", "retrieval", "ok", "", data); e != nil {
 		return out, e
 	}
 	if x.Trace != nil {

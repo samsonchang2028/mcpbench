@@ -24,7 +24,11 @@ type roundTrip func(*http.Request) (*http.Response, error)
 func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 func invocation(t *testing.T) hosted.Object {
 	t.Helper()
-	b, e := os.ReadFile("../../contracts/hosted/v1/invocation.example.json")
+	return invocationFrom(t, "../../contracts/hosted/v1/invocation.example.json")
+}
+func invocationFrom(t *testing.T, path string) hosted.Object {
+	t.Helper()
+	b, e := os.ReadFile(path)
 	if e != nil {
 		t.Fatal(e)
 	}

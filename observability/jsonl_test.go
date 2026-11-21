@@ -415,3 +415,22 @@ func TestWriterInvocationUUID(t *testing.T) {
 		t.Fatal("invocation identity")
 	}
 }
+func TestSchemaVersionOption(t *testing.T) {
+	for _, bad := range []int{1, 4, -2} {
+		if _, err := New(filepath.Join(t.TempDir(), "events"), Context{"run-test", "attempt-test", "agent"}, Options{Validate: contract(t), SchemaVersion: bad}); err != LogError("schema_version") {
+			t.Fatalf("version %d: %v", bad, err)
+		}
+	}
+	for version, want := range map[int]float64{0: 2, 2: 2, 3: 3} {
+		writer, path := makeWriter(t, Options{SchemaVersion: version})
+		if err := writer.Emit(failure("versioned")); err != nil {
+			t.Fatal(err)
+		}
+		if err := writer.Close(); err != nil {
+			t.Fatal(err)
+		}
+		if got := readEvents(t, path)[0]["schema_version"]; got != want {
+			t.Fatalf("option %d wrote schema_version %v", version, got)
+		}
+	}
+}
