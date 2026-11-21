@@ -95,6 +95,8 @@ Progress (root, 2026-11-20; independent R/V waived by user, offline checks only)
   c8e587d (agent `sha256:882dd2e680b…`); state/reviews/T044-build-20261121.md. UNRUN:
   live probe (credits $0); runbook state/reviews/T044-probe-runbook.md,
   scripts/t044-probe/run_t044_probe.py (Supervisor + monitor.json; build-only mode).
+- T023 RUNBOOK scripts/t023-live/run_t023_invoice.py (smoke-invoice; shared hosted_runner).
+  UNRUN until T022 + credits.
 - SCALE CODE INTEGRATED b884e4c..10878e2: hash-pinned 100/1000 MCP mocks,
   server listing parity and agent catalog_size pins; go verify PASS. UNRUN: container
   serving, pilot.
