@@ -165,7 +165,7 @@ Details and exact candidate/test revisions remain in the linked reports.
 
 ## Open operator monitoring issue
 
-- **BUG-054 — Open P2 / pre-probe gate:** the ad hoc outer runtime monitor checks
+- **BUG-054 — Fixed (6199aa2, integrated 2026-11-21):** was open P2: the ad hoc outer runtime monitor checks
   completion only before sleeping. It can record an abort and attempt a signal
   after the runner has completed. The T021 retry exited0 with complete artifacts
   but retains its late resource flag; exact signal timing is unproved. Independent
