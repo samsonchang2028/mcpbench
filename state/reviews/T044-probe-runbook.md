@@ -2,6 +2,9 @@
 
 **Blocker:** OpenRouter `total_credits` is 0 (account usage ~$0.20 on key limit $5).
 
+**Preflight (no spend):** `.venv/bin/python3 scripts/t044-probe/preflight.py` — see
+`state/reviews/T022-readiness-preflight.md`.
+
 **When credits exist:**
 
 1. Fresh 60 s admission (script calls `launcher.resource_monitor.admission`).

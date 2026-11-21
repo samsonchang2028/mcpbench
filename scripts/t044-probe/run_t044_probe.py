@@ -41,6 +41,13 @@ def credits_ok():
     return float(data.get('total_credits', 0)) > float(data.get('total_usage', 0))
 
 
+def db_ready():
+    out = subprocess.check_output(
+        ['docker', 'ps', '--filter', 'label=com.docker.compose.project=mcpbench',
+         '--filter', 'label=com.docker.compose.service=db', '--format', '{{.Status}}'], text=True).strip()
+    require(out and 'healthy' in out, 5)
+
+
 def admit():
     sys.path.insert(0, str(ROOT))
     from launcher import resource_monitor as rm
@@ -66,9 +73,10 @@ def build_images():
                                      ('gateway', 'containers/go.Dockerfile', 'gateway'),
                                      ('agent', 'containers/go.Dockerfile', 'agent')):
         tag = f'mcpbench-{name}:t044-probe'
-        cmd = ['docker', 'build', '--pull=false', '-f', str(ROOT / dockerfile), '-t', tag]
+        cmd = ['docker', 'build', '--pull=false']
         if target:
-            cmd[4:4] = ['--target', target]
+            cmd += ['--target', target]
+        cmd += ['-f', str(ROOT / dockerfile), '-t', tag, str(ROOT)]
         subprocess.check_call(cmd, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
         rows[name] = subprocess.check_output(['docker', 'image', 'inspect', '-f', '{{.Id}}', tag], text=True).strip()
     doc = dict(head=head, images=rows, built_at=datetime.now(timezone.utc).isoformat())
@@ -101,6 +109,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     require(PASSFILE.is_file() and CONTROL.is_dir() and KEY.is_file(), 2)
     require(credits_ok(), 4)
+    db_ready()
     admit()
     images = build_images()
     stamp = datetime.now(timezone.utc).strftime('%Y%m%d-%H%M')
