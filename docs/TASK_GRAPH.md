@@ -92,7 +92,7 @@ Progress (root, 2026-11-20; independent R/V waived by user, offline checks only)
 - T044 CODE INTEGRATED f04acbe (task stays WAITING for the live probe): host OpenRouter
   evidence collector, attestation/settlement verifiers, --hosted-live, BUG-057 CA fix;
   review APPROVE state/reviews/T044-code-review.md. Build-only PASS 2026-11-21 on
-  d6d1d7b (`paid-live` agent `sha256:78c56879c886…`); state/reviews/T044-build-20261121.md. UNRUN:
+  8530ba3 (`paid-live` agent `sha256:bb3326d5cd51…`); state/reviews/T044-build-20261121.md. UNRUN:
   live probe (credits $0); runbook state/reviews/T044-probe-runbook.md,
   scripts/t044-probe/run_t044_probe.py (Supervisor + monitor.json; build-only mode).
 - T023 RUNBOOK scripts/t023-live/run_t023_invoice.py (smoke-invoice; shared hosted_runner).
