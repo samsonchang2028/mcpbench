@@ -17,6 +17,7 @@ WORKDIR /app
 ENV HOME=/nonexistent TMPDIR=/tmp
 
 FROM runtime AS agent
+COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=builder /out/agent /app/agent
 ENTRYPOINT ["/app/agent"]
 

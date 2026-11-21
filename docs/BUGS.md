@@ -196,6 +196,16 @@ Details and exact candidate/test revisions remain in the linked reports.
   fixture ID/tenant and all bootstrap/migration/oracle bytes. Independent tests
   now read/pin actual bootstrap constraints; fresh actual peer PG proof remains.
 
+## T044 finding
+
+- **BUG-057 — Open P1 / pre-probe:** the agent image runtime stage (debian
+  bookworm-slim) has no CA bundle and the Go OpenRouter client embeds no roots,
+  so the first hosted call would fail TLS verification after the grant is
+  committed, holding it for operator reconciliation. Found by inspecting image
+  sha256:499d0db… (`/etc/ssl/certs/ca-certificates.crt` absent). Candidate fix
+  copies the builder's pinned bookworm CA bundle into the agent stage only;
+  verification never relaxes. Needs a rebuilt agent image and the T044 probe.
+
 ## Updating this log
 
 Keep IDs stable. Add the trigger, impact, smallest correction and evidence for each
