@@ -1,4 +1,4 @@
-"""Strict offline validation for frozen v1 contracts and versioned Event v2.
+"""Strict offline validation for frozen v1 contracts, versioned Event v2 and the v3 batch.
 
 Shape checks, cross-field invariants and bounded wire parsing are all required.
 This module never proves a database transaction or settlement actually occurred.
@@ -25,6 +25,11 @@ MAX_INTEGER = 9_007_199_254_740_991
 SCHEMA = json.loads((ROOT / "v1/schema.json").read_text())
 SCHEMA_ID = SCHEMA["$id"]
 EVENT_V2 = json.loads((ROOT / "v2/event.schema.json").read_text())
+V3 = json.loads((ROOT / "v3/schema.json").read_text())
+# Versioned v3 entrypoints: AgentRequest/Event dispatch on schema_version 3;
+# StrategyBudgets exists only in v3.
+V3_VERSIONED = {"AgentRequest", "Event"}
+V3_ONLY = {"StrategyBudgets"}
 CATALOG = json.loads((ROOT / "v1/catalog.json").read_text())
 TOOLS = {tool["name"]: tool for tool in CATALOG["tools"]}
 CREATE = "billing_create_draft_invoice"
@@ -81,7 +86,8 @@ StrictValidator = validators.extend(
 )
 REGISTRY = (Registry(retrieve=_no_remote)
             .with_resource(SCHEMA_ID, Resource.from_contents(SCHEMA))
-            .with_resource(EVENT_V2["$id"], Resource.from_contents(EVENT_V2)))
+            .with_resource(EVENT_V2["$id"], Resource.from_contents(EVENT_V2))
+            .with_resource(V3["$id"], Resource.from_contents(V3)))
 
 
 def _pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -542,7 +548,7 @@ def validate_event_stream(events: list[dict[str, Any]]) -> None:
         source = event.get("stream_id", event["source"])
         producer = (event["schema_version"], event["source"])
         _require(producers.setdefault(source, producer) == producer, "producer identity changed")
-        event_key = (source, event["event_id"]) if event["schema_version"] == 2 else event["event_id"]
+        event_key = (source, event["event_id"]) if event["schema_version"] in (2, 3) else event["event_id"]
         _require(event_key not in seen, "duplicate event ID")
         seen.add(event_key)
         _require(event["sequence"] == sequence.get(source, 0) + 1, "source sequence gap or reorder")
@@ -670,19 +676,28 @@ def validate(name: str, value: Any) -> None:
         from .hosted_validate import validate as validate_hosted
         validate_hosted(name, value)
         return
-    _require(name in SCHEMA["$defs"], "unknown contract")
+    _require(name in SCHEMA["$defs"] or name in V3_ONLY, "unknown contract")
     _walk(value)
     if name == "EventStream":
         _semantics(name, value)
         return
-    schema_id = EVENT_V2["$id"] if name == "Event" and isinstance(value, dict) and value.get("schema_version") == 2 else SCHEMA_ID
+    version = value.get("schema_version") if isinstance(value, dict) else None
+    v3 = name in V3_ONLY or (name in V3_VERSIONED and version == 3)
+    schema_id = EVENT_V2["$id"] if name == "Event" and version == 2 else V3["$id"] if v3 else SCHEMA_ID
     validator = StrictValidator({"$ref": schema_id + "#/$defs/" + name}, registry=REGISTRY, format_checker=FORMATS)
     errors = list(validator.iter_errors(value))
     if errors:
         raise ContractError("schema violation in " + name)
     if name not in PRIVATE:
         _no_secret_keys(value)
+    if name in V3_ONLY:
+        from .v3_validate import semantics
+        semantics(name, value)
+        return
     _semantics(name, value)
+    if v3:
+        from .v3_validate import semantics
+        semantics(name, value)
 
 
 def validate_task_fixture(task: dict[str, Any], fixture: dict[str, Any]) -> None:
@@ -749,7 +764,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     from .hosted_validate import ENTRYPOINTS
     from . import validate as contracts_api
-    parser.add_argument("contract", choices=sorted(set(SCHEMA["$defs"]) | ENTRYPOINTS))
+    parser.add_argument("contract", choices=sorted(set(SCHEMA["$defs"]) | ENTRYPOINTS | V3_ONLY))
     parser.add_argument("file")
     args = parser.parse_args()
     try:

@@ -261,5 +261,45 @@
         "file": "retrieval/v1/selection-trace.example.json"
       }
     ]
+  },
+  "v3": {
+    "schema_file": "v3/schema.json",
+    "schema_id": "https://mcpbench.local/contracts/v3/schema.json",
+    "schema_sha256": "94135681f8b8f0be0ce563bbf6ed48ae1b3e05c28936f04a2c23ff78afe848c9",
+    "validator_file": "v3_validate.py",
+    "entrypoints": [
+      "AgentRequest",
+      "Event",
+      "EventStream",
+      "StrategyBudgets"
+    ],
+    "strategy_budgets_file": "v3/strategy-budgets.json",
+    "strategy_budgets_sha256": "7c71dbdeaa6cf0f371069f8e50b57701e95c84fa64047a44773eaa95d697aa2e",
+    "examples": [
+      {
+        "contract": "AgentRequest",
+        "file": "v3/agent-request.example.json"
+      },
+      {
+        "contract": "Event",
+        "file": "v3/event-retrieval-full-context.example.json"
+      },
+      {
+        "contract": "Event",
+        "file": "v3/event-retrieval-semantic.example.json"
+      },
+      {
+        "contract": "Event",
+        "file": "v3/event-retrieval-hybrid.example.json"
+      },
+      {
+        "contract": "Event",
+        "file": "v3/event-retrieval-hierarchical.example.json"
+      },
+      {
+        "contract": "StrategyBudgets",
+        "file": "v3/strategy-budgets.json"
+      }
+    ]
   }
 }

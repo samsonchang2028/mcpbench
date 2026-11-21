@@ -1,0 +1,194 @@
+{
+  "schema_version": 3,
+  "run_id": "run-example-001",
+  "attempt_id": "attempt-example-001",
+  "event_id": "agent-2",
+  "source": "agent",
+  "sequence": 2,
+  "timestamp": "2026-11-07T23:00:00Z",
+  "event_type": "retrieval.completed",
+  "phase": "retrieval",
+  "status": "ok",
+  "elapsed_ms": 3,
+  "stream_id": "a72f907b-59ba-45bf-8ed5-4f292c7902de",
+  "data": {
+    "exposed_tool_ids": [
+      "billing_create_draft_invoice",
+      "billing_list_invoices",
+      "billing_list_items",
+      "billing_list_customers",
+      "billing_get_invoice"
+    ],
+    "authorized_tool_ids": [
+      "billing_create_draft_invoice",
+      "billing_get_customer",
+      "billing_get_invoice",
+      "billing_get_project",
+      "billing_get_timesheet",
+      "billing_list_customers",
+      "billing_list_invoices",
+      "billing_list_items",
+      "billing_list_projects",
+      "billing_list_timesheets"
+    ],
+    "catalog_hash": "ba4fd63a813139a67c1ff960dbb29589f11fa12b821875f0ad73172482d2137b",
+    "query_hash": "09ebfa26aef330fc942da8be63953ba244eec8896d47ef1d9abf9d9d98d92825",
+    "schema_hash": "3333333333333333333333333333333333333333333333333333333333333333",
+    "duration_ms": 1.5,
+    "protocol_id": "mcpbench-retrieval-v1",
+    "strategy": "hybrid",
+    "exposure": "hybrid",
+    "catalog_size": 10,
+    "k": 5,
+    "denied_count": 0,
+    "selected": [
+      {
+        "tool_id": "billing_create_draft_invoice",
+        "score": 0.03278688524590164
+      },
+      {
+        "tool_id": "billing_list_invoices",
+        "score": 0.031754032258064516
+      },
+      {
+        "tool_id": "billing_list_items",
+        "score": 0.031754032258064516
+      },
+      {
+        "tool_id": "billing_list_customers",
+        "score": 0.03125763125763126
+      },
+      {
+        "tool_id": "billing_get_invoice",
+        "score": 0.015873015873015872
+      }
+    ],
+    "index_sha256": "6fb1b38c37cee10a6d689471ca8776f5ce30cd19a56b12134359f111625716de",
+    "embedder_config_sha256": "992bfcf30c654438f3130fae1feb35ff2e82d1829f513570786c49c8fe6ed2f6",
+    "embedder": {
+      "model_id": "mcpbench-dev-hash",
+      "version": "1",
+      "dimension": 256,
+      "normalization": "l2",
+      "config_sha256": "992bfcf30c654438f3130fae1feb35ff2e82d1829f513570786c49c8fe6ed2f6",
+      "development_only": true
+    },
+    "semantic_findings": false,
+    "cost": {
+      "embedding_calls": 1,
+      "embedding_tokens": null,
+      "model_calls": 0,
+      "routing_prompt_tokens": 0,
+      "routing_completion_tokens": 0,
+      "duration_us": 760
+    },
+    "detail": {
+      "kind": "hybrid",
+      "hybrid": {
+        "rrf_constant": 60,
+        "keyword_list_len": 4,
+        "vector_list_len": 10,
+        "candidates": [
+          {
+            "tool_id": "billing_create_draft_invoice",
+            "bm25_score": 3.0,
+            "bm25_rank": 1,
+            "cosine_score": 0.65,
+            "vector_rank": 1,
+            "fused_score": 0.03278688524590164,
+            "fused_rank": 1
+          },
+          {
+            "tool_id": "billing_list_invoices",
+            "bm25_score": 0.75,
+            "bm25_rank": 4,
+            "cosine_score": 0.6,
+            "vector_rank": 2,
+            "fused_score": 0.031754032258064516,
+            "fused_rank": 2
+          },
+          {
+            "tool_id": "billing_list_items",
+            "bm25_score": 1.5,
+            "bm25_rank": 2,
+            "cosine_score": 0.5,
+            "vector_rank": 4,
+            "fused_score": 0.031754032258064516,
+            "fused_rank": 3
+          },
+          {
+            "tool_id": "billing_list_customers",
+            "bm25_score": 1.0,
+            "bm25_rank": 3,
+            "cosine_score": 0.45,
+            "vector_rank": 5,
+            "fused_score": 0.03125763125763126,
+            "fused_rank": 4
+          },
+          {
+            "tool_id": "billing_get_invoice",
+            "bm25_score": 0,
+            "bm25_rank": 0,
+            "cosine_score": 0.55,
+            "vector_rank": 3,
+            "fused_score": 0.015873015873015872,
+            "fused_rank": 5
+          },
+          {
+            "tool_id": "billing_get_customer",
+            "bm25_score": 0,
+            "bm25_rank": 0,
+            "cosine_score": 0.4,
+            "vector_rank": 6,
+            "fused_score": 0.015151515151515152,
+            "fused_rank": 6
+          },
+          {
+            "tool_id": "billing_get_project",
+            "bm25_score": 0,
+            "bm25_rank": 0,
+            "cosine_score": 0.35,
+            "vector_rank": 7,
+            "fused_score": 0.014925373134328358,
+            "fused_rank": 7
+          },
+          {
+            "tool_id": "billing_get_timesheet",
+            "bm25_score": 0,
+            "bm25_rank": 0,
+            "cosine_score": 0.3,
+            "vector_rank": 8,
+            "fused_score": 0.014705882352941176,
+            "fused_rank": 8
+          },
+          {
+            "tool_id": "billing_list_projects",
+            "bm25_score": 0,
+            "bm25_rank": 0,
+            "cosine_score": 0.25,
+            "vector_rank": 9,
+            "fused_score": 0.014492753623188406,
+            "fused_rank": 9
+          },
+          {
+            "tool_id": "billing_list_timesheets",
+            "bm25_score": 0,
+            "bm25_rank": 0,
+            "cosine_score": 0.2,
+            "vector_rank": 10,
+            "fused_score": 0.014285714285714285,
+            "fused_rank": 10
+          }
+        ],
+        "stages_us": {
+          "prefilter_us": 5,
+          "index_check_us": 8,
+          "bm25_us": 20,
+          "embedding_us": 700,
+          "cosine_us": 15,
+          "fusion_us": 6
+        }
+      }
+    }
+  }
+}

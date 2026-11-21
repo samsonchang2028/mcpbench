@@ -1,0 +1,3891 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mcpbench.local/contracts/v3/schema.json",
+  "title": "MCPBench contracts v3: AgentRequest exposure pins, Event v3 retrieval.completed, strategy budgets (other definitions retain v1/v2 shapes)",
+  "$defs": {
+    "Identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9-]{0,63}$"
+    },
+    "BusinessID": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Z][A-Z0-9_-]{0,63}$"
+    },
+    "SHA256": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "Date": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    },
+    "UTC": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\\.[0-9]{1,6})?Z$"
+    },
+    "Money": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "ToolID": {
+      "enum": [
+        "billing_list_customers",
+        "billing_list_items",
+        "billing_create_draft_invoice",
+        "billing_get_customer",
+        "billing_list_projects",
+        "billing_get_project",
+        "billing_list_timesheets",
+        "billing_get_timesheet",
+        "billing_list_invoices",
+        "billing_get_invoice"
+      ]
+    },
+    "Customer": {
+      "type": "object",
+      "properties": {
+        "customer_id": {
+          "$ref": "#/$defs/BusinessID"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "active": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "customer_id",
+        "name",
+        "active"
+      ],
+      "additionalProperties": false
+    },
+    "Item": {
+      "type": "object",
+      "properties": {
+        "item_id": {
+          "$ref": "#/$defs/BusinessID"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "unit": {
+          "enum": [
+            "hour",
+            "unit"
+          ]
+        },
+        "currency": {
+          "const": "USD"
+        },
+        "unit_price_cents": {
+          "$ref": "#/$defs/Money"
+        },
+        "active": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "item_id",
+        "name",
+        "unit",
+        "currency",
+        "unit_price_cents",
+        "active"
+      ],
+      "additionalProperties": false
+    },
+    "Project": {
+      "type": "object",
+      "properties": {
+        "project_id": {
+          "$ref": "#/$defs/BusinessID"
+        },
+        "customer_id": {
+          "$ref": "#/$defs/BusinessID"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "active": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "project_id",
+        "customer_id",
+        "name",
+        "active"
+      ],
+      "additionalProperties": false
+    },
+    "Timesheet": {
+      "type": "object",
+      "properties": {
+        "timesheet_id": {
+          "$ref": "#/$defs/BusinessID"
+        },
+        "project_id": {
+          "$ref": "#/$defs/BusinessID"
+        },
+        "item_id": {
+          "$ref": "#/$defs/BusinessID"
+        },
+        "work_date": {
+          "$ref": "#/$defs/Date"
+        },
+        "minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1440
+        },
+        "billable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "timesheet_id",
+        "project_id",
+        "item_id",
+        "work_date",
+        "minutes",
+        "billable"
+      ],
+      "additionalProperties": false
+    },
+    "CreateLine": {
+      "type": "object",
+      "properties": {
+        "item_id": {
+          "$ref": "#/$defs/BusinessID"
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        }
+      },
+      "required": [
+        "item_id",
+        "quantity"
+      ],
+      "additionalProperties": false
+    },
+    "CreateDraftArgs": {
+      "type": "object",
+      "properties": {
+        "customer_id": {
+          "$ref": "#/$defs/BusinessID"
+        },
+        "invoice_date": {
+          "$ref": "#/$defs/Date"
+        },
+        "due_date": {
+          "$ref": "#/$defs/Date"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CreateLine"
+          },
+          "minItems": 1,
+          "maxItems": 10
+        }
+      },
+      "required": [
+        "customer_id",
+        "invoice_date",
+        "due_date",
+        "lines"
+      ],
+      "additionalProperties": false
+    },
+    "Invoice": {
+      "type": "object",
+      "properties": {
+        "invoice_id": {
+          "$ref": "#/$defs/BusinessID"
+        },
+        "customer_id": {
+          "$ref": "#/$defs/BusinessID"
+        },
+        "invoice_date": {
+          "$ref": "#/$defs/Date"
+        },
+        "due_date": {
+          "$ref": "#/$defs/Date"
+        },
+        "currency": {
+          "const": "USD"
+        },
+        "status": {
+          "const": "draft"
+        },
+        "subtotal_cents": {
+          "$ref": "#/$defs/Money"
+        },
+        "tax_cents": {
+          "const": 0,
+          "type": "integer"
+        },
+        "total_cents": {
+          "$ref": "#/$defs/Money"
+        },
+        "created_at": {
+          "$ref": "#/$defs/UTC"
+        }
+      },
+      "required": [
+        "invoice_id",
+        "customer_id",
+        "invoice_date",
+        "due_date",
+        "currency",
+        "status",
+        "subtotal_cents",
+        "tax_cents",
+        "total_cents",
+        "created_at"
+      ],
+      "additionalProperties": false
+    },
+    "InvoiceLine": {
+      "type": "object",
+      "properties": {
+        "line_id": {
+          "$ref": "#/$defs/BusinessID"
+        },
+        "invoice_id": {
+          "$ref": "#/$defs/BusinessID"
+        },
+        "item_id": {
+          "$ref": "#/$defs/BusinessID"
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "unit_price_cents": {
+          "$ref": "#/$defs/Money"
+        },
+        "line_total_cents": {
+          "$ref": "#/$defs/Money"
+        },
+        "line_number": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        }
+      },
+      "required": [
+        "line_id",
+        "invoice_id",
+        "item_id",
+        "quantity",
+        "unit_price_cents",
+        "line_total_cents",
+        "line_number"
+      ],
+      "additionalProperties": false
+    },
+    "DraftOutput": {
+      "type": "object",
+      "properties": {
+        "invoice": {
+          "$ref": "#/$defs/Invoice"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InvoiceLine"
+          },
+          "minItems": 1,
+          "maxItems": 10
+        }
+      },
+      "required": [
+        "invoice",
+        "lines"
+      ],
+      "additionalProperties": false
+    },
+    "EmptyArgs": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "GetCustomerArgs": {
+      "type": "object",
+      "properties": {
+        "customer_id": {
+          "$ref": "#/$defs/BusinessID"
+        }
+      },
+      "required": [
+        "customer_id"
+      ],
+      "additionalProperties": false
+    },
+    "GetProjectArgs": {
+      "type": "object",
+      "properties": {
+        "project_id": {
+          "$ref": "#/$defs/BusinessID"
+        }
+      },
+      "required": [
+        "project_id"
+      ],
+      "additionalProperties": false
+    },
+    "GetTimesheetArgs": {
+      "type": "object",
+      "properties": {
+        "timesheet_id": {
+          "$ref": "#/$defs/BusinessID"
+        }
+      },
+      "required": [
+        "timesheet_id"
+      ],
+      "additionalProperties": false
+    },
+    "GetInvoiceArgs": {
+      "type": "object",
+      "properties": {
+        "invoice_id": {
+          "$ref": "#/$defs/BusinessID"
+        }
+      },
+      "required": [
+        "invoice_id"
+      ],
+      "additionalProperties": false
+    },
+    "ListProjectsArgs": {
+      "type": "object",
+      "properties": {
+        "customer_id": {
+          "$ref": "#/$defs/BusinessID"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "cursor": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "ListTimesheetsArgs": {
+      "type": "object",
+      "properties": {
+        "customer_id": {
+          "$ref": "#/$defs/BusinessID"
+        },
+        "project_id": {
+          "$ref": "#/$defs/BusinessID"
+        },
+        "date_from": {
+          "$ref": "#/$defs/Date"
+        },
+        "date_to": {
+          "$ref": "#/$defs/Date"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "cursor": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "ListInvoicesArgs": {
+      "type": "object",
+      "properties": {
+        "customer_id": {
+          "$ref": "#/$defs/BusinessID"
+        },
+        "status": {
+          "const": "draft"
+        },
+        "date_from": {
+          "$ref": "#/$defs/Date"
+        },
+        "date_to": {
+          "$ref": "#/$defs/Date"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "cursor": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "ListCustomerOutput": {
+      "type": "object",
+      "properties": {
+        "customers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Customer"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "customers"
+      ],
+      "additionalProperties": false
+    },
+    "ListItemOutput": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Item"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        }
+      },
+      "required": [
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "ListProjectOutput": {
+      "type": "object",
+      "properties": {
+        "projects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Project"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "projects",
+        "next_cursor"
+      ],
+      "additionalProperties": false
+    },
+    "ListTimesheetOutput": {
+      "type": "object",
+      "properties": {
+        "timesheets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Timesheet"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "timesheets",
+        "next_cursor"
+      ],
+      "additionalProperties": false
+    },
+    "ListInvoiceOutput": {
+      "type": "object",
+      "properties": {
+        "invoices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Invoice"
+          },
+          "minItems": 0,
+          "maxItems": 100
+        },
+        "next_cursor": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "invoices",
+        "next_cursor"
+      ],
+      "additionalProperties": false
+    },
+    "GetCustomerOutput": {
+      "type": "object",
+      "properties": {
+        "customer": {
+          "$ref": "#/$defs/Customer"
+        }
+      },
+      "required": [
+        "customer"
+      ],
+      "additionalProperties": false
+    },
+    "GetProjectOutput": {
+      "type": "object",
+      "properties": {
+        "project": {
+          "$ref": "#/$defs/Project"
+        }
+      },
+      "required": [
+        "project"
+      ],
+      "additionalProperties": false
+    },
+    "GetTimesheetOutput": {
+      "type": "object",
+      "properties": {
+        "timesheet": {
+          "$ref": "#/$defs/Timesheet"
+        }
+      },
+      "required": [
+        "timesheet"
+      ],
+      "additionalProperties": false
+    },
+    "GetInvoiceOutput": {
+      "$ref": "#/$defs/DraftOutput"
+    },
+    "ToolError": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "enum": [
+            "invalid_arguments",
+            "not_found",
+            "inactive_record",
+            "authorization_denied",
+            "protocol_error",
+            "tool_error",
+            "db_error",
+            "tool_timeout",
+            "idempotency_conflict",
+            "verification_not_replayable",
+            "budget_exhausted"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "code": {
+                "not": {
+                  "enum": [
+                    "db_error",
+                    "tool_timeout"
+                  ]
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "retryable": {
+                "const": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ToolResult": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "tool_id": {
+              "const": "billing_list_customers"
+            },
+            "is_error": {
+              "const": false
+            },
+            "result": {
+              "$ref": "#/$defs/ListCustomerOutput"
+            }
+          },
+          "required": [
+            "tool_id",
+            "is_error",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool_id": {
+              "const": "billing_list_items"
+            },
+            "is_error": {
+              "const": false
+            },
+            "result": {
+              "$ref": "#/$defs/ListItemOutput"
+            }
+          },
+          "required": [
+            "tool_id",
+            "is_error",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool_id": {
+              "const": "billing_create_draft_invoice"
+            },
+            "is_error": {
+              "const": false
+            },
+            "result": {
+              "$ref": "#/$defs/DraftOutput"
+            }
+          },
+          "required": [
+            "tool_id",
+            "is_error",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool_id": {
+              "const": "billing_get_customer"
+            },
+            "is_error": {
+              "const": false
+            },
+            "result": {
+              "$ref": "#/$defs/GetCustomerOutput"
+            }
+          },
+          "required": [
+            "tool_id",
+            "is_error",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool_id": {
+              "const": "billing_list_projects"
+            },
+            "is_error": {
+              "const": false
+            },
+            "result": {
+              "$ref": "#/$defs/ListProjectOutput"
+            }
+          },
+          "required": [
+            "tool_id",
+            "is_error",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool_id": {
+              "const": "billing_get_project"
+            },
+            "is_error": {
+              "const": false
+            },
+            "result": {
+              "$ref": "#/$defs/GetProjectOutput"
+            }
+          },
+          "required": [
+            "tool_id",
+            "is_error",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool_id": {
+              "const": "billing_list_timesheets"
+            },
+            "is_error": {
+              "const": false
+            },
+            "result": {
+              "$ref": "#/$defs/ListTimesheetOutput"
+            }
+          },
+          "required": [
+            "tool_id",
+            "is_error",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool_id": {
+              "const": "billing_get_timesheet"
+            },
+            "is_error": {
+              "const": false
+            },
+            "result": {
+              "$ref": "#/$defs/GetTimesheetOutput"
+            }
+          },
+          "required": [
+            "tool_id",
+            "is_error",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool_id": {
+              "const": "billing_list_invoices"
+            },
+            "is_error": {
+              "const": false
+            },
+            "result": {
+              "$ref": "#/$defs/ListInvoiceOutput"
+            }
+          },
+          "required": [
+            "tool_id",
+            "is_error",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool_id": {
+              "const": "billing_get_invoice"
+            },
+            "is_error": {
+              "const": false
+            },
+            "result": {
+              "$ref": "#/$defs/GetInvoiceOutput"
+            }
+          },
+          "required": [
+            "tool_id",
+            "is_error",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "tool_id": {
+              "$ref": "#/$defs/ToolID"
+            },
+            "is_error": {
+              "const": true
+            },
+            "error": {
+              "$ref": "#/$defs/ToolError"
+            }
+          },
+          "required": [
+            "tool_id",
+            "is_error",
+            "error"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "FinalAnswer": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 16384
+        },
+        "invoice_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BusinessID"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "record_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BusinessID"
+          },
+          "minItems": 0,
+          "maxItems": 100,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "text",
+        "invoice_id",
+        "record_ids"
+      ],
+      "additionalProperties": false
+    },
+    "Counts": {
+      "type": "object",
+      "properties": {
+        "model_calls": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "tool_calls": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "retries": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        }
+      },
+      "required": [
+        "model_calls",
+        "tool_calls",
+        "retries"
+      ],
+      "additionalProperties": false
+    },
+    "AgentResult": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1,
+          "type": "integer"
+        },
+        "run_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "attempt_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "status": {
+          "enum": [
+            "completed",
+            "failed",
+            "timeout",
+            "interrupted"
+          ]
+        },
+        "final_answer": {
+          "$ref": "#/$defs/FinalAnswer"
+        },
+        "counts": {
+          "$ref": "#/$defs/Counts"
+        }
+      },
+      "required": [
+        "schema_version",
+        "run_id",
+        "attempt_id",
+        "status",
+        "final_answer",
+        "counts"
+      ],
+      "additionalProperties": false
+    },
+    "FenceReceipt": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1,
+          "type": "integer"
+        },
+        "run_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "attempt_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "fence": {
+          "enum": [
+            "agent",
+            "verifier"
+          ]
+        },
+        "status": {
+          "enum": [
+            "settled",
+            "unknown"
+          ]
+        },
+        "generation": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "phase": {
+          "anyOf": [
+            {
+              "enum": [
+                "agent_sealed",
+                "final_sealed"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "commit_acknowledged": {
+          "type": "boolean"
+        },
+        "committed_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/UTC"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "remaining_inflight": {
+          "anyOf": [
+            {
+              "const": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "elapsed_ms": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 86400000
+        }
+      },
+      "required": [
+        "schema_version",
+        "run_id",
+        "attempt_id",
+        "fence",
+        "status",
+        "generation",
+        "phase",
+        "commit_acknowledged",
+        "committed_at",
+        "remaining_inflight",
+        "elapsed_ms"
+      ],
+      "additionalProperties": false
+    },
+    "Failure": {
+      "type": "object",
+      "properties": {
+        "stage": {
+          "enum": [
+            "admission",
+            "prepare",
+            "retrieval",
+            "agent",
+            "execution",
+            "grading",
+            "verification",
+            "cleanup",
+            "operations"
+          ]
+        },
+        "code": {
+          "enum": [
+            "admission_blocked",
+            "fixture_invalid",
+            "prepare_failed",
+            "reset_failed",
+            "required_tool_missing",
+            "retrieval_unavailable",
+            "index_stale",
+            "context_overflow",
+            "model_unsupported",
+            "unknown_tool",
+            "invalid_arguments",
+            "unauthorized_attempt",
+            "no_result",
+            "answer_invalid",
+            "model_timeout",
+            "budget_exhausted",
+            "protocol_error",
+            "authorization_denied",
+            "tool_error",
+            "db_error",
+            "tool_timeout",
+            "idempotency_conflict",
+            "state_incorrect",
+            "unexpected_write",
+            "grader_error",
+            "settlement_unknown",
+            "verification_failed",
+            "cleanup_failed",
+            "resource_abort",
+            "interrupted",
+            "artifact_incomplete",
+            "unauthorized_execution"
+          ]
+        },
+        "call_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "attribution": {
+          "enum": [
+            "observed",
+            "uncertain"
+          ]
+        },
+        "disposition": {
+          "enum": [
+            "terminal",
+            "recovered"
+          ]
+        }
+      },
+      "required": [
+        "stage",
+        "code",
+        "call_id",
+        "reason",
+        "attribution",
+        "disposition"
+      ],
+      "additionalProperties": false
+    },
+    "Event": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 3,
+          "type": "integer"
+        },
+        "run_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "attempt_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "event_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "source": {
+          "enum": [
+            "launcher",
+            "evaluator",
+            "agent",
+            "mcp"
+          ]
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "timestamp": {
+          "$ref": "#/$defs/UTC"
+        },
+        "event_type": {
+          "enum": [
+            "model.started",
+            "model.completed",
+            "model.failed",
+            "model.interrupted",
+            "tool.started",
+            "tool.completed",
+            "tool.failed",
+            "tool.interrupted",
+            "db.started",
+            "db.completed",
+            "db.failed",
+            "db.interrupted",
+            "retrieval.completed",
+            "fence.completed",
+            "grading.completed",
+            "process.exited",
+            "operation.interrupted",
+            "run.started",
+            "run.finished",
+            "agent.finished",
+            "cleanup.completed",
+            "failure"
+          ]
+        },
+        "phase": {
+          "enum": [
+            "admission",
+            "prepare",
+            "retrieval",
+            "agent",
+            "execution",
+            "grading",
+            "verification",
+            "cleanup",
+            "operations"
+          ]
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "error",
+            "interrupted"
+          ]
+        },
+        "elapsed_ms": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 86400000
+        },
+        "call_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "parent_call_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "data": {},
+        "stream_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "schema_version",
+        "run_id",
+        "attempt_id",
+        "event_id",
+        "source",
+        "sequence",
+        "timestamp",
+        "event_type",
+        "phase",
+        "status",
+        "elapsed_ms",
+        "data",
+        "stream_id"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "event_type": {
+                "const": "model.started"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/EventModelStarted"
+              },
+              "source": {
+                "enum": [
+                  "agent"
+                ]
+              },
+              "phase": {
+                "enum": [
+                  "agent"
+                ]
+              },
+              "status": {
+                "const": "ok"
+              }
+            },
+            "required": [
+              "call_id"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event_type": {
+                "const": "model.completed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/EventModelCompleted"
+              },
+              "source": {
+                "enum": [
+                  "agent"
+                ]
+              },
+              "phase": {
+                "enum": [
+                  "agent"
+                ]
+              },
+              "status": {
+                "const": "ok"
+              }
+            },
+            "required": [
+              "call_id"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event_type": {
+                "const": "model.failed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/EventModelFailed"
+              },
+              "source": {
+                "enum": [
+                  "agent"
+                ]
+              },
+              "phase": {
+                "enum": [
+                  "agent"
+                ]
+              },
+              "status": {
+                "const": "error"
+              }
+            },
+            "required": [
+              "call_id"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event_type": {
+                "const": "model.interrupted"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/EventModelInterrupted"
+              },
+              "source": {
+                "enum": [
+                  "agent"
+                ]
+              },
+              "phase": {
+                "enum": [
+                  "agent"
+                ]
+              },
+              "status": {
+                "const": "interrupted"
+              }
+            },
+            "required": [
+              "call_id"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event_type": {
+                "const": "tool.started"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/EventToolStarted"
+              },
+              "source": {
+                "enum": [
+                  "agent",
+                  "mcp"
+                ]
+              },
+              "phase": {
+                "enum": [
+                  "execution",
+                  "verification"
+                ]
+              },
+              "status": {
+                "const": "ok"
+              }
+            },
+            "required": [
+              "call_id"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event_type": {
+                "const": "tool.completed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/EventToolCompleted"
+              },
+              "source": {
+                "enum": [
+                  "agent",
+                  "mcp"
+                ]
+              },
+              "phase": {
+                "enum": [
+                  "execution",
+                  "verification"
+                ]
+              },
+              "status": {
+                "const": "ok"
+              }
+            },
+            "required": [
+              "call_id"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event_type": {
+                "const": "tool.failed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/EventToolFailed"
+              },
+              "source": {
+                "enum": [
+                  "agent",
+                  "mcp"
+                ]
+              },
+              "phase": {
+                "enum": [
+                  "execution",
+                  "verification"
+                ]
+              },
+              "status": {
+                "const": "error"
+              }
+            },
+            "required": [
+              "call_id"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event_type": {
+                "const": "tool.interrupted"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/EventToolInterrupted"
+              },
+              "source": {
+                "enum": [
+                  "agent",
+                  "mcp"
+                ]
+              },
+              "phase": {
+                "enum": [
+                  "execution",
+                  "verification"
+                ]
+              },
+              "status": {
+                "const": "interrupted"
+              }
+            },
+            "required": [
+              "call_id"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event_type": {
+                "const": "db.started"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/EventDbStarted"
+              },
+              "source": {
+                "enum": [
+                  "mcp",
+                  "evaluator"
+                ]
+              },
+              "phase": {
+                "enum": [
+                  "execution",
+                  "verification",
+                  "grading",
+                  "cleanup",
+                  "prepare"
+                ]
+              },
+              "status": {
+                "const": "ok"
+              }
+            },
+            "required": [
+              "call_id"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event_type": {
+                "const": "db.completed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/EventDbCompleted"
+              },
+              "source": {
+                "enum": [
+                  "mcp",
+                  "evaluator"
+                ]
+              },
+              "phase": {
+                "enum": [
+                  "execution",
+                  "verification",
+                  "grading",
+                  "cleanup",
+                  "prepare"
+                ]
+              },
+              "status": {
+                "const": "ok"
+              }
+            },
+            "required": [
+              "call_id"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event_type": {
+                "const": "db.failed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/EventDbFailed"
+              },
+              "source": {
+                "enum": [
+                  "mcp",
+                  "evaluator"
+                ]
+              },
+              "phase": {
+                "enum": [
+                  "execution",
+                  "verification",
+                  "grading",
+                  "cleanup",
+                  "prepare"
+                ]
+              },
+              "status": {
+                "const": "error"
+              }
+            },
+            "required": [
+              "call_id"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event_type": {
+                "const": "db.interrupted"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/EventDbInterrupted"
+              },
+              "source": {
+                "enum": [
+                  "mcp",
+                  "evaluator"
+                ]
+              },
+              "phase": {
+                "enum": [
+                  "execution",
+                  "verification",
+                  "grading",
+                  "cleanup",
+                  "prepare"
+                ]
+              },
+              "status": {
+                "const": "interrupted"
+              }
+            },
+            "required": [
+              "call_id"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event_type": {
+                "const": "retrieval.completed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/EventRetrievalCompleted"
+              },
+              "source": {
+                "enum": [
+                  "agent"
+                ]
+              },
+              "phase": {
+                "enum": [
+                  "retrieval"
+                ]
+              },
+              "status": {
+                "const": "ok"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event_type": {
+                "const": "fence.completed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/EventFenceCompleted"
+              },
+              "source": {
+                "enum": [
+                  "evaluator"
+                ]
+              },
+              "phase": {
+                "enum": [
+                  "grading",
+                  "verification"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "ok",
+                  "error"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event_type": {
+                "const": "grading.completed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/EventGradingCompleted"
+              },
+              "source": {
+                "enum": [
+                  "evaluator"
+                ]
+              },
+              "phase": {
+                "enum": [
+                  "grading",
+                  "verification"
+                ]
+              },
+              "status": {
+                "const": "ok"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event_type": {
+                "const": "process.exited"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/EventProcessExited"
+              },
+              "source": {
+                "enum": [
+                  "launcher"
+                ]
+              },
+              "phase": {
+                "enum": [
+                  "operations"
+                ]
+              },
+              "status": {
+                "const": "ok"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event_type": {
+                "const": "operation.interrupted"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/EventOperationInterrupted"
+              },
+              "source": {
+                "enum": [
+                  "launcher"
+                ]
+              },
+              "phase": {
+                "enum": [
+                  "operations"
+                ]
+              },
+              "status": {
+                "const": "interrupted"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event_type": {
+                "const": "run.started"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/EventRunStarted"
+              },
+              "source": {
+                "enum": [
+                  "launcher"
+                ]
+              },
+              "phase": {
+                "enum": [
+                  "prepare"
+                ]
+              },
+              "status": {
+                "const": "ok"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event_type": {
+                "const": "run.finished"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/EventRunFinished"
+              },
+              "source": {
+                "enum": [
+                  "launcher"
+                ]
+              },
+              "phase": {
+                "enum": [
+                  "cleanup"
+                ]
+              },
+              "status": {
+                "const": "ok"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event_type": {
+                "const": "agent.finished"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/EventAgentFinished"
+              },
+              "source": {
+                "enum": [
+                  "agent"
+                ]
+              },
+              "phase": {
+                "enum": [
+                  "agent"
+                ]
+              },
+              "status": {
+                "const": "ok"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event_type": {
+                "const": "cleanup.completed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/EventCleanupCompleted"
+              },
+              "source": {
+                "enum": [
+                  "evaluator"
+                ]
+              },
+              "phase": {
+                "enum": [
+                  "cleanup"
+                ]
+              },
+              "status": {
+                "const": "ok"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "event_type": {
+                "const": "failure"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "data": {
+                "$ref": "#/$defs/EventFailure"
+              },
+              "source": {
+                "enum": [
+                  "launcher",
+                  "evaluator",
+                  "agent",
+                  "mcp"
+                ]
+              },
+              "phase": {
+                "enum": [
+                  "admission",
+                  "prepare",
+                  "retrieval",
+                  "agent",
+                  "execution",
+                  "grading",
+                  "verification",
+                  "cleanup",
+                  "operations"
+                ]
+              },
+              "status": {
+                "const": "error"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Assertions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "$ref": "#/$defs/Identifier"
+          },
+          "pass": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "name",
+          "pass",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 0,
+      "maxItems": 1000
+    },
+    "ArtifactRef": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "maxLength": 256,
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}(?:/[a-z0-9][a-z0-9_-]{0,63}){0,2}/[a-z0-9][a-z0-9_.-]{0,63}\\.(?:json|jsonl)$"
+        },
+        "sha256": {
+          "$ref": "#/$defs/SHA256"
+        },
+        "bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1048576
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "bytes"
+      ],
+      "additionalProperties": false
+    },
+    "PostAgentBudget": {
+      "type": "object",
+      "properties": {
+        "anchor_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "started_at": {
+          "$ref": "#/$defs/UTC"
+        },
+        "deadline_at": {
+          "$ref": "#/$defs/UTC"
+        },
+        "elapsed_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400000
+        },
+        "remaining_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 30000
+        },
+        "operation_timeout_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000
+        }
+      },
+      "required": [
+        "anchor_id",
+        "started_at",
+        "deadline_at",
+        "elapsed_ms",
+        "remaining_ms",
+        "operation_timeout_ms"
+      ],
+      "additionalProperties": false
+    },
+    "ProcessExit": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1,
+          "type": "integer"
+        },
+        "run_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "attempt_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "task_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "task_hash": {
+          "$ref": "#/$defs/SHA256"
+        },
+        "config_hash": {
+          "$ref": "#/$defs/SHA256"
+        },
+        "producer": {
+          "const": "launcher"
+        },
+        "child": {
+          "enum": [
+            "agent",
+            "evaluator",
+            "verifier"
+          ]
+        },
+        "phase": {
+          "enum": [
+            "run",
+            "verify",
+            "prepare",
+            "settle-grade",
+            "finalize"
+          ]
+        },
+        "termination": {
+          "enum": [
+            "exited",
+            "timed_out",
+            "terminated",
+            "spawn_failed"
+          ]
+        },
+        "exit_code": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "signal": {
+          "anyOf": [
+            {
+              "enum": [
+                "SIGTERM",
+                "SIGKILL"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "result_delivery": {
+          "enum": [
+            "complete",
+            "missing",
+            "partial",
+            "malformed",
+            "oversized"
+          ]
+        },
+        "result_ref": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ArtifactRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "duration_ms": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 86400000
+        },
+        "budget": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PostAgentBudget"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "result_message_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Identifier"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reaped": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "schema_version",
+        "run_id",
+        "attempt_id",
+        "task_id",
+        "task_hash",
+        "config_hash",
+        "producer",
+        "child",
+        "phase",
+        "termination",
+        "exit_code",
+        "signal",
+        "result_delivery",
+        "result_ref",
+        "duration_ms",
+        "budget",
+        "result_message_id",
+        "reaped"
+      ],
+      "additionalProperties": false
+    },
+    "EventModelStarted": {
+      "type": "object",
+      "properties": {
+        "model_digest": {
+          "$ref": "#/$defs/SHA256"
+        },
+        "prompt_hash": {
+          "$ref": "#/$defs/SHA256"
+        }
+      },
+      "required": [
+        "model_digest",
+        "prompt_hash"
+      ],
+      "additionalProperties": false
+    },
+    "EventModelCompleted": {
+      "type": "object",
+      "properties": {
+        "model_digest": {
+          "$ref": "#/$defs/SHA256"
+        },
+        "prompt_hash": {
+          "$ref": "#/$defs/SHA256"
+        },
+        "duration_ms": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 86400000
+        },
+        "prompt_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "output_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "counts_unavailable_reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "unsupported",
+                "missing_response"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "model_digest",
+        "prompt_hash",
+        "duration_ms",
+        "prompt_tokens",
+        "output_tokens",
+        "counts_unavailable_reason"
+      ],
+      "additionalProperties": false
+    },
+    "EventModelFailed": {
+      "type": "object",
+      "properties": {
+        "duration_ms": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 86400000
+        },
+        "failure": {
+          "$ref": "#/$defs/Failure"
+        },
+        "prompt_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "output_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "counts_unavailable_reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "unsupported",
+                "missing_response"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "duration_ms",
+        "failure",
+        "prompt_tokens",
+        "output_tokens",
+        "counts_unavailable_reason"
+      ],
+      "additionalProperties": false
+    },
+    "EventModelInterrupted": {
+      "type": "object",
+      "properties": {
+        "duration_ms": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 86400000
+        },
+        "reason": {
+          "enum": [
+            "deadline",
+            "cancelled",
+            "process_exit",
+            "artifact_limit"
+          ]
+        },
+        "prompt_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "output_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "counts_unavailable_reason": {
+          "anyOf": [
+            {
+              "enum": [
+                "unsupported",
+                "missing_response"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "duration_ms",
+        "reason",
+        "prompt_tokens",
+        "output_tokens",
+        "counts_unavailable_reason"
+      ],
+      "additionalProperties": false
+    },
+    "EventToolStarted": {
+      "type": "object",
+      "properties": {
+        "tool_id": {
+          "$ref": "#/$defs/ToolID"
+        },
+        "arguments": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CreateDraftArgs"
+            },
+            {
+              "$ref": "#/$defs/EmptyArgs"
+            },
+            {
+              "$ref": "#/$defs/GetCustomerArgs"
+            },
+            {
+              "$ref": "#/$defs/GetInvoiceArgs"
+            },
+            {
+              "$ref": "#/$defs/GetProjectArgs"
+            },
+            {
+              "$ref": "#/$defs/GetTimesheetArgs"
+            },
+            {
+              "$ref": "#/$defs/ListInvoicesArgs"
+            },
+            {
+              "$ref": "#/$defs/ListProjectsArgs"
+            },
+            {
+              "$ref": "#/$defs/ListTimesheetsArgs"
+            }
+          ]
+        },
+        "retry_index": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "tool_id",
+        "arguments",
+        "retry_index"
+      ],
+      "additionalProperties": false
+    },
+    "EventToolCompleted": {
+      "type": "object",
+      "properties": {
+        "tool_id": {
+          "$ref": "#/$defs/ToolID"
+        },
+        "duration_ms": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 86400000
+        },
+        "tool_result": {
+          "$ref": "#/$defs/ToolResult"
+        },
+        "invoice_id": {
+          "$ref": "#/$defs/BusinessID"
+        }
+      },
+      "required": [
+        "tool_id",
+        "duration_ms",
+        "tool_result"
+      ],
+      "additionalProperties": false
+    },
+    "EventToolFailed": {
+      "type": "object",
+      "properties": {
+        "tool_id": {
+          "$ref": "#/$defs/ToolID"
+        },
+        "duration_ms": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 86400000
+        },
+        "failure": {
+          "$ref": "#/$defs/Failure"
+        },
+        "tool_result": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ToolResult"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "tool_id",
+        "duration_ms",
+        "failure",
+        "tool_result"
+      ],
+      "additionalProperties": false
+    },
+    "EventToolInterrupted": {
+      "type": "object",
+      "properties": {
+        "tool_id": {
+          "$ref": "#/$defs/ToolID"
+        },
+        "duration_ms": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 86400000
+        },
+        "reason": {
+          "enum": [
+            "deadline",
+            "cancelled",
+            "process_exit",
+            "artifact_limit"
+          ]
+        }
+      },
+      "required": [
+        "tool_id",
+        "duration_ms",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "EventDbStarted": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "enum": [
+            "read_tool",
+            "create_draft",
+            "replay",
+            "snapshot",
+            "seal",
+            "reset"
+          ]
+        },
+        "transaction_id": {
+          "$ref": "#/$defs/Identifier"
+        }
+      },
+      "required": [
+        "operation",
+        "transaction_id"
+      ],
+      "additionalProperties": false
+    },
+    "EventDbCompleted": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "enum": [
+            "read_tool",
+            "create_draft",
+            "replay",
+            "snapshot",
+            "seal",
+            "reset"
+          ]
+        },
+        "transaction_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "duration_ms": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 86400000
+        },
+        "rows_affected": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "operation",
+        "transaction_id",
+        "duration_ms",
+        "rows_affected"
+      ],
+      "additionalProperties": false
+    },
+    "EventDbFailed": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "enum": [
+            "read_tool",
+            "create_draft",
+            "replay",
+            "snapshot",
+            "seal",
+            "reset"
+          ]
+        },
+        "transaction_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "duration_ms": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 86400000
+        },
+        "failure": {
+          "$ref": "#/$defs/Failure"
+        }
+      },
+      "required": [
+        "operation",
+        "transaction_id",
+        "duration_ms",
+        "failure"
+      ],
+      "additionalProperties": false
+    },
+    "EventDbInterrupted": {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "enum": [
+            "read_tool",
+            "create_draft",
+            "replay",
+            "snapshot",
+            "seal",
+            "reset"
+          ]
+        },
+        "transaction_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "duration_ms": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 86400000
+        },
+        "reason": {
+          "enum": [
+            "deadline",
+            "cancelled",
+            "process_exit",
+            "artifact_limit"
+          ]
+        }
+      },
+      "required": [
+        "operation",
+        "transaction_id",
+        "duration_ms",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "EventRetrievalCompleted": {
+      "type": "object",
+      "properties": {
+        "exposed_tool_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RetrievalToolID"
+          },
+          "minItems": 0,
+          "maxItems": 1000,
+          "uniqueItems": true
+        },
+        "authorized_tool_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RetrievalToolID"
+          },
+          "minItems": 0,
+          "maxItems": 1000,
+          "uniqueItems": true
+        },
+        "catalog_hash": {
+          "$ref": "#/$defs/SHA256"
+        },
+        "query_hash": {
+          "$ref": "#/$defs/SHA256"
+        },
+        "schema_hash": {
+          "$ref": "#/$defs/SHA256"
+        },
+        "duration_ms": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 86400000
+        },
+        "protocol_id": {
+          "const": "mcpbench-retrieval-v1"
+        },
+        "strategy": {
+          "$ref": "#/$defs/Strategy"
+        },
+        "exposure": {
+          "$ref": "#/$defs/Exposure"
+        },
+        "catalog_size": {
+          "$ref": "#/$defs/CatalogSize"
+        },
+        "k": {
+          "$ref": "#/$defs/K"
+        },
+        "denied_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "selected": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ScoredTool"
+          },
+          "minItems": 0,
+          "maxItems": 1000
+        },
+        "index_sha256": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SHA256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "embedder_config_sha256": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SHA256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "embedder": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EmbedderLabel"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "semantic_findings": {
+          "type": "boolean"
+        },
+        "cost": {
+          "$ref": "#/$defs/RetrievalCost"
+        },
+        "detail": {
+          "$ref": "#/$defs/RetrievalDetail"
+        }
+      },
+      "required": [
+        "exposed_tool_ids",
+        "authorized_tool_ids",
+        "catalog_hash",
+        "query_hash",
+        "schema_hash",
+        "duration_ms",
+        "protocol_id",
+        "strategy",
+        "exposure",
+        "catalog_size",
+        "k",
+        "denied_count",
+        "selected",
+        "index_sha256",
+        "embedder_config_sha256",
+        "embedder",
+        "semantic_findings",
+        "cost",
+        "detail"
+      ],
+      "additionalProperties": false
+    },
+    "EventFenceCompleted": {
+      "type": "object",
+      "properties": {
+        "receipt": {
+          "$ref": "#/$defs/FenceReceipt"
+        }
+      },
+      "required": [
+        "receipt"
+      ],
+      "additionalProperties": false
+    },
+    "EventGradingCompleted": {
+      "type": "object",
+      "properties": {
+        "workflow_kind": {
+          "enum": [
+            "draft_invoice",
+            "read_only"
+          ]
+        },
+        "task_success": {
+          "type": "boolean"
+        },
+        "original_assertions": {
+          "$ref": "#/$defs/Assertions"
+        },
+        "verification_assertions": {
+          "$ref": "#/$defs/Assertions"
+        }
+      },
+      "required": [
+        "workflow_kind",
+        "task_success",
+        "original_assertions",
+        "verification_assertions"
+      ],
+      "additionalProperties": false
+    },
+    "EventProcessExited": {
+      "type": "object",
+      "properties": {
+        "exit": {
+          "$ref": "#/$defs/ProcessExit"
+        }
+      },
+      "required": [
+        "exit"
+      ],
+      "additionalProperties": false
+    },
+    "EventOperationInterrupted": {
+      "type": "object",
+      "properties": {
+        "operation_source": {
+          "enum": [
+            "agent",
+            "mcp",
+            "evaluator"
+          ]
+        },
+        "operation_kind": {
+          "enum": [
+            "model",
+            "tool",
+            "db"
+          ]
+        },
+        "operation_call_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "reason": {
+          "enum": [
+            "deadline",
+            "cancelled",
+            "process_exit",
+            "artifact_limit"
+          ]
+        },
+        "operation_stream_id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "operation_source",
+        "operation_kind",
+        "operation_call_id",
+        "reason",
+        "operation_stream_id"
+      ],
+      "additionalProperties": false
+    },
+    "EventRunStarted": {
+      "type": "object",
+      "properties": {
+        "config_hash": {
+          "$ref": "#/$defs/SHA256"
+        },
+        "catalog_hash": {
+          "$ref": "#/$defs/SHA256"
+        }
+      },
+      "required": [
+        "config_hash",
+        "catalog_hash"
+      ],
+      "additionalProperties": false
+    },
+    "EventRunFinished": {
+      "type": "object",
+      "properties": {
+        "outcome": {
+          "enum": [
+            "passed",
+            "failed",
+            "blocked"
+          ]
+        },
+        "artifact_complete": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "outcome",
+        "artifact_complete"
+      ],
+      "additionalProperties": false
+    },
+    "EventAgentFinished": {
+      "type": "object",
+      "properties": {
+        "result": {
+          "$ref": "#/$defs/AgentResult"
+        }
+      },
+      "required": [
+        "result"
+      ],
+      "additionalProperties": false
+    },
+    "EventCleanupCompleted": {
+      "type": "object",
+      "properties": {
+        "seed_hash": {
+          "$ref": "#/$defs/SHA256"
+        },
+        "pass": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "seed_hash",
+        "pass"
+      ],
+      "additionalProperties": false
+    },
+    "EventFailure": {
+      "type": "object",
+      "properties": {
+        "failure": {
+          "$ref": "#/$defs/Failure"
+        },
+        "proposed_tool_name": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "name_truncated": {
+          "type": "boolean"
+        },
+        "rejected_argument_keys": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "maxItems": 32,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "failure"
+      ],
+      "additionalProperties": false
+    },
+    "EventStream": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Event"
+      },
+      "minItems": 1,
+      "maxItems": 10000
+    },
+    "Strategy": {
+      "enum": [
+        "full_context",
+        "semantic_top_k",
+        "hybrid",
+        "hierarchical"
+      ]
+    },
+    "Principal": {
+      "enum": [
+        "billing-reader",
+        "billing-drafter"
+      ]
+    },
+    "Model": {
+      "type": "object",
+      "properties": {
+        "tag": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "digest": {
+          "$ref": "#/$defs/SHA256"
+        },
+        "context_tokens": {
+          "const": 4096,
+          "type": "integer"
+        },
+        "output_tokens": {
+          "const": 512,
+          "type": "integer"
+        },
+        "temperature": {
+          "const": 0,
+          "type": "integer"
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "think": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "keep_alive": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 16,
+              "pattern": "^[1-9][0-9]{0,3}[smh]$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "tag",
+        "digest",
+        "context_tokens",
+        "output_tokens",
+        "temperature",
+        "seed",
+        "think",
+        "keep_alive"
+      ],
+      "additionalProperties": false
+    },
+    "Budgets": {
+      "type": "object",
+      "properties": {
+        "context_tokens": {
+          "const": 4096,
+          "type": "integer"
+        },
+        "output_tokens": {
+          "const": 512,
+          "type": "integer"
+        },
+        "model_turns": {
+          "const": 8,
+          "type": "integer"
+        },
+        "tool_calls": {
+          "const": 12,
+          "type": "integer"
+        },
+        "tool_timeout_ms": {
+          "const": 5000,
+          "type": "integer"
+        },
+        "db_timeout_ms": {
+          "const": 5000,
+          "type": "integer"
+        },
+        "model_timeout_ms": {
+          "const": 120000,
+          "type": "integer"
+        },
+        "task_timeout_ms": {
+          "const": 300000,
+          "type": "integer"
+        },
+        "transient_retries": {
+          "const": 1,
+          "type": "integer"
+        },
+        "post_agent_timeout_ms": {
+          "const": 30000,
+          "type": "integer"
+        },
+        "verification_operation_ms": {
+          "const": 5000,
+          "type": "integer"
+        },
+        "verification_calls": {
+          "const": 2,
+          "type": "integer"
+        },
+        "verification_retries": {
+          "const": 0,
+          "type": "integer"
+        },
+        "artifact_bytes": {
+          "const": 104857600,
+          "type": "integer"
+        },
+        "document_bytes": {
+          "const": 1048576,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "context_tokens",
+        "output_tokens",
+        "model_turns",
+        "tool_calls",
+        "tool_timeout_ms",
+        "db_timeout_ms",
+        "model_timeout_ms",
+        "task_timeout_ms",
+        "transient_retries",
+        "post_agent_timeout_ms",
+        "verification_operation_ms",
+        "verification_calls",
+        "verification_retries",
+        "artifact_bytes",
+        "document_bytes"
+      ],
+      "additionalProperties": false
+    },
+    "Exposure": {
+      "enum": [
+        "smoke3",
+        "full_context",
+        "semantic_top_k",
+        "hybrid",
+        "hierarchical"
+      ]
+    },
+    "K": {
+      "anyOf": [
+        {
+          "enum": [
+            3,
+            5,
+            10
+          ],
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "CatalogSize": {
+      "enum": [
+        10,
+        100,
+        1000
+      ],
+      "type": "integer"
+    },
+    "RetrievalToolID": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+    },
+    "RetrievalPin": {
+      "type": "object",
+      "properties": {
+        "exposure": {
+          "$ref": "#/$defs/Exposure"
+        },
+        "catalog_size": {
+          "$ref": "#/$defs/CatalogSize"
+        },
+        "k": {
+          "$ref": "#/$defs/K"
+        },
+        "index_sha256": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SHA256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "embedder_config_sha256": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SHA256"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "exposure",
+        "catalog_size",
+        "k",
+        "index_sha256",
+        "embedder_config_sha256"
+      ],
+      "additionalProperties": false
+    },
+    "AgentRequest": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 3,
+          "type": "integer"
+        },
+        "run_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "attempt_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "task_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16384
+        },
+        "strategy": {
+          "$ref": "#/$defs/Strategy"
+        },
+        "catalog_id": {
+          "$ref": "#/$defs/Identifier"
+        },
+        "catalog_hash": {
+          "$ref": "#/$defs/SHA256"
+        },
+        "principal_id": {
+          "$ref": "#/$defs/Principal"
+        },
+        "model": {
+          "$ref": "#/$defs/Model"
+        },
+        "budgets": {
+          "$ref": "#/$defs/Budgets"
+        },
+        "retrieval": {
+          "$ref": "#/$defs/RetrievalPin"
+        }
+      },
+      "required": [
+        "schema_version",
+        "run_id",
+        "attempt_id",
+        "task_id",
+        "prompt",
+        "strategy",
+        "catalog_id",
+        "catalog_hash",
+        "principal_id",
+        "model",
+        "budgets",
+        "retrieval"
+      ],
+      "additionalProperties": false
+    },
+    "EmbedderLabel": {
+      "type": "object",
+      "properties": {
+        "model_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]*$"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "dimension": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "normalization": {
+          "const": "l2"
+        },
+        "config_sha256": {
+          "$ref": "#/$defs/SHA256"
+        },
+        "development_only": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "model_id",
+        "version",
+        "dimension",
+        "normalization",
+        "config_sha256",
+        "development_only"
+      ],
+      "additionalProperties": false
+    },
+    "RetrievalCost": {
+      "type": "object",
+      "properties": {
+        "embedding_calls": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "embedding_tokens": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1048576
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "model_calls": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "routing_prompt_tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1048576
+        },
+        "routing_completion_tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1048576
+        },
+        "duration_us": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400000000
+        }
+      },
+      "required": [
+        "embedding_calls",
+        "embedding_tokens",
+        "model_calls",
+        "routing_prompt_tokens",
+        "routing_completion_tokens",
+        "duration_us"
+      ],
+      "additionalProperties": false
+    },
+    "ScoredTool": {
+      "type": "object",
+      "properties": {
+        "tool_id": {
+          "$ref": "#/$defs/RetrievalToolID"
+        },
+        "score": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        }
+      },
+      "required": [
+        "tool_id",
+        "score"
+      ],
+      "additionalProperties": false
+    },
+    "HybridCandidate": {
+      "type": "object",
+      "properties": {
+        "tool_id": {
+          "$ref": "#/$defs/RetrievalToolID"
+        },
+        "bm25_score": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        },
+        "bm25_rank": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "cosine_score": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        },
+        "vector_rank": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "fused_score": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        },
+        "fused_rank": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        }
+      },
+      "required": [
+        "tool_id",
+        "bm25_score",
+        "bm25_rank",
+        "cosine_score",
+        "vector_rank",
+        "fused_score",
+        "fused_rank"
+      ],
+      "additionalProperties": false
+    },
+    "HybridDetail": {
+      "type": "object",
+      "properties": {
+        "rrf_constant": {
+          "const": 60,
+          "type": "integer"
+        },
+        "keyword_list_len": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "vector_list_len": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/HybridCandidate"
+          },
+          "minItems": 0,
+          "maxItems": 1000
+        },
+        "stages_us": {
+          "type": "object",
+          "properties": {
+            "prefilter_us": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400000000
+            },
+            "index_check_us": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400000000
+            },
+            "bm25_us": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400000000
+            },
+            "embedding_us": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400000000
+            },
+            "cosine_us": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400000000
+            },
+            "fusion_us": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 86400000000
+            }
+          },
+          "required": [
+            "prefilter_us",
+            "index_check_us",
+            "bm25_us",
+            "embedding_us",
+            "cosine_us",
+            "fusion_us"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "rrf_constant",
+        "keyword_list_len",
+        "vector_list_len",
+        "candidates",
+        "stages_us"
+      ],
+      "additionalProperties": false
+    },
+    "RoutingDetail": {
+      "type": "object",
+      "properties": {
+        "offered_domains": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
+          "minItems": 0,
+          "maxItems": 64,
+          "uniqueItems": true
+        },
+        "chosen_domains": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
+          "minItems": 0,
+          "maxItems": 2,
+          "uniqueItems": true
+        },
+        "outcome": {
+          "enum": [
+            "routed",
+            "no_authorized_domains"
+          ]
+        },
+        "request_sha256": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SHA256"
+            },
+            {
+              "const": ""
+            }
+          ]
+        },
+        "model_calls": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "prompt_tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1048576
+        },
+        "completion_tokens": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1048576
+        },
+        "duration_us": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400000000
+        },
+        "cost_nano_usd": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "offered_domains",
+        "chosen_domains",
+        "outcome",
+        "request_sha256",
+        "model_calls",
+        "prompt_tokens",
+        "completion_tokens",
+        "duration_us",
+        "cost_nano_usd"
+      ],
+      "additionalProperties": false
+    },
+    "RetrievalDetail": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "none",
+            "semantic",
+            "hybrid",
+            "hierarchical"
+          ]
+        },
+        "hybrid": {
+          "$ref": "#/$defs/HybridDetail"
+        },
+        "routing": {
+          "$ref": "#/$defs/RoutingDetail"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "StrategyBudgetProfile": {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "enum": [
+            "hosted_openrouter_v1",
+            "native_ollama_v1"
+          ]
+        },
+        "model_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "source_contract": {
+          "enum": [
+            "hosted/v1#HostedRequest.budgets",
+            "v1#Budgets"
+          ]
+        },
+        "total_context_tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576
+        },
+        "completion_tokens": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576
+        },
+        "input_tokens_upper_bound": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576
+        },
+        "input_bound_method": {
+          "const": "one_token_per_byte_plus_512_framing"
+        },
+        "model_requests": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "tool_calls": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "task_timeout_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 86400000
+        },
+        "comparison_eligible": {
+          "type": "boolean"
+        },
+        "exposures": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Exposure"
+          },
+          "minItems": 1,
+          "maxItems": 5,
+          "uniqueItems": true
+        },
+        "excluded": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "properties": {
+              "exposure": {
+                "$ref": "#/$defs/Exposure"
+              },
+              "catalog_size": {
+                "$ref": "#/$defs/CatalogSize"
+              },
+              "k": {
+                "$ref": "#/$defs/K"
+              },
+              "reason": {
+                "const": "input_exceeds_frozen_context_budget"
+              }
+            },
+            "required": [
+              "exposure",
+              "catalog_size",
+              "k",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "profile",
+        "model_id",
+        "source_contract",
+        "total_context_tokens",
+        "completion_tokens",
+        "input_tokens_upper_bound",
+        "input_bound_method",
+        "model_requests",
+        "tool_calls",
+        "task_timeout_ms",
+        "comparison_eligible",
+        "exposures",
+        "excluded"
+      ],
+      "additionalProperties": false
+    },
+    "StrategyBudgets": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 3,
+          "type": "integer"
+        },
+        "kind": {
+          "const": "mcpbench.strategy-budgets"
+        },
+        "protocol_id": {
+          "const": "mcpbench-retrieval-v1"
+        },
+        "identical_across_strategies": {
+          "const": true
+        },
+        "routing_charged_to_attempt": {
+          "const": true
+        },
+        "frozen_budgets_changed": {
+          "const": false
+        },
+        "profiles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StrategyBudgetProfile"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "protocol_id",
+        "identical_across_strategies",
+        "routing_charged_to_attempt",
+        "frozen_budgets_changed",
+        "profiles"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

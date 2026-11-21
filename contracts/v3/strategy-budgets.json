@@ -1,0 +1,57 @@
+{
+  "schema_version": 3,
+  "kind": "mcpbench.strategy-budgets",
+  "protocol_id": "mcpbench-retrieval-v1",
+  "identical_across_strategies": true,
+  "routing_charged_to_attempt": true,
+  "frozen_budgets_changed": false,
+  "profiles": [
+    {
+      "profile": "hosted_openrouter_v1",
+      "model_id": "openai/gpt-oss-20b",
+      "source_contract": "hosted/v1#HostedRequest.budgets",
+      "total_context_tokens": 8192,
+      "completion_tokens": 1024,
+      "input_tokens_upper_bound": 7168,
+      "input_bound_method": "one_token_per_byte_plus_512_framing",
+      "model_requests": 8,
+      "tool_calls": 12,
+      "task_timeout_ms": 300000,
+      "comparison_eligible": true,
+      "exposures": [
+        "full_context",
+        "semantic_top_k",
+        "hybrid",
+        "hierarchical"
+      ],
+      "excluded": []
+    },
+    {
+      "profile": "native_ollama_v1",
+      "model_id": "qwen3.5:9b",
+      "source_contract": "v1#Budgets",
+      "total_context_tokens": 4096,
+      "completion_tokens": 512,
+      "input_tokens_upper_bound": 3584,
+      "input_bound_method": "one_token_per_byte_plus_512_framing",
+      "model_requests": 8,
+      "tool_calls": 12,
+      "task_timeout_ms": 300000,
+      "comparison_eligible": false,
+      "exposures": [
+        "smoke3",
+        "semantic_top_k",
+        "hybrid",
+        "hierarchical"
+      ],
+      "excluded": [
+        {
+          "exposure": "full_context",
+          "catalog_size": 10,
+          "k": null,
+          "reason": "input_exceeds_frozen_context_budget"
+        }
+      ]
+    }
+  ]
+}
