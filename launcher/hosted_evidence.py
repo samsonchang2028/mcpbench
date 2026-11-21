@@ -201,8 +201,10 @@ def derive(kind, docs, plan, context):
     require(nano_ceil(key['usage'], exact=False) <= context['ledger_committed_nano_usd'], 'hosted_key_other_consumer')
     limit = _decimal(key['limit'])
     require(limit <= 10, 'hosted_key_limit')
-    account = max(Decimal(0), _decimal(credits['total_credits'], exact=False) - _decimal(credits['total_usage'], exact=False))
-    remaining = min(_decimal(key['limit_remaining'], exact=False), account, limit)
+    with localcontext() as context:
+        context.prec = 80
+        account = max(Decimal(0), _decimal(credits['total_credits'], exact=False) - _decimal(credits['total_usage'], exact=False))
+        remaining = min(_decimal(key['limit_remaining'], exact=False), account, limit)
     return dict(key_ref=plan['key_ref'], key_limit_decimal_usd=plain_decimal(limit),
                 key_effective_remaining_decimal_usd=plain_decimal(remaining, floor=True), key_limit_reset='none',
                 dedicated_key=True, management_key=False, other_consumers=False)
