@@ -210,7 +210,14 @@ def bundle(costs, *, generations=None, state='settled'):
     total = sum(c for c in costs if c is not None)
     grant = dict(grant_id='grant-x', granted_nano_usd=10**8, settled_nano_usd=total, outstanding_nano_usd=0 if state == 'settled' else 10**8 - total,
                  state=state, request_ids=['req-%d' % i for i in range(len(costs))], generation_ids=[g for g in generations if g is not None])
-    return dict(ledger_after=dict(grants=[grant]), result=dict(usage=usage))
+    reserved = dict(grant, state='reserved', settled_nano_usd=0, outstanding_nano_usd=grant['granted_nano_usd'], request_ids=[], generation_ids=[])
+    return dict(ledger_after=dict(grants=[grant]), ledger_reserved=dict(grants=[reserved]), result=dict(usage=usage))
+
+
+def with_prior(value, prior):
+    value['ledger_after']['grants'].insert(0, prior)
+    value['ledger_reserved']['grants'].insert(0, deepcopy(prior))
+    return value
 
 
 def variant_bundle():
@@ -221,8 +228,7 @@ def variant_bundle():
 
 def replay_bundle():
     value = bundle([1234])
-    value['ledger_after']['grants'].insert(0, dict(value['ledger_after']['grants'][0], grant_id='grant-old', generation_ids=['gen-0']))
-    return value
+    return with_prior(value, dict(value['ledger_after']['grants'][0], grant_id='grant-old', generation_ids=['gen-0']))
 
 
 class SettlementTest(Base):
@@ -242,17 +248,29 @@ class SettlementTest(Base):
         self.assertEqual(sum(p.startswith('/api/v1/generation') for p in fetch.paths), 4)
         self.assertEqual(fetch.paths.count('/api/v1/key'), 2)
 
+    def test_float_accumulated_usage(self):
+        fetch = FakeFetch(generations=self.records([0.1, 0.2]), key_usage=[0.30000000000000004])
+        self.assertIsInstance(self.settlement(fetch)(bundle([100_000_000, 200_000_000])), VerifiedSettlement)
+        docs = documents(); docs['key']['data']['usage'] = 0.0012345678901234567
+        docs['key']['data']['limit_remaining'] = 4.9987654321098765432
+        receipts, _, _ = self.collect(FakeFetch(docs), committed=1_234_568)
+        self.assertEqual(receipts['key']['claims']['key_effective_remaining_decimal_usd'], '4.9987654321098764')
+
+    def test_ledger_reserved_must_match_prior(self):
+        value = with_prior(bundle([1234]), dict(bundle([5])['ledger_after']['grants'][0], grant_id='grant-old', generation_ids=['gen-old']))
+        value['ledger_reserved']['grants'][0]['settled_nano_usd'] = 4
+        with self.assertRaisesRegex(ValueError, '^hosted_settlement_uncertain$'):
+            self.settlement(FakeFetch(generations=self.records([0.000001234]), key_usage=[0.000001239]))(value)
+
     def test_transient_status_retries_then_verifies(self):
         fetch = FakeFetch(generations=self.records([0.000001234]), missing=1, status=429, key_usage=[0.000001234])
         self.assertIsInstance(self.settlement(fetch)(bundle([1234])), VerifiedSettlement)
 
     def test_prior_grants_bound_key_usage(self):
-        value = bundle([1234])
-        prior = dict(value['ledger_after']['grants'][0], grant_id='grant-old', settled_nano_usd=1001, generation_ids=['gen-old'])
-        value['ledger_after']['grants'].insert(0, prior)
-        # True prior spend lies in (1000, 1001] nanoUSD.
-        for usage, ok in [(0.0000022345, True), (0.0000022344, True), (0.000002235, True), (0.0000022341, True),
-                          (0.000002234, False), (0.0000022351, False)]:
+        value = with_prior(bundle([1234]), dict(bundle([1001])['ledger_after']['grants'][0], grant_id='grant-old', generation_ids=['gen-old']))
+        # Two calls: accepted usage (rounded up) lies in [2235-4, 2235+2] nanoUSD.
+        for usage, ok in [(0.000002235, True), (0.0000022341, True), (0.000002231, True), (0.000002237, True),
+                          (0.0000022309, True), (0.00000223, False), (0.0000022371, False)]:
             with self.subTest(usage=usage):
                 fetch = FakeFetch(generations=self.records([0.000001234]), key_usage=[usage])
                 if ok:
@@ -279,7 +297,7 @@ class SettlementTest(Base):
             'loose_decimal': (bundle([1234]), {'gen-0': dict(self.records([0.000001234])['gen-0'], total_cost=' 0.000001234')}, {}, 'hosted_provider_decimal'),
             'too_precise': (bundle([1]), {'gen-0': dict(self.records([0])['gen-0'], total_cost='0.0000000000000000001')}, {}, 'hosted_provider_decimal'),
         }
-        usage = {'unreported_call': [0.000001235], 'usage_lag': [0]}
+        usage = {'unreported_call': [0.000001300], 'usage_lag': [0]}
         for name, (value, records, options, code) in cases.items():
             with self.subTest(name):
                 fetch = FakeFetch(generations=records, missing={'never_found': 5, 'server_error': 1}.get(name, 0),

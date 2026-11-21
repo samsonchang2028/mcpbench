@@ -104,12 +104,20 @@ def _parse(raw):
     return value['data']
 
 
-def _decimal(value):
+def _decimal(value, *, exact=True):
+    """Prices and charges must be exact at 18 digits like the Go decoder.
+
+    Float-accumulated account figures (key usage, credits) may carry longer
+    binary-float tails; callers round them conservatively instead.
+    """
     require(type(value) in (int, Decimal, str), 'hosted_provider_decimal')
     if type(value) is str:
         require(PROVIDER_DECIMAL.fullmatch(value) is not None, 'hosted_provider_decimal')
     number = Decimal(value)
-    require(number.is_finite() and number >= 0 and number == number.quantize(Decimal(1).scaleb(-18)), 'hosted_provider_decimal')
+    require(number.is_finite() and number >= 0, 'hosted_provider_decimal')
+    with localcontext() as context:
+        context.prec = 80
+        require(not exact or number == number.quantize(Decimal(1).scaleb(-18)), 'hosted_provider_decimal')
     return number
 
 
@@ -118,11 +126,11 @@ def _exact_int(number):
     return int(number)
 
 
-def nano_ceil(value):
+def nano_ceil(value, *, exact=True):
     """Provider USD amount to nanoUSD, rounding up exactly like the agent decoder."""
     with localcontext() as context:
-        context.prec = 60
-        return int((_decimal(value) * 10**9).to_integral_value(rounding=ROUND_CEILING))
+        context.prec = 80
+        return int((_decimal(value, exact=exact) * 10**9).to_integral_value(rounding=ROUND_CEILING))
 
 
 def plain_decimal(number, *, floor=False):
@@ -190,11 +198,11 @@ def derive(kind, docs, plan, context):
     checked = datetime.fromisoformat(context['checked_at'].replace('Z', '+00:00'))
     require(expires is None or datetime.fromisoformat(expires.replace('Z', '+00:00')) > checked + timedelta(hours=1), 'hosted_key_expiring')
     # Spend on this key beyond what the ledger has committed means another consumer.
-    require(nano_ceil(key['usage']) <= context['ledger_committed_nano_usd'], 'hosted_key_other_consumer')
+    require(nano_ceil(key['usage'], exact=False) <= context['ledger_committed_nano_usd'], 'hosted_key_other_consumer')
     limit = _decimal(key['limit'])
     require(limit <= 10, 'hosted_key_limit')
-    account = max(Decimal(0), _decimal(credits['total_credits']) - _decimal(credits['total_usage']))
-    remaining = min(_decimal(key['limit_remaining']), account, limit)
+    account = max(Decimal(0), _decimal(credits['total_credits'], exact=False) - _decimal(credits['total_usage'], exact=False))
+    remaining = min(_decimal(key['limit_remaining'], exact=False), account, limit)
     return dict(key_ref=plan['key_ref'], key_limit_decimal_usd=plain_decimal(limit),
                 key_effective_remaining_decimal_usd=plain_decimal(remaining, floor=True), key_limit_reset='none',
                 dedicated_key=True, management_key=False, other_consumers=False)
@@ -350,6 +358,7 @@ class GenerationSettlement:
     def __call__(self, bundle):
         after = bundle['ledger_after']
         grant, prior = after['grants'][-1], after['grants'][:-1]
+        require(bundle['ledger_reserved']['grants'][:-1] == prior, 'hosted_settlement_uncertain')
         usage = bundle['result']['usage']
         require(grant['state'] == 'settled' and grant['outstanding_nano_usd'] == 0, 'hosted_settlement_uncertain')
         require(all(row['cost_nano_usd'] is not None for row in usage), 'hosted_settlement_uncertain')
@@ -360,7 +369,7 @@ class GenerationSettlement:
         # A charged call without a generation id cannot be looked up.
         require(all(row['generation_id'] is not None or row['cost_nano_usd'] == 0 for row in usage), 'hosted_settlement_generation')
         directory = self.store.collection('settlement-' + secrets.token_hex(12))
-        lookups, total, exact = [], 0, Decimal(0)
+        lookups, total = [], 0
         for row in usage:
             if row['generation_id'] is None:
                 continue
@@ -374,35 +383,36 @@ class GenerationSettlement:
             require(data.get('provider_name') == self.provider_name and data.get('is_byok') is False, 'hosted_settlement_identity')
             charged = nano_ceil(data['total_cost'])
             require(charged == row['cost_nano_usd'], 'hosted_settlement_charge')
-            total += charged; exact += _decimal(data['total_cost'])
+            total += charged
             lookups.append(dict(generation_id=row['generation_id'], path=path, file=name,
                                 sha256=hashlib.sha256(body).hexdigest(), tls_peer_sha256=peer, charged_nano_usd=charged))
         require(total == grant['settled_nano_usd'], 'hosted_settlement_charge')
-        key = self._key_usage(directory, prior, exact)
+        key = self._key_usage(directory, prior, total, len(lookups))
         record = dict(schema_version=1, kind='mcpbench.hosted-settlement-proof', grant_id=grant['grant_id'],
                       settled_nano_usd=total, request_ids=grant['request_ids'], lookups=lookups, key_usage=key)
         _write_new(directory / 'proof.json', canonical_bytes(record))
         return VerifiedSettlement(grant_id=grant['grant_id'], settled_nano_usd=total, request_ids=grant['request_ids'],
                                   generation_ids=grant['generation_ids'], proof_sha256=canonical_hash(record))
 
-    def _key_usage(self, directory, prior, exact):
-        """Key usage must reach prior + this run and never exceed it (no unreported calls)."""
+    def _key_usage(self, directory, prior, total, calls):
+        """Key usage must reach prior + this run and never exceed it (no unreported calls).
+
+        Compared in nanoUSD with usage rounded up. Ledger amounts are per-call
+        ceilings and provider usage is float-accumulated, so each call allows
+        one nanoUSD of slack in each direction beyond the ceiling gap.
+        """
         settled = sum(g['settled_nano_usd'] for g in prior)
-        calls = sum(len(g['generation_ids']) for g in prior)
-        # Prior settlement is a sum of per-call ceilings: true prior spend lies in
-        # (settled - calls, settled] nanoUSD.
-        with localcontext() as context:
-            context.prec = 60
-            low = (Decimal(settled - calls) / 10**9) + exact
-            high = (Decimal(settled) / 10**9) + exact
+        n = calls + sum(len(g['generation_ids']) for g in prior)
+        low, high = settled + total - 2 * n, settled + total + n
         for attempt in range(self.attempts):
             body, peer = self._get('/api/v1/key', RETRY_STATUS)
             name = 'key-%02d.body' % attempt
             _write_new(directory / name, body)
-            usage = _decimal(_parse(body)['usage'])
+            usage = nano_ceil(_parse(body)['usage'], exact=False)
             require(usage <= high, 'hosted_settlement_unreported_usage')
-            if usage > low or usage == high:
-                return dict(file=name, sha256=hashlib.sha256(body).hexdigest(), tls_peer_sha256=peer, attempts=attempt + 1)
+            if usage >= low:
+                return dict(file=name, sha256=hashlib.sha256(body).hexdigest(), tls_peer_sha256=peer, attempts=attempt + 1,
+                            usage_nano_usd=usage, bounds_nano_usd=[low, high])
             if attempt + 1 < self.attempts:
                 self.sleep(self.delay)
         raise ValueError('hosted_settlement_usage_lag')
