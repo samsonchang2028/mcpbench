@@ -161,7 +161,12 @@ def run(cfg: HostedRunConfig, mode='run'):
         build_images(cfg)
         print(json.dumps(json.loads((cfg.out_dir / 'images.json').read_text()), indent=1))
         return 0
-    require(credits_ok(), 4)
+    if not credits_ok():
+        from budget import snapshot
+        snap = snapshot()
+        print(json.dumps(dict(error='no_effective_credits', account_remaining=snap['account_remaining'],
+                            effective_remaining_usd=snap['effective_remaining_usd'])), file=sys.stderr)
+        raise SystemExit(4)
     db_ready()
     admit(cfg)
     images = build_images(cfg)
