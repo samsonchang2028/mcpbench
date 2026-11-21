@@ -6,7 +6,9 @@ openrouter.ai/credits. **Admission:** `build-only` needs a passing 60 s sample (
 GiB available RAM throughout); host load can fail admission with exit 3 while instant
 RAM looks fine. The probe retries up to three 60 s samples when only RAM fails
 (45 s pause between attempts). On 2026-11-21, three attempts still failed
-(`ram_min_gib` 15.18–19.34); defer image build until the host is quieter.
+(`ram_min_gib` 15.18–19.34) on first tries; later **build-only PASS** at 0896047 with
+`ram_min_gib` 22.53 — see state/reviews/T044-build-20261121.md. Re-run admission +
+build if `main` or images drift before live spend.
 
 **Preflight (no spend):** `.venv/bin/python3 scripts/t044-probe/preflight.py` — see
 `state/reviews/T022-readiness-preflight.md`.
