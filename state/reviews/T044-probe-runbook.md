@@ -1,0 +1,25 @@
+# T044 live probe runbook (2026-11-21)
+
+**Blocker:** OpenRouter `total_credits` is 0 (account usage ~$0.20 on key limit $5).
+
+**When credits exist:**
+
+1. Fresh 60 s admission (script calls `launcher.resource_monitor.admission`).
+2. Rebuild owned images from clean `main` HEAD (`mcpbench-*:t044-probe` tags).
+3. Write private `live-plan.json` under `artifacts/private/t044-probe-<stamp>/` (mode 0700).
+4. Run: `.venv/bin/python -m launcher --hosted-live <plan>` for task `baseline-project` (read-only).
+
+Automated entry: `scripts/t044-probe/run_t044_probe.py` (exit 4 = no credits, 3 = admission fail).
+
+**Prerequisites (unchanged from T019/T020):**
+
+- `artifacts/private/t018-20261108-01/service.pgpass`
+- `artifacts/private/t019-20261109-01/control-template`
+- `~/.config/mcpbench-secrets/openrouter-api-key` (mode 0400)
+- Owned DB stack available for evaluator/MCP (same as T019).
+
+**Success criteria (T044 acceptance):** real provider usage, settlement verifier releases only
+with generation + key-usage proof, strict ZDR pin `deepinfra/bf16`, ledger reconciled,
+agent isolation retained (rebuilt agent `sha256:42a53b6d…` with CA bundle).
+
+**Then:** T022 readiness review → T023 draft invoice → paid chain continues.
