@@ -35,6 +35,7 @@ def main():
     rows.append(check('credits_available', lambda: _credits()))
     rows.append(check('key_file_mode', lambda: _key_mode()))
     rows.append(check('paths_exist', lambda: _paths()))
+    rows.append(check('ram_instant', lambda: _ram_instant()))
     doc = dict(schema_version=1, at=datetime.now(timezone.utc).isoformat(), checks=rows,
                passed=all(r['ok'] for r in rows if r['name'] != 'credits_available'))
     (OUT / 'preflight.json').write_text(json.dumps(doc, indent=1))
@@ -97,6 +98,16 @@ def _key_mode():
     if oct(st.st_mode & 0o777) != '0o400':
         raise ValueError(oct(st.st_mode & 0o777))
     return '0400'
+
+
+def _ram_instant():
+    sys.path.insert(0, str(ROOT))
+    from launcher.resource_monitor import ADMIT_RAM, host_sample
+    sample = host_sample()
+    gib = round(sample['available_ram_bytes'] / (1024 ** 3), 3)
+    if sample['available_ram_bytes'] < ADMIT_RAM:
+        raise ValueError(f'instant_available_gib={gib} need>={round(ADMIT_RAM / (1024 ** 3), 3)}')
+    return f'instant_available_gib={gib}'
 
 
 def _paths():

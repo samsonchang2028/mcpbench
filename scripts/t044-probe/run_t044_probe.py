@@ -13,6 +13,7 @@ import ssl
 import stat
 import subprocess
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / 'artifacts/admission/t044-probe-latest'
@@ -46,12 +47,26 @@ def db_ready():
     require(out and 'healthy' in out, 5)
 
 
-def admit():
+def admit(*, retries=3, pause_s=45):
+    """Fresh 60s samples; retry only when RAM alone fails (transient host load)."""
     sys.path.insert(0, str(ROOT))
     from launcher import resource_monitor as rm
-    doc = rm.admission('T044 live probe; baseline-project read-only', [str(ROOT), '/var/lib/docker'])
-    (OUT / 'admission.json').write_text(json.dumps(doc, indent=1, default=str))
-    require(doc['passed'], 3)
+    scope = 'T044 live probe; baseline-project read-only'
+    paths = [str(ROOT), '/var/lib/docker']
+    last = None
+    for attempt in range(1, retries + 1):
+        doc = rm.admission(scope, paths)
+        last = doc
+        (OUT / f'admission-attempt-{attempt}.json').write_text(json.dumps(doc, indent=1, default=str))
+        if doc['passed']:
+            (OUT / 'admission.json').write_text(json.dumps(doc, indent=1, default=str))
+            return doc
+        checks = doc.get('checks', {})
+        retry = (attempt < retries and not checks.get('ram') and checks.get('disk') and checks.get('baseline')
+                 and checks.get('swap_not_sustained'))
+        if retry:
+            time.sleep(pause_s)
+    require(last is not None and last['passed'], 3)
 
 
 def private_dir(path):
