@@ -41,6 +41,9 @@ CHAT_ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions'
 MAX_RESPONSE = 8 * 1024**2
 DERIVATION = 't044-v1'
 DECIMAL_TEXT = re.compile(r'(0|[1-9][0-9]{0,10})(\.[0-9]{1,18})?')
+PROVIDER_DECIMAL = re.compile(r'(0|[1-9][0-9]{0,17})(\.[0-9]{1,18})?')
+PROVIDER_SLUG = 'deepinfra/bf16'
+RETRY_STATUS = {429, 502, 503, 504}
 PRICING_KEYS = {'prompt', 'completion', 'input_cache_read', 'input_cache_write', 'request', 'internal_reasoning', 'discount'}
 REQUEST_PARAMETERS = {'tools', 'max_tokens', 'temperature', 'reasoning'}
 DECLARATIONS = dict(account_zdr_enforced=True, data_collection='deny', optional_logging=False, byok=False,
@@ -58,7 +61,14 @@ PATHS = {'endpoints': '/api/v1/models/{model}/endpoints', 'zdr': '/api/v1/endpoi
 def read_key(path):
     """Host-only key read under the agent's own file rules; never returned to logs."""
     path = Path(path).absolute()
-    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    directory = os.open('/', os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        for part in path.parts[1:-1]:
+            child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
+            os.close(directory); directory = child
+        fd = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+    finally:
+        os.close(directory)
     with os.fdopen(fd, 'rb') as stream:
         info = os.fstat(stream.fileno())
         require(stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid() and stat.S_IMODE(info.st_mode) == 0o400
@@ -95,9 +105,11 @@ def _parse(raw):
 
 
 def _decimal(value):
-    require(type(value) in (int, Decimal, str) and type(value) is not bool, 'hosted_provider_decimal')
+    require(type(value) in (int, Decimal, str), 'hosted_provider_decimal')
+    if type(value) is str:
+        require(PROVIDER_DECIMAL.fullmatch(value) is not None, 'hosted_provider_decimal')
     number = Decimal(value)
-    require(number.is_finite() and number >= 0, 'hosted_provider_decimal')
+    require(number.is_finite() and number >= 0 and number == number.quantize(Decimal(1).scaleb(-18)), 'hosted_provider_decimal')
     return number
 
 
@@ -145,7 +157,8 @@ def derive(kind, docs, plan, context):
         row = _endpoint_row(docs['endpoints'], plan)
     if kind == 'endpoint':
         pricing = row['pricing']
-        require(set(pricing) <= PRICING_KEYS and _decimal(pricing.get('discount', 0)) == 0, 'hosted_fee_classes')
+        require(all(_decimal(v) == 0 for k, v in pricing.items() if k not in PRICING_KEYS), 'hosted_fee_classes')
+        require(_decimal(pricing.get('discount', 0)) == 0, 'hosted_fee_classes')
         completion = _per_million(pricing['completion'])
         reasoning = _per_million(pricing['internal_reasoning']) if 'internal_reasoning' in pricing else completion
         with localcontext() as c:
@@ -220,20 +233,21 @@ class EvidenceStore:
     def __init__(self, root):
         self.root = Path(root).absolute(); Artifacts(self.root)
 
-    def collection(self, collection_run_id):
+    def collection(self, collection_run_id, *, create=True):
         validate('Identifier', collection_run_id)
-        _mkdir_private(self.root / 'collections')
         directory = self.root / 'collections' / collection_run_id
-        _mkdir_private(directory)
+        if create:
+            _mkdir_private(self.root / 'collections')
+            _mkdir_private(directory)
         return directory
 
     def raw(self, collection_run_id, name):
         require(name in PATHS, 'hosted_response_name')
-        return _read_private(self.collection(collection_run_id) / (name + '.body'), MAX_RESPONSE)
+        return _read_private(self.collection(collection_run_id, create=False) / (name + '.body'), MAX_RESPONSE)
 
     def attestation(self, collection_run_id, kind):
         require(kind in RESPONSES, 'hosted_receipt_kind')
-        return load_bytes(_read_private(self.collection(collection_run_id) / (kind + '.attestation.json'), 1024**2))
+        return load_bytes(_read_private(self.collection(collection_run_id, create=False) / (kind + '.attestation.json'), 1024**2))
 
 
 def collect(root, fetch, plan, *, ledger_committed_nano_usd, wall=lambda: datetime.now(timezone.utc)):
@@ -283,74 +297,115 @@ class AttestationVerifier:
 
     def __call__(self, kind, receipt):
         try:
-            record = self.store.attestation(receipt['collection_run_id'], kind)
-            require(canonical_hash(record) == receipt['attestation_sha256'] and record['receipt_kind'] == kind)
-            require(record['derivation'] == DERIVATION and record['plan'] == self.plan)
-            require(record['context'] == dict(checked_at=receipt['checked_at'], ledger_committed_nano_usd=self.committed))
-            names = [row['name'] for row in record['responses']]
-            require(names == list(RESPONSES[kind]))
-            docs = {}
-            for row in record['responses']:
-                raw = self.store.raw(record['collection_run_id'], row['name'])
-                require(row['status'] == 200 and hashlib.sha256(raw).hexdigest() == row['sha256'])
-                require(row['path'] == PATHS[row['name']].format(model=quote(self.plan['model_id'], safe='/')))
-                docs[row['name']] = _parse(raw)
-            require(receipt['checked_at'] == min(row['fetched_at'] for row in record['responses']))
-            return derive(kind, docs, self.plan, record['context']) == receipt['claims']
+            self.check(kind, receipt)
+            return True
         except Exception:
             return False
 
+    def check(self, kind, receipt):
+        """Raise ValueError naming the first failed binding; return None when attested."""
+        try:
+            record = self.store.attestation(receipt['collection_run_id'], kind)
+        except (OSError, ValueError):
+            raise ValueError('hosted_attestation_missing') from None
+        require(canonical_hash(record) == receipt['attestation_sha256'] and record['receipt_kind'] == kind, 'hosted_attestation_binding')
+        require(record['derivation'] == DERIVATION and record['plan'] == self.plan, 'hosted_attestation_plan')
+        require(record['context'] == dict(checked_at=receipt['checked_at'], ledger_committed_nano_usd=self.committed), 'hosted_attestation_context')
+        require([row['name'] for row in record['responses']] == list(RESPONSES[kind]), 'hosted_attestation_binding')
+        docs = {}
+        for row in record['responses']:
+            raw = self.store.raw(record['collection_run_id'], row['name'])
+            require(row['status'] == 200 and hashlib.sha256(raw).hexdigest() == row['sha256'], 'hosted_attestation_bytes')
+            require(row['path'] == PATHS[row['name']].format(model=quote(self.plan['model_id'], safe='/')), 'hosted_attestation_binding')
+            docs[row['name']] = _parse(raw)
+        require(receipt['checked_at'] == min(row['fetched_at'] for row in record['responses']), 'hosted_attestation_context')
+        require(derive(kind, docs, self.plan, record['context']) == receipt['claims'], 'hosted_attestation_claims')
+
 
 class GenerationSettlement:
-    """Settle only from host-fetched provider generation charge records."""
+    """Settle only from host-fetched provider charge records.
+
+    Each reported generation must match its agent-reported cost exactly, no id
+    may repeat an earlier grant's, and the key's provider-side cumulative usage
+    must equal prior ledger settlement plus this run's verified charges, so
+    unreported calls hold the grant. Generation records name the provider
+    (DeepInfra) but not the endpoint variant; the bf16 endpoint pin rests on the
+    request's provider.only and the agent's route checks, not on settlement.
+    """
     def __init__(self, root, fetch, *, provider_name, model_id, attempts=10, delay=3.0, sleep=time.sleep):
         self.store, self.fetch = EvidenceStore(root), fetch
         self.provider_name, self.model_id = provider_name, model_id
         self.attempts, self.delay, self.sleep = attempts, delay, sleep
 
-    def _lookup(self, generation_id):
-        path = '/api/v1/generation?id=' + quote(generation_id, safe='')
+    def _get(self, path, retry):
         for attempt in range(self.attempts):
             status, body, peer = self.fetch(path)
             if status == 200:
-                return path, body, peer
-            require(status == 404, 'hosted_generation_status')
+                return body, peer
+            require(status in retry, 'hosted_generation_status')
             if attempt + 1 < self.attempts:
                 self.sleep(self.delay)
         raise ValueError('hosted_generation_unavailable')
 
     def __call__(self, bundle):
-        grant = bundle['ledger_after']['grants'][-1]
+        after = bundle['ledger_after']
+        grant, prior = after['grants'][-1], after['grants'][:-1]
         usage = bundle['result']['usage']
         require(grant['state'] == 'settled' and grant['outstanding_nano_usd'] == 0, 'hosted_settlement_uncertain')
         require(all(row['cost_nano_usd'] is not None for row in usage), 'hosted_settlement_uncertain')
+        require(all(g['state'] == 'settled' and g['outstanding_nano_usd'] == 0 for g in prior), 'hosted_settlement_uncertain')
         ids = [row['generation_id'] for row in usage if row['generation_id'] is not None]
         require(ids == grant['generation_ids'] and len(set(ids)) == len(ids), 'hosted_settlement_generation')
+        require(not set(ids) & {i for g in prior for i in g['generation_ids']}, 'hosted_settlement_replay')
         # A charged call without a generation id cannot be looked up.
         require(all(row['generation_id'] is not None or row['cost_nano_usd'] == 0 for row in usage), 'hosted_settlement_generation')
         directory = self.store.collection('settlement-' + secrets.token_hex(12))
-        lookups, total = [], 0
+        lookups, total, exact = [], 0, Decimal(0)
         for row in usage:
             if row['generation_id'] is None:
                 continue
-            path, body, peer = self._lookup(row['generation_id'])
+            path = '/api/v1/generation?id=' + quote(row['generation_id'], safe='')
+            body, peer = self._get(path, {404} | RETRY_STATUS)
             name = 'generation-' + hashlib.sha256(row['generation_id'].encode()).hexdigest()[:32] + '.body'
             _write_new(directory / name, body)
             data = _parse(body)
-            require(data.get('id') == row['generation_id'] and data.get('model') == row['model_id'], 'hosted_settlement_identity')
-            require(row['model_id'] == self.model_id or row['model_id'].startswith(self.model_id), 'hosted_settlement_identity')
+            require(data.get('id') == row['generation_id'], 'hosted_settlement_identity')
+            require(data.get('model') == row['model_id'] == self.model_id, 'hosted_settlement_identity')
             require(data.get('provider_name') == self.provider_name and data.get('is_byok') is False, 'hosted_settlement_identity')
             charged = nano_ceil(data['total_cost'])
             require(charged == row['cost_nano_usd'], 'hosted_settlement_charge')
-            total += charged
+            total += charged; exact += _decimal(data['total_cost'])
             lookups.append(dict(generation_id=row['generation_id'], path=path, file=name,
                                 sha256=hashlib.sha256(body).hexdigest(), tls_peer_sha256=peer, charged_nano_usd=charged))
         require(total == grant['settled_nano_usd'], 'hosted_settlement_charge')
+        key = self._key_usage(directory, prior, exact)
         record = dict(schema_version=1, kind='mcpbench.hosted-settlement-proof', grant_id=grant['grant_id'],
-                      settled_nano_usd=total, request_ids=grant['request_ids'], lookups=lookups)
+                      settled_nano_usd=total, request_ids=grant['request_ids'], lookups=lookups, key_usage=key)
         _write_new(directory / 'proof.json', canonical_bytes(record))
         return VerifiedSettlement(grant_id=grant['grant_id'], settled_nano_usd=total, request_ids=grant['request_ids'],
                                   generation_ids=grant['generation_ids'], proof_sha256=canonical_hash(record))
+
+    def _key_usage(self, directory, prior, exact):
+        """Key usage must reach prior + this run and never exceed it (no unreported calls)."""
+        settled = sum(g['settled_nano_usd'] for g in prior)
+        calls = sum(len(g['generation_ids']) for g in prior)
+        # Prior settlement is a sum of per-call ceilings: true prior spend lies in
+        # (settled - calls, settled] nanoUSD.
+        with localcontext() as context:
+            context.prec = 60
+            low = (Decimal(settled - calls) / 10**9) + exact
+            high = (Decimal(settled) / 10**9) + exact
+        for attempt in range(self.attempts):
+            body, peer = self._get('/api/v1/key', RETRY_STATUS)
+            name = 'key-%02d.body' % attempt
+            _write_new(directory / name, body)
+            usage = _decimal(_parse(body)['usage'])
+            require(usage <= high, 'hosted_settlement_unreported_usage')
+            if usage > low or usage == high:
+                return dict(file=name, sha256=hashlib.sha256(body).hexdigest(), tls_peer_sha256=peer, attempts=attempt + 1)
+            if attempt + 1 < self.attempts:
+                self.sleep(self.delay)
+        raise ValueError('hosted_settlement_usage_lag')
 
 
 def load_plan(path):
@@ -358,6 +413,7 @@ def load_plan(path):
     require(isinstance(plan, dict) and set(plan) == PLAN_FIELDS, 'hosted_plan_fields')
     require(plan['schema_version'] == 1 and plan['kind'] == 'mcpbench.hosted-live-plan', 'hosted_plan_kind')
     require(plan['model_id'] == 'openai/gpt-oss-20b', 'hosted_plan_model')
+    require(plan['provider_slug'] == PROVIDER_SLUG, 'hosted_plan_provider')
     require(plan['declarations'] == DECLARATIONS, 'hosted_plan_declarations')
     require(isinstance(plan['budgets'], dict) and set(plan['budgets']) == set(BUDGET_FIELDS), 'hosted_plan_budgets')
     return plan

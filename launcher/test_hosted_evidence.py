@@ -2,10 +2,12 @@ from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 import json
 import os
+import re
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
+import unittest.mock
 
 from contracts.validate import canonical_bytes, canonical_hash, load_bytes
 from launcher import hosted_evidence as he
@@ -37,15 +39,19 @@ def documents():
 
 
 class FakeFetch:
-    def __init__(self, docs=None, generations=None, missing=0):
+    def __init__(self, docs=None, generations=None, missing=0, status=404, key_usage=None):
         self.docs, self.generations, self.missing, self.paths = docs or documents(), generations or {}, missing, []
+        self.status, self.key_usage = status, list(key_usage or [])
 
     def __call__(self, path):
         self.paths.append(path)
+        if path == '/api/v1/key' and self.key_usage:
+            usage = self.key_usage.pop(0) if len(self.key_usage) > 1 else self.key_usage[0]
+            return 200, json.dumps(dict(data=dict(self.docs['key']['data'], usage=usage))).encode(), 'c' * 64
         if path.startswith('/api/v1/generation?id='):
             if self.missing:
                 self.missing -= 1
-                return 404, b'{"error":"not found"}', 'b' * 64
+                return self.status, b'{"error":"not found"}', 'b' * 64
             body = self.generations[path.split('=', 1)[1]]
             return 200, json.dumps(dict(data=body)).encode(), 'b' * 64
         name = {template.format(model=MODEL): name for name, template in he.PATHS.items()}[path]
@@ -120,6 +126,10 @@ class CollectTest(Base):
                 with self.assertRaisesRegex(ValueError, '^' + codes[name] + '$'):
                     self.collect(FakeFetch(docs))
 
+    def test_unlisted_fee_class_allowed_only_at_zero(self):
+        docs = documents(); docs['endpoints']['data']['endpoints'][0]['pricing']['image'] = '0'
+        self.assertTrue(self.collect(FakeFetch(docs))[0]['endpoint']['claims']['fee_classes_complete'])
+
     def test_prior_ledger_spend_explains_key_usage(self):
         docs = documents(); docs['key']['data']['usage'] = 0.0000123
         self.collect(FakeFetch(docs), committed=12_300)
@@ -139,6 +149,26 @@ class AttestationTest(Base):
         receipts, _, _ = self.collect()
         for kind, receipt in receipts.items():
             self.assertIs(self.verifier()(kind, deepcopy(receipt)), True)
+
+    def test_rejection_reasons(self):
+        receipts, _, _ = self.collect()
+        run = receipts['key']['collection_run_id']
+        def reason(verifier, kind, receipt):
+            with self.assertRaises(ValueError) as caught:
+                verifier.check(kind, receipt)
+            return caught.exception.args[0]
+        claims = deepcopy(receipts['endpoint']); claims['claims']['request_fee_nano_usd'] = 1
+        self.assertEqual(reason(self.verifier(), 'endpoint', claims), 'hosted_attestation_claims')
+        self.assertEqual(reason(self.verifier(), 'privacy', deepcopy(receipts['endpoint'])), 'hosted_attestation_binding')
+        self.assertEqual(reason(self.verifier(committed=1), 'key', deepcopy(receipts['key'])), 'hosted_attestation_context')
+        other = deepcopy(self.plan); other['provider_slug'] = 'groq'
+        self.assertEqual(reason(he.AttestationVerifier(self.root, other, ledger_committed_nano_usd=0), 'key', deepcopy(receipts['key'])), 'hosted_attestation_plan')
+        unknown = deepcopy(receipts['key']); unknown['collection_run_id'] = 'collection-unknown'
+        self.assertEqual(reason(self.verifier(), 'key', unknown), 'hosted_attestation_missing')
+        self.assertFalse((self.root / 'collections' / 'collection-unknown').exists())
+        body = self.root / 'collections' / run / 'zdr.body'
+        raw = body.read_bytes(); body.write_bytes(raw.replace(b'false', b'true', 1))
+        self.assertEqual(reason(self.verifier(), 'privacy', deepcopy(receipts['privacy'])), 'hosted_attestation_bytes')
 
     def test_rejects_tampering(self):
         receipts, _, _ = self.collect()
@@ -183,6 +213,18 @@ def bundle(costs, *, generations=None, state='settled'):
     return dict(ledger_after=dict(grants=[grant]), result=dict(usage=usage))
 
 
+def variant_bundle():
+    value = bundle([1234])
+    value['result']['usage'][0]['model_id'] = MODEL + ':nitro'
+    return value
+
+
+def replay_bundle():
+    value = bundle([1234])
+    value['ledger_after']['grants'].insert(0, dict(value['ledger_after']['grants'][0], grant_id='grant-old', generation_ids=['gen-0']))
+    return value
+
+
 class SettlementTest(Base):
     def settlement(self, fetch, **kwargs):
         return he.GenerationSettlement(self.root, fetch, provider_name='DeepInfra', model_id=MODEL, sleep=lambda _: None, **kwargs)
@@ -192,12 +234,32 @@ class SettlementTest(Base):
 
     def test_exact_provider_charges_verify(self):
         value = bundle([1234, 57])
-        fetch = FakeFetch(generations=self.records([0.000001234, 0.0000000565]), missing=2)
+        fetch = FakeFetch(generations=self.records([0.000001234, 0.0000000565]), missing=2, key_usage=[0, 0.0000012905])
         proof = self.settlement(fetch)(deepcopy(value))
         self.assertIsInstance(proof, VerifiedSettlement)
         self.assertEqual((proof.settled_nano_usd, proof.generation_ids), (1291, ('gen-0', 'gen-1')))
         self.assertTrue(verified_matches(proof, value['ledger_after']))
         self.assertEqual(sum(p.startswith('/api/v1/generation') for p in fetch.paths), 4)
+        self.assertEqual(fetch.paths.count('/api/v1/key'), 2)
+
+    def test_transient_status_retries_then_verifies(self):
+        fetch = FakeFetch(generations=self.records([0.000001234]), missing=1, status=429, key_usage=[0.000001234])
+        self.assertIsInstance(self.settlement(fetch)(bundle([1234])), VerifiedSettlement)
+
+    def test_prior_grants_bound_key_usage(self):
+        value = bundle([1234])
+        prior = dict(value['ledger_after']['grants'][0], grant_id='grant-old', settled_nano_usd=1001, generation_ids=['gen-old'])
+        value['ledger_after']['grants'].insert(0, prior)
+        # True prior spend lies in (1000, 1001] nanoUSD.
+        for usage, ok in [(0.0000022345, True), (0.0000022344, True), (0.000002235, True), (0.0000022341, True),
+                          (0.000002234, False), (0.0000022351, False)]:
+            with self.subTest(usage=usage):
+                fetch = FakeFetch(generations=self.records([0.000001234]), key_usage=[usage])
+                if ok:
+                    self.assertIsInstance(self.settlement(fetch, attempts=1)(deepcopy(value)), VerifiedSettlement)
+                else:
+                    with self.assertRaisesRegex(ValueError, '^hosted_settlement_(usage_lag|unreported_usage)$'):
+                        self.settlement(fetch, attempts=1)(deepcopy(value))
 
     def test_mismatch_or_unverifiable_rejects(self):
         cases = {
@@ -208,10 +270,20 @@ class SettlementTest(Base):
             'uncertain': (bundle([1234], state='unknown'), self.records([0.000001234]), {}, 'hosted_settlement_uncertain'),
             'charged_without_generation': (bundle([1234, 5], generations=['gen-0', None]), self.records([0.000001234]), {}, 'hosted_settlement_generation'),
             'never_found': (bundle([1234]), self.records([0.000001234]), dict(attempts=2), 'hosted_generation_unavailable'),
+            'server_error': (bundle([1234]), self.records([0.000001234]), {}, 'hosted_generation_status'),
+            'model_variant': (variant_bundle(), {'gen-0': dict(self.records([0.000001234])['gen-0'], model=MODEL + ':nitro')}, {}, 'hosted_settlement_identity'),
+            'duplicate_ids': (bundle([1234, 1234], generations=['gen-0', 'gen-0']), self.records([0.000001234]), {}, 'hosted_settlement_generation'),
+            'replay': (replay_bundle(), self.records([0.000001234]), {}, 'hosted_settlement_replay'),
+            'unreported_call': (bundle([1234]), self.records([0.000001234]), {}, 'hosted_settlement_unreported_usage'),
+            'usage_lag': (bundle([1234]), self.records([0.000001234]), dict(attempts=3), 'hosted_settlement_usage_lag'),
+            'loose_decimal': (bundle([1234]), {'gen-0': dict(self.records([0.000001234])['gen-0'], total_cost=' 0.000001234')}, {}, 'hosted_provider_decimal'),
+            'too_precise': (bundle([1]), {'gen-0': dict(self.records([0])['gen-0'], total_cost='0.0000000000000000001')}, {}, 'hosted_provider_decimal'),
         }
+        usage = {'unreported_call': [0.000001235], 'usage_lag': [0]}
         for name, (value, records, options, code) in cases.items():
             with self.subTest(name):
-                fetch = FakeFetch(generations=records, missing=5 if name == 'never_found' else 0)
+                fetch = FakeFetch(generations=records, missing={'never_found': 5, 'server_error': 1}.get(name, 0),
+                                  status=500 if name == 'server_error' else 404, key_usage=usage.get(name, [0.000001234]))
                 with self.assertRaisesRegex(ValueError, '^' + code + '$'):
                     self.settlement(fetch, **options)(value)
 
@@ -230,7 +302,7 @@ class PlanTest(Base):
 
     def test_plan_requires_strict_declarations_and_model(self):
         self.assertEqual(he.load_plan(self.write(self.plan))['provider_slug'], SLUG)
-        for field, value in [('model_id', 'openai/gpt-oss-120b'), ('declarations', dict(he.DECLARATIONS, data_collection='allow')),
+        for field, value in [('model_id', 'openai/gpt-oss-120b'), ('provider_slug', 'deepinfra/bf16/flex'), ('declarations', dict(he.DECLARATIONS, data_collection='allow')),
                              ('declarations', dict(he.DECLARATIONS, account_zdr_enforced=False))]:
             with self.subTest(field):
                 changed = dict(self.plan, **{field: value})
@@ -246,3 +318,52 @@ class PlanTest(Base):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class KeyFileTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name) / 'secrets'; self.dir.mkdir(mode=0o700)
+
+    def tearDown(self):
+        for path in self.dir.iterdir():
+            os.chmod(path, 0o600) if not path.is_symlink() else None
+        self.tmp.cleanup()
+
+    def key(self, raw, mode=0o400, name='key'):
+        path = self.dir / name
+        path.write_bytes(raw); os.chmod(path, mode)
+        return path
+
+    def test_key_rules(self):
+        self.assertEqual(he.read_key(self.key(b'sk-test-value')), 'sk-test-value')
+        for name, path in [('newline', lambda: self.key(b'sk-test\n', name='a')), ('mode', lambda: self.key(b'sk-test', 0o600, 'b')),
+                           ('empty', lambda: self.key(b'', name='c'))]:
+            with self.subTest(name), self.assertRaisesRegex(ValueError, '^hosted_key_file$'):
+                he.read_key(path())
+        link = self.dir / 'link'; link.symlink_to(self.key(b'sk-test', name='d'))
+        with self.assertRaises(OSError):
+            he.read_key(link)
+        parent = Path(self.tmp.name) / 'via'; parent.symlink_to(self.dir)
+        with self.assertRaises(OSError):
+            he.read_key(parent / 'key')
+
+    def test_fetch_path_rules(self):
+        fetch = he.OpenRouterFetch(self.dir / 'missing')
+        for path in ('/v1/key', 'https://evil/api/v1/key', '/api/v1/key\r\nX: y'):
+            with self.subTest(path), self.assertRaisesRegex(ValueError, '^hosted_fetch_path$'):
+                fetch(path)
+
+
+class MainErrorTest(unittest.TestCase):
+    def test_only_hosted_codes_are_printed(self):
+        import contextlib, io
+        from launcher import __main__ as entry
+        for error, expected in [(ValueError('hosted_plan_provider'), '(hosted_plan_provider)'),
+                                (ValueError('sk_or_v1_abcdef'), '(ValueError)'), (KeyError('hosted_x'), '(KeyError)')]:
+            with self.subTest(expected):
+                stderr = io.StringIO()
+                with unittest.mock.patch('launcher.hosted_evidence.load_plan', side_effect=error), contextlib.redirect_stderr(stderr):
+                    self.assertEqual(entry.hosted_main('/nonexistent', live=True), 1)
+                self.assertIn(expected, stderr.getvalue())
+                self.assertNotIn('sk_or', stderr.getvalue())

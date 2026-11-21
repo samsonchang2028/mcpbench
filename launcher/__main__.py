@@ -127,7 +127,8 @@ def hosted_main(path,live=False):
         print(json.dumps(dict(run_id=run_id,original_pass=result['original_pass'],backend='openrouter')))
         return 0
     except Exception as error:
-        code=error.args[0] if isinstance(error,ValueError) and error.args and isinstance(error.args[0],str) and len(error.args[0])<=64 and error.args[0].replace('_','').isalnum() else type(error).__name__
+        reason=error.args[0] if isinstance(error,ValueError) and error.args else None
+        code=reason if isinstance(reason,str) and reason.startswith('hosted_') and len(reason)<=64 and reason.replace('_','').isalnum() else type(error).__name__
         print(f'mcpbench: hosted run blocked or incomplete ({code}); preserve ledger and attempt',file=sys.stderr)
         return 1
 
