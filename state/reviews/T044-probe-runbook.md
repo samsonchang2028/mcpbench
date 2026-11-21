@@ -37,6 +37,7 @@ Exit codes: 4 = no credits, 3 = admission fail, 6 = monitor interrupted child.
 with generation + key-usage proof, strict ZDR pin `deepinfra/bf16`, ledger reconciled,
 agent isolation retained (current probe agent hash in `state/reviews/T044-build-20261121.md`).
 
-Post-run gate: `state/reviews/T044-live-acceptance-checklist.md`.
+Post-run gate: `state/reviews/T044-live-acceptance-checklist.md` and
+`.venv/bin/python3 scripts/t044-probe/verify_attempt.py`.
 
 **Then:** T022 readiness review → T023 draft invoice → paid chain continues.

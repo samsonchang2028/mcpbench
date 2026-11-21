@@ -6,8 +6,9 @@
 offline paths integrated. **Paid chain blocked:** OpenRouter `account_remaining=$0`
 (effective spend $0 despite key limit $5); see `scripts/t044-probe/preflight.py`.
 
-**T044:** code APPROVE; `build-only` PASS with `mcpbench-*:t044-probe` images
-(`state/reviews/T044-build-20261121.md`). Live `--hosted-live` probe UNRUN until credits.
+**T044:** code APPROVE; `build-only` PASS at `9051642` (`mcpbench-*:t044-probe`;
+`state/reviews/T044-build-20261121.md`). Live probe UNRUN until credits. T023 runner
+ready (`scripts/t023-live/run_t023_invoice.py`).
 
 **Next operator sequence (after credits):** preflight → `run_t044_probe.py build-only`
 (if `main` moved) → `run_t044_probe.py` → T044 evidence review → T022 → T023 →
