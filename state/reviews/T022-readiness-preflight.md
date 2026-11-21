@@ -21,6 +21,8 @@ Evidence: `artifacts/admission/t044-probe-latest/preflight.json` from
 `deepinfra/bf16` + strict ZDR metadata collection, BUG054 supervisor merged,
 agent CA bundle built (`sha256:42a53b6d…`), T020/T021/T046 prerequisites DONE.
 
+**Draft review:** `state/reviews/T022-readiness-review.md`.
+
 **UNRUN for T022 close:** T044 live probe, post-probe ledger/settlement artifacts,
 fresh admission immediately before first paid call, remaining-tranche arithmetic
 after probe charge, independent O/R/V review of the full bundle.
