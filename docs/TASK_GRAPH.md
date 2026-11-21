@@ -53,6 +53,9 @@ Progress (root, 2026-11-20; independent R/V waived by user, offline checks only)
 - T037 OFFLINE BUILD DONE 05c3ab8: analysis/ tables (Wilson, exact McNemar, seeded paired
   bootstrap, no winner claim). go vet/test all PASS; 226 core Python + 15 analysis PASS;
   hosted_runtime 43 PASS/12 SKIP (T043 Go-sample env); seed hash unchanged. UNRUN: real attempt data (T034).
+- T035 OFFLINE BUILD DONE 628700a: tests/reliability 29 in-process faults (hierarchical
+  index faults now run; no skips). Same full checks PASS (hosted_runtime 12 SKIP, T043 env),
+  seed unchanged. UNRUN: faults against real PG/MCP/hosted services; T036 concurrency.
 
 ## Authority, scope and current evidence
 
