@@ -50,6 +50,9 @@ Progress (root, 2026-11-20; independent R/V waived by user, offline checks only)
 - T026 DONE (protocol frozen before any live strategy data) 9fdf0dd; T027 OFFLINE
   BUILD DONE 3fba8aa. Production embedder OPEN: resolve before T033 (gated pull).
 - Dispatched: T028 (.worktrees/T028), agent selector seam (.worktrees/T027-seam).
+- T037 OFFLINE BUILD DONE 05c3ab8: analysis/ tables (Wilson, exact McNemar, seeded paired
+  bootstrap, no winner claim). go vet/test all PASS; 226 core Python + 15 analysis PASS;
+  hosted_runtime 43 PASS/12 SKIP (T043 Go-sample env); seed hash unchanged. UNRUN: real attempt data (T034).
 
 ## Authority, scope and current evidence
 
