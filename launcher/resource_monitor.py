@@ -7,6 +7,16 @@ activity persists over three samples, an owned container is OOM-killed or an
 existing service regresses. Every sample carries both clocks. The supervisor
 re-polls after each sleep and again immediately before any signal, and records a
 detected condition separately from an actual interruption.
+
+Swap semantics: an interval is "active" when pswpin or pswpout changed between
+two consecutive samples. "Persists over three samples" means three consecutive
+active intervals (four samples). Admission applies the same definition of
+sustained (three or more consecutive active intervals) and also reports whether
+the sample was strictly swap-free. RAM "below 8 GiB" is strict (< 8 GiB).
+
+A detected condition is final. The immediate pre-signal sample is recorded as
+evidence only; the condition is never re-judged on it, because a zero-length
+interval cannot show swap and would silently require an extra low-RAM sample.
 """
 from datetime import datetime, timezone
 import json
@@ -50,14 +60,14 @@ def container_baseline(run=subprocess.run):
               timeout=20, check=True).stdout.split()
     if not ids:
         return []
-    p = run(['docker', 'inspect', '-f', '{{.Id}} {{json .State}}', *ids], capture_output=True,
+    p = run(['docker', 'inspect', '-f', '{{.Id}} {{.RestartCount}} {{json .State}}', *ids], capture_output=True,
             text=True, timeout=30, check=False)
     rows = []
     for line in p.stdout.splitlines():
-        cid, state = line.split(' ', 1)
+        cid, restarts, state = line.split(' ', 2)
         state = json.loads(state)
         rows.append(dict(cid=cid, status=state['Status'], oom_killed=state['OOMKilled'],
-                         health=(state.get('Health') or {}).get('Status')))
+                         health=(state.get('Health') or {}).get('Status'), restarts=int(restarts)))
     # A container removed between ps and inspect is absent, not an error; any
     # other inspect failure leaves the baseline unobservable.
     missing = set(ids) - {r['cid'] for r in rows}
@@ -70,14 +80,16 @@ def container_baseline(run=subprocess.run):
 
 
 def regressions(before, after):
-    """Existing containers that stopped, became unhealthy or were OOM-killed."""
+    """Existing containers that vanished, stopped, restarted, became unhealthy or were OOM-killed."""
     now = {r['cid']: r for r in after}
     bad = []
     for row in before:
         cur = now.get(row['cid'])
         if cur is None or cur['oom_killed'] and not row['oom_killed'] or \
                 row['status'] == 'running' and cur['status'] != 'running' or \
-                row['health'] == 'healthy' and cur['health'] not in ('healthy', None):
+                cur['health'] == 'unhealthy' and row['health'] != 'unhealthy' or \
+                row['health'] == 'healthy' and cur['health'] not in ('healthy', None) or \
+                cur.get('restarts', 0) > row.get('restarts', 0):
             bad.append(row['cid'])
     return bad
 
@@ -95,7 +107,7 @@ def swap_streak(samples):
 
 
 def admission(scope, paths, *, duration=60.0, sample=host_sample, baseline=container_baseline,
-              sleep=time.sleep, monotonic=time.monotonic, disk=shutil.disk_usage):
+              sleep=time.sleep, disk=shutil.disk_usage):
     before = baseline()
     samples = [sample()]
     while samples[-1]['monotonic'] - samples[0]['monotonic'] < duration:
@@ -108,7 +120,7 @@ def admission(scope, paths, *, duration=60.0, sample=host_sample, baseline=conta
         duration_s=round(samples[-1]['monotonic'] - samples[0]['monotonic'], 3),
         ram=min(s['available_ram_bytes'] for s in samples) >= ADMIT_RAM,
         disk=all(v >= ADMIT_DISK for v in free.values()),
-        swap_strict_zero=swap_streak(samples) == 0,
+        swap_strict_zero=streak == 0,
         swap_max_consecutive_intervals=streak,
         swap_not_sustained=streak < STREAK,
         baseline=not regressions(before, after) and before == after,
@@ -121,12 +133,18 @@ def admission(scope, paths, *, duration=60.0, sample=host_sample, baseline=conta
 
 
 class Supervisor:
-    """Watch one child via poll()/interrupt() callables until it exits."""
+    """Watch one child via poll()/interrupt() callables until it exits.
 
-    def __init__(self, *, sample=host_sample, baseline=container_baseline, owned_oom=lambda: False,
-                 sleep=time.sleep, monotonic=time.monotonic, wall=_wall, interval=INTERVAL):
+    owned_oom and the service reference baseline are required: callers must
+    state them explicitly so no abort rule is silently disabled.
+    """
+
+    def __init__(self, *, owned_oom, sample=host_sample, baseline=container_baseline,
+                 sleep=time.sleep, monotonic=time.monotonic, wall=_wall, interval=INTERVAL,
+                 exit_wait=30.0, signal_attempts=2):
         self.sample, self.baseline, self.owned_oom = sample, baseline, owned_oom
         self.sleep, self.monotonic, self.wall, self.interval = sleep, monotonic, wall, interval
+        self.exit_wait, self.signal_attempts = exit_wait, signal_attempts
 
     def _observe(self, fn):
         """One retry; persistent failure is a recorded stop condition, never a crash."""
@@ -156,59 +174,64 @@ class Supervisor:
             return 'monitor_unavailable'
         if oom:
             return 'owned_oom'
-        if reference is not None:
-            current = self._observe(self.baseline)
-            if current is None:
-                return 'monitor_unavailable'
-            if regressions(reference, current):
-                return 'service_regression'
+        current = self._observe(self.baseline)
+        if current is None:
+            return 'monitor_unavailable'
+        if regressions(reference, current):
+            return 'service_regression'
         return None
 
-    def run(self, poll, interrupt, *, reference=None):
+    def _exit(self, code):
+        return dict(returncode=code, observed_monotonic=self.monotonic(), observed_wall_utc=self.wall())
+
+    def run(self, poll, interrupt, *, reference):
         record = dict(samples=[self._sample()], trigger=None, pre_signal_sample=None,
-                      signal_record=None, exit=None, interrupted=False)
+                      signal_record=None, signals=[], exit=None, signal_delivered=False,
+                      interrupted=False, supervision_ended=None)
         samples = record['samples']
         while True:
             code = poll()
             if code is not None:
-                record['exit'] = dict(returncode=code, observed_monotonic=self.monotonic(),
-                                      observed_wall_utc=self.wall())
+                record['exit'] = self._exit(code)
+                record['supervision_ended'] = 'child_exited'
                 return record
             self.sleep(self.interval)
             samples.append(self._sample())
             condition = self._condition(samples, reference)
-            if condition is None:
-                continue
-            record['trigger'] = dict(condition=condition, detected_monotonic=samples[-1]['monotonic'],
-                                     detected_wall_utc=samples[-1]['wall_utc'])
-            fresh = self._sample()
-            record['pre_signal_sample'] = fresh
+            if condition is not None:
+                break
+        record['trigger'] = dict(condition=condition, detected_monotonic=samples[-1]['monotonic'],
+                                 detected_wall_utc=samples[-1]['wall_utc'])
+        record['pre_signal_sample'] = self._sample()
+        for attempt in range(self.signal_attempts):
+            # Nothing runs between this poll and the signal.
             code = poll()
             if code is not None:
-                record['signal_record'] = dict(attempted=False, reason='exited_before_signal')
-                record['exit'] = dict(returncode=code, observed_monotonic=self.monotonic(),
-                                      observed_wall_utc=self.wall())
+                if attempt == 0:
+                    record['signal_record'] = dict(attempted=False, reason='exited_before_signal')
+                record['exit'] = self._exit(code)
+                record['supervision_ended'] = 'child_exited'
                 return record
-            if self._condition(samples + [fresh], reference) is None:
-                record['trigger']['cleared_on_repoll'] = True
-                samples.append(fresh)
-                record['trigger'] = None
-                continue
             sent_m, sent_w = self.monotonic(), self.wall()
             try:
                 outcome = interrupt()
             except Exception as e:  # recorded, never assumed delivered
                 outcome = 'failed:' + type(e).__name__
-            delivered = outcome == 'delivered'
-            record['signal_record'] = dict(attempted=True, sent_monotonic=sent_m, sent_wall_utc=sent_w,
-                                           outcome=outcome)
-            deadline = self.monotonic() + 30
+            row = dict(attempted=True, attempt=attempt + 1, sent_monotonic=sent_m, sent_wall_utc=sent_w,
+                       outcome=outcome)
+            record['signals'].append(row)
+            record['signal_record'] = row
+            record['signal_delivered'] |= outcome == 'delivered'
+            deadline = self.monotonic() + self.exit_wait
             while (code := poll()) is None and self.monotonic() < deadline:
                 self.sleep(0.1)
-            record['exit'] = None if code is None else dict(
-                returncode=code, observed_monotonic=self.monotonic(), observed_wall_utc=self.wall())
-            record['interrupted'] = delivered
-            return record
+            if code is not None:
+                record['exit'] = self._exit(code)
+                record['interrupted'] = record['signal_delivered'] and code != 0
+                record['supervision_ended'] = 'child_exited'
+                return record
+        record['supervision_ended'] = 'child_not_exited_after_signals'
+        return record
 
 
 def popen_interrupt(process):
