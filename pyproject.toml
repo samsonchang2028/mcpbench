@@ -12,6 +12,15 @@ dependencies = [
   "psycopg[binary]==3.3.8",
 ]
 
+[dependency-groups]
+# Offline production-embedder build step only (tools/embedder); never imported
+# by the agent, evaluator or tests of the default environment.
+embed = [
+  "numpy==2.5.5",
+  "onnxruntime==1.32.0",
+  "tokenizers==0.23.3",
+]
+
 [tool.uv]
 package = false
 required-version = "==0.13.4"
