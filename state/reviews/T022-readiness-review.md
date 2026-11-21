@@ -13,6 +13,7 @@
 | API key mode 0400 | `preflight.py` | PASS |
 | T018/T019 private roots | `preflight.py` | PASS |
 | Instant RAM ≥ 20 GiB | `preflight.py` `ram_instant` | PASS (spot; 60s still required at run) |
+| `paid-live` tags match `images.json` | `preflight.py` `images_head_sync` | PASS (docs-only drift ok @ a707ea2) |
 | Account effective spend > 0 | `budget.py` / preflight | **FAIL** ($0 account) |
 | T044 code review | `T044-code-review.md` | APPROVE |
 | BUG054 supervisor | main + probe supervision | DONE |
