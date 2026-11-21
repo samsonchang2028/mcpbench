@@ -50,16 +50,22 @@ def container_baseline(run=subprocess.run):
               timeout=20, check=True).stdout.split()
     if not ids:
         return []
-    out = run(['docker', 'inspect', '-f', '{{.Id}} {{json .State}}', *ids], capture_output=True,
-              text=True, timeout=30, check=True).stdout.splitlines()
+    p = run(['docker', 'inspect', '-f', '{{.Id}} {{json .State}}', *ids], capture_output=True,
+            text=True, timeout=30, check=False)
     rows = []
-    for line in out:
+    for line in p.stdout.splitlines():
         cid, state = line.split(' ', 1)
         state = json.loads(state)
         rows.append(dict(cid=cid, status=state['Status'], oom_killed=state['OOMKilled'],
                          health=(state.get('Health') or {}).get('Status')))
-    if len(rows) != len(ids):
-        raise ValueError('baseline_row_count')
+    # A container removed between ps and inspect is absent, not an error; any
+    # other inspect failure leaves the baseline unobservable.
+    missing = set(ids) - {r['cid'] for r in rows}
+    errors = [line for line in p.stderr.splitlines() if line.strip()]
+    if p.returncode and (not missing or len(errors) != len(missing) or
+                         not all('No such object' in line for line in errors) or
+                         not all(any(cid in line for line in errors) for cid in missing)):
+        raise ValueError('baseline_unobservable')
     return sorted(rows, key=lambda r: r['cid'])
 
 
@@ -122,20 +128,44 @@ class Supervisor:
         self.sample, self.baseline, self.owned_oom = sample, baseline, owned_oom
         self.sleep, self.monotonic, self.wall, self.interval = sleep, monotonic, wall, interval
 
+    def _observe(self, fn):
+        """One retry; persistent failure is a recorded stop condition, never a crash."""
+        for _ in range(2):
+            try:
+                return fn()
+            except Exception:
+                continue
+        return None
+
+    def _sample(self):
+        s = self._observe(self.sample)
+        return s if s is not None else dict(monotonic=self.monotonic(), wall_utc=self.wall(),
+                                            unavailable=True)
+
     def _condition(self, samples, reference):
+        if samples[-1].get('unavailable'):
+            return 'monitor_unavailable'
+        samples = [s for s in samples if not s.get('unavailable')]
         tail = samples[-STREAK:]
         if len(tail) == STREAK and all(s['available_ram_bytes'] < ABORT_RAM for s in tail):
             return 'ram_below_8gib'
         if len(samples) > STREAK and swap_streak(samples[-(STREAK + 1):]) >= STREAK:
             return 'swap_sustained'
-        if self.owned_oom():
+        oom = self._observe(self.owned_oom)
+        if oom is None:
+            return 'monitor_unavailable'
+        if oom:
             return 'owned_oom'
-        if reference is not None and regressions(reference, self.baseline()):
-            return 'service_regression'
+        if reference is not None:
+            current = self._observe(self.baseline)
+            if current is None:
+                return 'monitor_unavailable'
+            if regressions(reference, current):
+                return 'service_regression'
         return None
 
     def run(self, poll, interrupt, *, reference=None):
-        record = dict(samples=[self.sample()], trigger=None, pre_signal_sample=None,
+        record = dict(samples=[self._sample()], trigger=None, pre_signal_sample=None,
                       signal_record=None, exit=None, interrupted=False)
         samples = record['samples']
         while True:
@@ -145,13 +175,13 @@ class Supervisor:
                                       observed_wall_utc=self.wall())
                 return record
             self.sleep(self.interval)
-            samples.append(self.sample())
+            samples.append(self._sample())
             condition = self._condition(samples, reference)
             if condition is None:
                 continue
             record['trigger'] = dict(condition=condition, detected_monotonic=samples[-1]['monotonic'],
                                      detected_wall_utc=samples[-1]['wall_utc'])
-            fresh = self.sample()
+            fresh = self._sample()
             record['pre_signal_sample'] = fresh
             code = poll()
             if code is not None:

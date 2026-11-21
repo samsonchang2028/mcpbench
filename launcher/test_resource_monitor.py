@@ -143,6 +143,56 @@ class SupervisorTest(unittest.TestCase):
         self.assertEqual(r2['trigger']['condition'], 'service_regression')
 
 
+class Proc:
+    def __init__(self, stdout='', stderr='', returncode=0):
+        self.stdout, self.stderr, self.returncode = stdout, stderr, returncode
+
+
+class BaselineTest(unittest.TestCase):
+    STATE = '{"Status":"running","OOMKilled":false}'
+
+    def fake(self, inspect):
+        def run(args, **kw):
+            return Proc('a\nb\n') if args[1] == 'ps' else inspect
+        return run
+
+    def test_container_removed_between_ps_and_inspect_is_absent(self):
+        run = self.fake(Proc('a ' + self.STATE + '\n', 'Error: No such object: b\n', 1))
+        self.assertEqual([r['cid'] for r in rm.container_baseline(run)], ['a'])
+
+    def test_other_inspect_failure_is_unobservable(self):
+        for p in (Proc('a ' + self.STATE + '\n', 'permission denied\n', 1),
+                  Proc('', 'Error: No such object: b\n', 1)):
+            with self.assertRaises(ValueError):
+                rm.container_baseline(self.fake(p))
+
+    def test_persistent_observation_failure_stops_run_with_record(self):
+        c = Clock()
+        s = Script(c, [(30 * G, 0)], runs=100)
+
+        def broken():
+            raise ValueError('baseline_unobservable')
+        sup = rm.Supervisor(sample=s.sample, baseline=broken, sleep=c.sleep, monotonic=c.monotonic, wall=c.wall)
+        r = sup.run(s.poll, s.interrupt, reference=[])
+        self.assertEqual(r['trigger']['condition'], 'monitor_unavailable')
+        self.assertTrue(r['interrupted'])
+
+    def test_single_transient_failure_is_retried(self):
+        c = Clock()
+        s = Script(c, [(30 * G, 0)], runs=4)
+        calls = []
+
+        def flaky():
+            calls.append(1)
+            if len(calls) == 1:
+                raise ValueError('race')
+            return []
+        sup = rm.Supervisor(sample=s.sample, baseline=flaky, sleep=c.sleep, monotonic=c.monotonic, wall=c.wall)
+        r = sup.run(s.poll, s.interrupt, reference=[])
+        self.assertIsNone(r['trigger'])
+        self.assertEqual(r['exit']['returncode'], 0)
+
+
 class AdmissionTest(unittest.TestCase):
     def run_admission(self, rows, baselines=None, free=30 * G):
         c = Clock()
