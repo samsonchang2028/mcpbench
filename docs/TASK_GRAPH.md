@@ -92,7 +92,7 @@ Progress (root, 2026-11-20; independent R/V waived by user, offline checks only)
 - T044 CODE INTEGRATED f04acbe (task stays WAITING for the live probe): host OpenRouter
   evidence collector, attestation/settlement verifiers, --hosted-live, BUG-057 CA fix;
   review APPROVE state/reviews/T044-code-review.md. Build-only PASS 2026-11-21 on
-  0896047 (agent `sha256:1a109d716b67…`); state/reviews/T044-build-20261121.md. UNRUN:
+  c8e587d (agent `sha256:882dd2e680b…`); state/reviews/T044-build-20261121.md. UNRUN:
   live probe (credits $0); runbook state/reviews/T044-probe-runbook.md,
   scripts/t044-probe/run_t044_probe.py (Supervisor + monitor.json; build-only mode).
 - SCALE CODE INTEGRATED b884e4c..10878e2: hash-pinned 100/1000 MCP mocks,
