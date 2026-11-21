@@ -1,5 +1,21 @@
 # Current state — deterministic vertical slice accepted
 
+## Active resume — 2026-11-21
+
+**34 / 46 DONE** per `docs/TASK_GRAPH.md`. T020 live proof, T046, T032, T035, LV2/SCALE
+offline paths integrated. **Paid chain blocked:** OpenRouter `account_remaining=$0`
+(effective spend $0 despite key limit $5); see `scripts/t044-probe/preflight.py`.
+
+**T044:** code APPROVE; `build-only` PASS with `mcpbench-*:t044-probe` images
+(`state/reviews/T044-build-20261121.md`). Live `--hosted-live` probe UNRUN until credits.
+
+**Next operator sequence (after credits):** preflight → `run_t044_probe.py build-only`
+(if `main` moved) → `run_t044_probe.py` → T044 evidence review → T022 → T023 →
+T045/T024/T025 → T033→…→T038. Fresh 60s admission before every container/paid call.
+Invariants: ≤$10 aggregate, `openai/gpt-oss-20b`, `deepinfra/bf16`, strict ZDR, no Ollama.
+
+Full verify on `main` PASS; seed hash unchanged.
+
 ## Planning amendment — 2026-11-15
 
 User confirmed GPT-OSS-20B via OpenRouter first; $10 aggregate initial ceiling,
