@@ -19,3 +19,14 @@ func TestProductionPinMatchesRegisteredContract(t *testing.T) {
 		t.Fatal("internal/retrieval/embed/production.json differs from contracts/retrieval/embedder/production-v1.json", err)
 	}
 }
+
+func TestPrecomputedRejectsZeroVector(t *testing.T) {
+	id := Production()
+	k := TextKey("query")
+	if _, err := NewPrecomputed(id, map[string][]float64{k: make([]float64, id.Dimension)}); !errors.Is(err, ErrVectors) {
+		t.Fatalf("zero vector accepted: %v", err)
+	}
+	if _, err := DecodeVector(EncodeVector(make([]float64, id.Dimension)), id.Dimension); err == nil {
+		t.Fatal("zero vector decoded")
+	}
+}

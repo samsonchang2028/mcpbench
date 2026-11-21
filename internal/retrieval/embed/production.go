@@ -137,7 +137,7 @@ func normalized(v []float64, dim int) bool {
 		}
 		n += x * x
 	}
-	return n == 0 || math.Abs(math.Sqrt(n)-1) <= normTolerance
+	return math.Abs(math.Sqrt(n)-1) <= normTolerance
 }
 
 // VectorsFormat identifies a vectors file written by tools/embedder.

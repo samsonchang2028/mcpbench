@@ -214,6 +214,7 @@ class V3ContractTests(unittest.TestCase):
             "labelled development": lambda d: d["embedder"].update(development_only=True),
             "other revision": lambda d: d["embedder"].update(version="0" * 40),
             "other dimension": lambda d: d["embedder"].update(dimension=768),
+            "finding withheld": lambda d: d.update(semantic_findings=False),
         }.items():
             with self.subTest(name=name):
                 bad = deepcopy(e)

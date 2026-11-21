@@ -68,6 +68,7 @@ def _retrieval(d):
         production = {k: emb[k] for k in PRODUCTION_EMBEDDER} == PRODUCTION_EMBEDDER
         c._require(emb['development_only'] or production, 'unregistered production embedder')
         c._require(not production or not emb['development_only'], 'production embedder labelled development')
+        c._require(d['semantic_findings'] == production, 'semantic finding label does not match the embedder')
     else:
         c._require(not d['semantic_findings'], 'semantic finding without embedder')
     exposed, authorized = d['exposed_tool_ids'], d['authorized_tool_ids']
