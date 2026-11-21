@@ -5,17 +5,16 @@ Never prints or logs the API key. Stops before spend if credits are zero or
 admission fails. Supervises the launcher with BUG054 monitor provenance.
 """
 from datetime import datetime, timezone
-import http.client
 import json
 import os
 from pathlib import Path
-import ssl
 import stat
 import subprocess
 import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 OUT = ROOT / 'artifacts/admission/t044-probe-latest'
 KEY = Path.home() / '.config/mcpbench-secrets/openrouter-api-key'
 CONTROL = ROOT / 'artifacts/private/t019-20261109-01/control-template'
@@ -32,12 +31,8 @@ def require(ok, code):
 
 
 def credits_ok():
-    key = KEY.read_bytes().strip()
-    c = http.client.HTTPSConnection('openrouter.ai', 443, context=ssl.create_default_context(), timeout=20)
-    c.request('GET', '/api/v1/credits', headers={'Authorization': 'Bearer ' + key.decode('utf-8')})
-    data = json.loads(c.getresponse().read()).get('data', {})
-    c.close()
-    return float(data.get('total_credits', 0)) > float(data.get('total_usage', 0))
+    from budget import spend_allowed
+    return spend_allowed(KEY)
 
 
 def db_ready():

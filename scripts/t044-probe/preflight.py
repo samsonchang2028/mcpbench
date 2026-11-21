@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """T022/T044 preflight: no OpenRouter spend. Records checks under artifacts/admission/t044-probe-latest/."""
 import hashlib
-import http.client
 import json
 import os
 import socket
@@ -12,6 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 OUT = ROOT / 'artifacts/admission/t044-probe-latest'
 
 
@@ -69,27 +69,13 @@ def _tls_peer():
 
 
 def _credits():
-    key = (Path.home() / '.config/mcpbench-secrets/openrouter-api-key').read_bytes().strip()
-    headers = {'Authorization': 'Bearer ' + key.decode('utf-8')}
-    ctx = ssl.create_default_context()
-    c = http.client.HTTPSConnection('openrouter.ai', 443, context=ctx, timeout=20)
-    c.request('GET', '/api/v1/credits', headers=headers)
-    credits = json.loads(c.getresponse().read()).get('data', {})
-    c.close()
-    c = http.client.HTTPSConnection('openrouter.ai', 443, context=ctx, timeout=20)
-    c.request('GET', '/api/v1/key', headers=headers)
-    key_doc = json.loads(c.getresponse().read()).get('data', {})
-    c.close()
-    total = float(credits.get('total_credits', 0))
-    usage = float(credits.get('total_usage', 0))
-    account = max(0.0, total - usage)
-    key_rem = float(key_doc.get('limit_remaining', 0))
-    effective = min(account, key_rem, float(key_doc.get('limit') or 10))
-    if effective <= 0:
+    from budget import snapshot
+    snap = snapshot()
+    if snap['effective_remaining_usd'] <= 0:
         raise ValueError(
-            f'account_remaining={account} key_limit_remaining={key_rem} total_credits={total} usage={usage}')
-    return dict(total_credits=total, total_usage=usage, account_remaining=account,
-                key_limit_remaining=key_rem, effective_remaining_usd=effective)
+            'account_remaining=%(account_remaining)s key_limit_remaining=%(key_limit_remaining)s '
+            'total_credits=%(total_credits)s usage=%(total_usage)s' % snap)
+    return snap
 
 
 def _key_mode():
