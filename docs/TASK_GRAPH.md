@@ -1,7 +1,7 @@
 <!-- Current access refresh supersedes historical snapshot/status prose below. -->
 # MCPBench task graph
 
-Current status:24 of 46 tasks DONE (T001–T019, T021, T040–T043). T041's reviewed
+Current status: 34 of 46 tasks DONE (T001–T021, T026–T032, T035, T040–T043, T046). T041's reviewed
 documentation is integrated at 95ba670. T042 final ingress correction ae5449f is integrated atd1b27f9 after independent
 review/testing, including pre-call validation. T043 is DONE for offline implementation; T044–T045 remain WAITING. On 2026-11-19, scoped contract errata integrated at `05488af` after independent review and 91 passing checks; Final offline candidate `68c9a465` integrated at `e4dbf6a` after independent review and testing. The user subsequently authorized the two focused fixes.
 The security repair is integrated at 41adcb2; reviewed UUID/metrics repairs are
@@ -87,12 +87,12 @@ Progress (root, 2026-11-20; independent R/V waived by user, offline checks only)
 - T020 DONE: live runtime security proof attempt 02 on images from d299cab (drafter 54
   PASS, reader 1 PASS, zero writes across five mappings, service/agent boundary), independent
   evidence review APPROVE; state/reviews/T020-runtime.md. UNRUN/P2: no monitor record for
-  attempt 02 (BUG054), sanitized denial-event/receipt exports, real-model denied calls, T044.
+  attempt 02 monitor gap (BUG054 now fixed on main), sanitized denial exports, model-driven denials.
 - T044 CODE INTEGRATED f04acbe (task stays WAITING for the live probe): host OpenRouter
   evidence collector, attestation/settlement verifiers, --hosted-live, BUG-057 CA fix;
   review APPROVE state/reviews/T044-code-review.md. Agent image sha256:42a53b6d…. UNRUN:
   live probe (credits $0); runbook state/reviews/T044-probe-runbook.md,
-  scripts/t044-probe/run_t044_probe.py.
+  scripts/t044-probe/run_t044_probe.py (Supervisor + monitor.json; build-only mode).
 - SCALE CODE INTEGRATED b884e4c..10878e2: hash-pinned 100/1000 MCP mocks,
   server listing parity and agent catalog_size pins; go verify PASS. UNRUN: container
   serving, pilot.

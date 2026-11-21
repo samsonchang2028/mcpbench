@@ -2,15 +2,13 @@
 """T044 bounded live probe (baseline-project, full_context). Requires OpenRouter credits.
 
 Never prints or logs the API key. Stops before spend if credits are zero or
-admission fails. Uses the merged supervisor (main) and agent image with CA bundle.
+admission fails. Supervises the launcher with BUG054 monitor provenance.
 """
 from datetime import datetime, timezone
-import hashlib
 import http.client
 import json
 import os
 from pathlib import Path
-import secrets
 import ssl
 import stat
 import subprocess
@@ -77,11 +75,25 @@ def build_images():
         if target:
             cmd += ['--target', target]
         cmd += ['-f', str(ROOT / dockerfile), '-t', tag, str(ROOT)]
-        subprocess.check_call(cmd, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+        subprocess.check_call(cmd, cwd=ROOT)
         rows[name] = subprocess.check_output(['docker', 'image', 'inspect', '-f', '{{.Id}}', tag], text=True).strip()
     doc = dict(head=head, images=rows, built_at=datetime.now(timezone.utc).isoformat())
     (OUT / 'images.json').write_text(json.dumps(doc, indent=1))
     return rows
+
+
+def owned_cids():
+    return subprocess.check_output(
+        ['docker', 'ps', '-aq', '--filter', 'label=org.mcpbench.owner=mcpbench'], text=True).strip().split()
+
+
+def owned_oom():
+    for cid in owned_cids():
+        r = subprocess.run(['docker', 'inspect', '--format', '{{.State.OOMKilled}}', cid],
+                           capture_output=True, text=True, timeout=10)
+        if r.returncode == 0 and r.stdout.strip() == 'true':
+            return True
+    return False
 
 
 def write_plan(images, run_root):
@@ -105,23 +117,57 @@ def write_plan(images, run_root):
     return plan_path
 
 
+def supervised_launch(plan_path, stamp):
+    sys.path.insert(0, str(ROOT))
+    from launcher import resource_monitor as rm
+    reference = rm.container_baseline()
+    env = os.environ.copy()
+    env['PYTHONPATH'] = str(ROOT)
+    proc = subprocess.Popen(
+        [str(ROOT / '.venv/bin/python'), '-m', 'launcher', '--hosted-live', str(plan_path)],
+        cwd=ROOT, env=env, start_new_session=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+    def interrupt():
+        outcome = rm.popen_interrupt(proc)()
+        for cid in owned_cids():
+            subprocess.run(['docker', 'kill', '--signal', 'KILL', cid], capture_output=True, timeout=10)
+        return outcome
+
+    monitor = rm.Supervisor(owned_oom=owned_oom).run(proc.poll, interrupt, reference=reference)
+    (OUT / f'monitor-{stamp}.json').write_text(json.dumps(monitor, indent=1, default=str))
+    try:
+        out, err = proc.communicate(timeout=60)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        out, err = proc.communicate()
+    code = monitor['exit']['returncode'] if monitor.get('exit') else proc.returncode
+    return code, out.decode('utf-8', errors='replace').strip(), err.decode('utf-8', errors='replace').strip(), monitor
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
+    mode = sys.argv[1] if len(sys.argv) > 1 else 'run'
     require(PASSFILE.is_file() and CONTROL.is_dir() and KEY.is_file(), 2)
+    if mode == 'build-only':
+        admit()
+        build_images()
+        print(json.dumps(json.loads((OUT / 'images.json').read_text()), indent=1))
+        return 0
     require(credits_ok(), 4)
     db_ready()
     admit()
     images = build_images()
     stamp = datetime.now(timezone.utc).strftime('%Y%m%d-%H%M')
     plan = write_plan(images, ROOT / f'artifacts/private/t044-probe-{stamp}')
-    env = os.environ.copy()
-    env['PYTHONPATH'] = str(ROOT)
-    proc = subprocess.run([str(ROOT / '.venv/bin/python'), '-m', 'launcher', '--hosted-live', str(plan)],
-                          cwd=ROOT, env=env, capture_output=True, text=True)
-    record = dict(plan=str(plan), returncode=proc.returncode, stdout=proc.stdout.strip(), stderr=proc.stderr.strip())
+    code, stdout, stderr, monitor = supervised_launch(plan, stamp)
+    record = dict(plan=str(plan), returncode=code, stdout=stdout, stderr=stderr,
+                  monitor_trigger=monitor.get('trigger'), interrupted=monitor.get('interrupted'),
+                  supervision_ended=monitor.get('supervision_ended'))
     (OUT / f'attempt-{stamp}.json').write_text(json.dumps(record, indent=1))
     print(json.dumps(record, indent=1))
-    return proc.returncode
+    if monitor.get('interrupted'):
+        return 6
+    return code
 
 
 if __name__ == '__main__':

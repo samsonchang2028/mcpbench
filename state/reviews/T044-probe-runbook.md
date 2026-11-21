@@ -12,7 +12,11 @@
 3. Write private `live-plan.json` under `artifacts/private/t044-probe-<stamp>/` (mode 0700).
 4. Run: `.venv/bin/python -m launcher --hosted-live <plan>` for task `baseline-project` (read-only).
 
-Automated entry: `scripts/t044-probe/run_t044_probe.py` (exit 4 = no credits, 3 = admission fail).
+Automated entry: `scripts/t044-probe/run_t044_probe.py` — supervises the launcher with
+`launcher.resource_monitor.Supervisor` (writes `artifacts/admission/t044-probe-latest/monitor-<stamp>.json`).
+`build-only` skips credits and runs admission + image build only.
+
+Exit codes: 4 = no credits, 3 = admission fail, 6 = monitor interrupted child.
 
 **Prerequisites (unchanged from T019/T020):**
 
