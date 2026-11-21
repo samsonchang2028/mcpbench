@@ -110,6 +110,23 @@ func (c *MCPClient) Call(ctx context.Context, name string, args json.RawMessage)
 	return normalizeMCPResult(name, r.IsError, b, e)
 }
 
+// CallMock calls a scaled-catalog distractor and returns its raw result.
+func (c *MCPClient) CallMock(ctx context.Context, name string, args json.RawMessage) (bool, []byte, error) {
+	r, e := c.session.CallTool(ctx, &mcp.CallToolParams{Name: name, Arguments: args})
+	if e != nil {
+		return false, nil, errors.New("MCP call failed")
+	}
+	var b []byte
+	if r.StructuredContent != nil {
+		b, e = json.Marshal(r.StructuredContent)
+	} else if len(r.Content) == 1 {
+		if t, ok := r.Content[0].(*mcp.TextContent); ok {
+			b = []byte(t.Text)
+		}
+	}
+	return r.IsError, b, e
+}
+
 // The MCP output schema describes business data; trusted request identity and
 // the SDK error bit supply the frozen internal envelope.
 func normalizeMCPResult(name string, isError bool, b []byte, transportError error) (ToolResult, error) {

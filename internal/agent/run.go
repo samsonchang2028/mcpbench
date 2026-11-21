@@ -256,6 +256,7 @@ func (r Runner) run(ctx context.Context, q AgentRequest, a AuthInput, hosted boo
 			out.Counts.ToolCalls++
 			code := ""
 			reason := ""
+			mocked := false
 			if !sel.known(tc.Function.Name) {
 				code = "unknown_tool"
 			} else if !sel.allowed(tc.Function.Name) {
@@ -263,8 +264,23 @@ func (r Runner) run(ctx context.Context, q AgentRequest, a AuthInput, hosted boo
 			} else if !sel.ids[tc.Function.Name] {
 				// Authorized but outside the selection: rejected without execution.
 				code, reason = "unknown_tool", "tool_not_selected"
+			} else if sel.mock != nil && sel.mock(tc.Function.Name) {
+				// The server validates distractor arguments against the snapshot schema.
+				if !jsonObject(tc.Function.Arguments) {
+					code = "invalid_arguments"
+				} else {
+					mocked = true
+				}
 			} else if ValidateArguments(tc.Function.Name, tc.Function.Arguments) != nil {
 				code = "invalid_arguments"
+			}
+			if mocked {
+				content, e := r.callMock(ctx, q, tc.Function.Name, tc.Function.Arguments, fmt.Sprintf("tool-%d", out.Counts.ToolCalls))
+				if e != nil {
+					return out, e
+				}
+				messages = append(messages, ollama.Message{Role: "tool", ToolName: tc.Function.Name, ToolCallID: tc.ID, Content: redactText(content, a)})
+				continue
 			}
 			if code != "" {
 				name := redactText(tc.Function.Name, a)

@@ -2,8 +2,11 @@ package agent
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"mcpbench/internal/catalog/served"
 	"mcpbench/internal/hosted"
 	"mcpbench/internal/ollama"
 	"mcpbench/internal/retrieval"
@@ -13,6 +16,7 @@ import (
 	"mcpbench/internal/retrieval/index"
 	"mcpbench/internal/retrieval/semantic"
 	"mcpbench/observability"
+	"os"
 	"time"
 )
 
@@ -25,10 +29,38 @@ const (
 	ExposureSemantic     = retrieval.SemanticTopK
 	ExposureHybrid       = retrieval.Hybrid
 	ExposureHierarchical = retrieval.Hierarchical
-	// ServedCatalogSize is the only catalog size the agent serves; the scaled
-	// 100/1000-tool snapshots are not registered with the MCP server.
-	ServedCatalogSize = 10
+	// DefaultCatalogSize is the frozen ten-tool catalog. Pinned exposures also
+	// serve the hash-pinned scaled sizes (internal/catalog/served), whose MCP
+	// server must be launched with the same --catalog-size.
+	DefaultCatalogSize = served.DefaultSize
 )
+
+// servedCatalogSize reports whether n is a catalog size the agent serves.
+func servedCatalogSize(n int) bool {
+	if n == DefaultCatalogSize {
+		return true
+	}
+	for _, s := range served.Sizes() {
+		if n == s {
+			return true
+		}
+	}
+	return false
+}
+
+// catalogSizeOf returns the served catalog size whose catalog hash (snapshot
+// catalog_sha256, the identity indexes bind) is h, or 0.
+func catalogSizeOf(h string) int {
+	if h == CatalogSHA256() {
+		return DefaultCatalogSize
+	}
+	for _, n := range served.Sizes() {
+		if c, e := served.Load(n); e == nil && c.SHA256 == h {
+			return n
+		}
+	}
+	return 0
+}
 
 // RetrievalPin is contracts/v3 RetrievalPin (also hosted/v2 HostedRetrievalPin).
 type RetrievalPin struct {
@@ -72,16 +104,27 @@ func PinnedExposure(name string, idx *index.Index, emb embed.Embedder, loadErr e
 	if (idx == nil) == (loadErr == nil) || (loadErr == nil && emb == nil) {
 		return Exposure{}, invalid
 	}
+	if idx != nil {
+		if x.catalogSize = catalogSizeOf(idx.CatalogHash()); x.catalogSize == 0 {
+			return Exposure{}, invalid
+		}
+	}
 	x.index, x.embedder, x.indexErr = idx, emb, loadErr
 	return x, nil
 }
 
-// LoadIndex loads a ranked-exposure index bound to the embedded catalog: a
-// production index, whose stored query vectors are served lookup-only (an
-// unseen query is index_stale), or a development index, whose results are
-// never semantic findings.
+// LoadIndex loads a ranked-exposure index bound to one served catalog (the
+// embedded ten-tool catalog or a hash-pinned scaled catalog, chosen by the
+// catalog hash the index records): a production index, whose stored query
+// vectors are served lookup-only (an unseen query is index_stale), or a
+// development index, whose results are never semantic findings.
 func LoadIndex(path string) (*index.Index, embed.Embedder, error) {
-	idx, e := index.Load(path, CatalogSHA256(), embed.Production())
+	catalog := CatalogSHA256()
+	if n := catalogSizeOf(indexCatalogHash(path)); n != 0 && n != DefaultCatalogSize {
+		c, _ := served.Load(n)
+		catalog = c.SHA256
+	}
+	idx, e := index.Load(path, catalog, embed.Production())
 	if e == nil {
 		q, e := idx.QueryEmbedder()
 		if e != nil {
@@ -93,10 +136,29 @@ func LoadIndex(path string) (*index.Index, embed.Embedder, error) {
 		return nil, nil, e
 	}
 	dev := embed.Dev{}
-	if idx, e = index.Load(path, CatalogSHA256(), dev.Identity()); e != nil {
+	if idx, e = index.Load(path, catalog, dev.Identity()); e != nil {
 		return nil, nil, e
 	}
 	return idx, dev, nil
+}
+
+// indexCatalogHash peeks at the catalog hash an index file records; index.Load
+// still verifies every byte against it. Unreadable input gives "".
+func indexCatalogHash(path string) string {
+	f, e := os.Open(path)
+	if e != nil {
+		return ""
+	}
+	defer f.Close()
+	var env struct {
+		Body struct {
+			CatalogHash string `json:"catalog_hash"`
+		} `json:"body"`
+	}
+	if json.NewDecoder(io.LimitReader(f, index.DefaultLimits().MaxIndexBytes)).Decode(&env) != nil {
+		return ""
+	}
+	return env.Body.CatalogHash
 }
 
 // developmentEmbedder is true for every embedder except the registered
@@ -121,7 +183,7 @@ func checkPin(x Exposure, q AgentRequest, isHosted bool) error {
 	if isHosted {
 		version = 2
 	}
-	if p == nil || q.SchemaVersion != version || p.Exposure != x.Name || q.Strategy != x.Name || p.CatalogSize != ServedCatalogSize {
+	if p == nil || q.SchemaVersion != version || p.Exposure != x.Name || q.Strategy != x.Name || !servedCatalogSize(p.CatalogSize) {
 		return invalid
 	}
 	if x.Name == ExposureFullContext {
@@ -135,7 +197,7 @@ func checkPin(x Exposure, q AgentRequest, isHosted bool) error {
 		return invalid
 	}
 	// A failed load has no hashes to compare; the load error is recorded instead.
-	if x.indexErr == nil && (*p.EmbedderConfigSHA256 != x.embedder.Identity().ConfigSHA256 || *p.IndexSHA256 != x.index.SHA256()) {
+	if x.indexErr == nil && (*p.EmbedderConfigSHA256 != x.embedder.Identity().ConfigSHA256 || *p.IndexSHA256 != x.index.SHA256() || p.CatalogSize != x.catalogSize) {
 		return invalid
 	}
 	return nil

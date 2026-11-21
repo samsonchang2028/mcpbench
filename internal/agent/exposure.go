@@ -6,6 +6,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"errors"
+	"mcpbench/internal/catalog/served"
 	"mcpbench/internal/ollama"
 	"mcpbench/internal/retrieval"
 	"mcpbench/internal/retrieval/embed"
@@ -56,6 +57,8 @@ type Exposure struct {
 	index    *index.Index
 	embedder embed.Embedder
 	indexErr error
+	// catalogSize is the served catalog the loaded index binds.
+	catalogSize int
 }
 
 // DefaultGrants is the trusted run mapping for the two frozen principals.
@@ -130,13 +133,58 @@ func tenCatalog() (map[string]catalogEntry, error) {
 	return out, nil
 }
 
+func permittedMocks(catalog map[string]catalogEntry, permitted, mock func(string) bool) int {
+	n := 0
+	for id := range catalog {
+		if permitted(id) && mock(id) {
+			n++
+		}
+	}
+	return n
+}
+
+// servedCatalog is the trusted catalog of one served size.
+type servedCatalog struct {
+	entries  map[string]catalogEntry
+	snapshot func() (retrieval.Catalog, error)
+	// requestHash is the request catalog_hash; hash the identity indexes bind.
+	requestHash, hash string
+	// id is the required request catalog_id ("" leaves it unchecked).
+	id   string
+	mock func(string) bool
+}
+
+func catalogFor(size int) (servedCatalog, error) {
+	if size == DefaultCatalogSize {
+		entries, e := tenCatalog()
+		return servedCatalog{entries: entries, snapshot: snapshotCatalog, requestHash: catalogCanonicalHash(), hash: CatalogSHA256(),
+			mock: func(string) bool { return false }}, e
+	}
+	c, e := served.Load(size)
+	if e != nil {
+		return servedCatalog{}, e
+	}
+	entries := map[string]catalogEntry{}
+	for _, t := range c.Catalog.Tools {
+		entries[t.ID] = catalogEntry{Name: t.ID, Description: t.Description, Domain: t.Domain, Permission: t.Permission}
+	}
+	snapshot := func() (retrieval.Catalog, error) {
+		cc := c.Catalog
+		cc.Tools = append([]retrieval.Tool(nil), c.Catalog.Tools...)
+		return cc, nil
+	}
+	return servedCatalog{entries: entries, snapshot: snapshot, requestHash: c.SHA256, hash: c.SHA256, id: c.ID, mock: c.Mocks.Has}, nil
+}
+
 // selected is the outcome of the once-per-attempt selection step.
 type selected struct {
-	tools       []ModelTool
-	authorized  []string
-	ids         map[string]bool
-	known       func(string) bool
-	allowed     func(string) bool
+	tools      []ModelTool
+	authorized []string
+	ids        map[string]bool
+	known      func(string) bool
+	allowed    func(string) bool
+	// mock reports a scaled-catalog distractor (served by a safe mock).
+	mock        func(string) bool
 	trace       retrieval.CostTrace
 	pinned      pinnedDetail
 	duration    float64
@@ -178,33 +226,50 @@ func selectTools(ctx context.Context, x Exposure, q AgentRequest, listed []Tool,
 		}
 		return out
 	}
-	catalog, e := tenCatalog()
+	size := DefaultCatalogSize
+	if x.pinned {
+		size = q.Retrieval.CatalogSize
+	}
+	cat, e := catalogFor(size)
 	if e != nil || (x.Selector == nil && !x.pinned) {
 		return selected{code: "protocol_error", stage: "agent"}
 	}
+	catalog := cat.entries
 	catalogHash := q.CatalogHash
 	if x.indexErr != nil {
 		return selected{code: retrieval.FailureCode(x.indexErr), stage: "retrieval"}
 	}
 	if x.pinned {
 		// The request names the catalog by canonical hash; indexes bind its file
-		// hash. Both must identify the embedded catalog.
-		if q.CatalogHash != catalogCanonicalHash() {
+		// hash. Both must identify the served catalog of the pinned size.
+		if q.CatalogHash != cat.requestHash || (cat.id != "" && q.CatalogID != cat.id) {
 			if x.Name == ExposureFullContext {
 				return selected{code: "protocol_error", stage: "agent"}
 			}
 			return selected{code: "index_stale", stage: "retrieval"}
 		}
-		catalogHash = CatalogSHA256()
+		catalogHash = cat.hash
 	}
 	grants := map[string]bool{}
 	for _, g := range x.Grants[q.PrincipalID] {
 		grants[g] = true
 	}
 	permitted := func(n string) bool { c, ok := catalog[n]; return ok && grants[c.Permission] }
+	ranked := x.pinned && x.Name != ExposureFullContext
+	scaled := x.pinned && size != DefaultCatalogSize
+	// A scaled listing that is not the pinned snapshot (for example a server
+	// launched with another --catalog-size) is a catalog mismatch: index_stale
+	// for ranked exposures, protocol_error for full context (no index).
+	mismatch := selected{code: "protocol_error", stage: "agent"}
+	if ranked {
+		mismatch = selected{code: "index_stale", stage: "retrieval"}
+	}
 	tools := []retrieval.Tool{}
 	for _, t := range listed {
 		c, ok := catalog[t.Name]
+		if scaled && (!ok || t.Description != c.Description) {
+			return mismatch
+		}
 		if !ok || byName[t.Name].Name != "" || t.Description != c.Description || !safeSchema(t.InputSchema) {
 			return selected{code: "protocol_error", stage: "agent"}
 		}
@@ -221,11 +286,12 @@ func selectTools(ctx context.Context, x Exposure, q AgentRequest, listed []Tool,
 			want++
 		}
 	}
-	if x.pinned && x.Name != ExposureFullContext {
+	if ranked || scaled {
 		// Ranked selectors rank the whole trusted snapshot, which the index binds,
 		// and prefilter it by grants. The listing must be exactly the permitted
 		// snapshot tools, byte-identical, or the index no longer describes it.
-		snap, e := snapshotCatalog()
+		// Scaled full context checks the same, without an index to be stale.
+		snap, e := cat.snapshot()
 		if e != nil {
 			return selected{code: "protocol_error", stage: "agent"}
 		}
@@ -233,21 +299,29 @@ func selectTools(ctx context.Context, x Exposure, q AgentRequest, listed []Tool,
 		for _, t := range snap.Tools {
 			bySnap[t.ID] = t
 		}
-		listedPermitted := 0
+		listedPermitted, listedMocks := 0, 0
 		for _, t := range tools {
 			st := bySnap[t.ID]
 			canon, e := index.Canonical(t.InputSchema)
 			if e != nil || st.ID == "" || st.Description != t.Description || st.Domain != t.Domain || !bytes.Equal(canon, st.InputSchema) {
-				return selected{code: "index_stale", stage: "retrieval"}
+				return mismatch
 			}
 			if permitted(t.ID) {
 				listedPermitted++
+				if cat.mock(t.ID) {
+					listedMocks++
+				}
 			}
+		}
+		if scaled && listedMocks != permittedMocks(catalog, permitted, cat.mock) {
+			return mismatch
 		}
 		if len(tools) != want || listedPermitted != want {
 			return selected{code: "required_tool_missing", stage: "agent"}
 		}
-		tools = snap.Tools
+		if ranked {
+			tools = snap.Tools
+		}
 	}
 	budget := retrieval.Budget{ModelTurns: q.Budgets.ModelTurns, ContextTokens: q.Budgets.ContextTokens, OutputTokens: q.Budgets.OutputTokens}
 	start := time.Now()
@@ -272,7 +346,7 @@ func selectTools(ctx context.Context, x Exposure, q AgentRequest, listed []Tool,
 		// shrink the cohort; fail like the legacy required-tool check.
 		return selected{code: "required_tool_missing", stage: "agent"}
 	}
-	out := selected{ids: map[string]bool{}, known: func(n string) bool { _, ok := catalog[n]; return ok }, allowed: permitted,
+	out := selected{ids: map[string]bool{}, known: func(n string) bool { _, ok := catalog[n]; return ok }, allowed: permitted, mock: cat.mock,
 		trace: s.Trace, pinned: detail, duration: duration, authorized: append([]string{}, s.Trace.CandidateIDs...)}
 	for _, t := range s.Tools {
 		l := byName[t.ID]
