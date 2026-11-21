@@ -81,11 +81,11 @@ type LogError string
 
 func (e LogError) Error() string { return string(e) }
 
-// New creates a new 0600 file exclusively; it never resumes or appends to an
-// existing trace. The launcher must supply a trusted, symlink-free parent tree.
 // SchemaVersion is the event contract version of every record in the stream.
 func (w *Writer) SchemaVersion() int { return w.options.SchemaVersion }
 
+// New creates a new 0600 file exclusively; it never resumes or appends to an
+// existing trace. The launcher must supply a trusted, symlink-free parent tree.
 func New(path string, context Context, options Options) (*Writer, error) {
 	if !identifier.MatchString(context.RunID) || !identifier.MatchString(context.AttemptID) ||
 		!contains([]string{"launcher", "evaluator", "agent", "mcp"}, context.Source) {
