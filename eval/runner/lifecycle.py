@@ -241,6 +241,9 @@ class Evaluator:
         if hosted:
             invocation = self.config['invocation']
             public = invocation['request']
+            if invocation['schema_version'] == 2:
+                # Pinned hosted v2: only the version, strategy label and pin differ.
+                agent.update(schema_version=2, strategy=public['retrieval']['exposure'])
             require(all(public[k] == v for k, v in agent.items()), 'hosted_public_request')
             ref = self.files.write_bytes('agent/request.json', canonical_bytes(invocation))
         else:

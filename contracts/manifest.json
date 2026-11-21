@@ -328,5 +328,28 @@
     "config_sha256": "bfefeccb7abaadf81c859321491b344c269e3739f62abfe400481a2fc5afaba5",
     "registered": "2026-11-20",
     "note": "Production embedder pin (user approved). Byte-identical to internal/retrieval/embed/production.json; retrieval/v1/protocol.json is unchanged. Query vectors cover development prompts only."
+  },
+  "hosted_v3": {
+    "schema_file": "hosted/v3/schema.json",
+    "schema_id": "https://mcpbench.local/contracts/hosted/v3/schema.json",
+    "schema_sha256": "c431b67fd56b9b527334eb7f5ce7495f916c533a126001ca9872baa8f962f0d3",
+    "base": "hosted_v2",
+    "entrypoints": [
+      "HostedLaunchV2",
+      "HostedBundleV2"
+    ],
+    "examples": [],
+    "note": "LV2 pinned-strategy launch and bundle (schema_version 2). hosted/v1 HostedLaunch has a const argv and exactly four closed mount targets, and HostedBundle pins the v1 request/invocation/launch, so pinned runs need new objects. HostedLaunch/HostedBundle values with schema_version 2 dispatch here; hosted/v1 and hosted/v2 bytes are unchanged."
+  },
+  "hosted_runtime_v2": {
+    "schema_file": "hosted-runtime/v2/schema.json",
+    "schema_id": "https://mcpbench.local/contracts/hosted-runtime/v2/schema.json",
+    "schema_sha256": "3d3d9f7d22fbac98813bb939f6ec1f6a3a7d8a470a9397c3bca3e45ee67bb66c",
+    "base": "hosted_runtime_v1",
+    "entrypoints": [
+      "HostedRuntimeManifestV2"
+    ],
+    "examples": [],
+    "note": "LV2 strategy-attributed runtime manifest of pinned runs. hosted-runtime/v1 HostedRuntimeManifest is closed; its bytes are unchanged."
   }
 }

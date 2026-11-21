@@ -10,13 +10,13 @@ from contracts.hosted_validate import TOKEN_FIELDS
 
 def _parent(files, path):
     if '/' not in path:
-        if path not in {'result.json','hosted-result.json','hosted-calls.jsonl','hosted-events.jsonl','events.jsonl'}:
+        if path not in {'result.json','hosted-result.json','hosted-calls.jsonl','hosted-events.jsonl','events.jsonl','selection-trace.json'}:
             raise ValueError('hosted_artifact_name')
         return os.open(files.root,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW),path
     return files._parent(path)
 
 
-def read_json(files, path, contract):
+def read_json(files, path, contract, validator=validate):
     directory,name=_parent(files,path)
     try:
         fd=os.open(name,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK,dir_fd=directory)
@@ -26,7 +26,7 @@ def read_json(files, path, contract):
                 raise ValueError('hosted_artifact_boundary')
             raw=stream.read(1024**2+1)
         value=load_bytes(raw)
-        validate(contract,value)
+        validator(contract,value)
         return value
     finally:os.close(directory)
 
@@ -145,7 +145,30 @@ def join_core(bundle, streams):
             raise ValueError('hosted_tool_retry_unmarked')
     if model_retries+tool_retries != bundle['result']['agent_result']['counts']['retries']:
         raise ValueError('hosted_global_retries')
+    if bundle['schema_version'] == 2:
+        join_selection(bundle, [row for row in rows if row['stream_id'] in agent_ids])
     return True
+
+
+def join_selection(bundle, agent_rows):
+    """A pinned run writes a v3-only agent stream whose selection matches its pin.
+
+    The selection trace exists exactly when the selector succeeded, i.e. when
+    the stream carries its one retrieval.completed event.
+    """
+    if any(row['schema_version'] != 3 for row in agent_rows):
+        raise ValueError('hosted_pinned_stream_version')
+    request, trace = bundle['request'], bundle['selection_trace']
+    pin = request['retrieval']
+    selections = [row['data'] for row in agent_rows if row['event_type'] == 'retrieval.completed']
+    if len(selections) > 1 or (trace is None) != (not selections):
+        raise ValueError('hosted_selection_trace')
+    for data in selections:
+        if (data['strategy'], data['exposure'], data['catalog_size'], data['k'], data['index_sha256'], data['embedder_config_sha256']) != (
+                request['strategy'], pin['exposure'], pin['catalog_size'], pin['k'], pin['index_sha256'], pin['embedder_config_sha256']):
+            raise ValueError('hosted_selection_pin')
+        if data['exposed_tool_ids'] != trace['exposed_ids']:
+            raise ValueError('hosted_selection_trace')
 
 
 def collect_hosted_bundle(output, *, invocation, launch, ledger_before, ledger_reserved, core_streams):
@@ -159,6 +182,13 @@ def collect_hosted_bundle(output, *, invocation, launch, ledger_before, ledger_r
                   admission=invocation['admission'],request=invocation['request'],launch=deepcopy(launch),
                   calls=calls,trace=trace,result=result,ledger_before=deepcopy(ledger_before),
                   ledger_reserved=deepcopy(ledger_reserved),ledger_after=settlement_snapshot(ledger_reserved,calls,result))
+    if invocation['schema_version'] == 2:
+        from contracts.retrieval_validate import validate as validate_retrieval
+        try:
+            selection = read_json(output,'selection-trace.json','SelectionTrace',validate_retrieval)
+        except FileNotFoundError:
+            selection = None
+        bundle.update(schema_version=2,selection_trace=selection)
     validate('HostedBundle',bundle)
     join_core(bundle,core_streams)
     return bundle
@@ -185,6 +215,9 @@ def hosted_metrics(bundle):
     for row in records: by_request.setdefault(row['request_id'],{})[row['phase']]=row['elapsed_ms']
     durations = [p['settled']-p['dispatched'] for p in by_request.values() if 'settled' in p and 'dispatched' in p]
     result['request_wall_ms'] = sum(durations) if len(durations)==len(usage) else None
+    if bundle['schema_version'] == 2:
+        result.update(strategy=bundle['request']['strategy'],retrieval=deepcopy(bundle['request']['retrieval']),
+                      selection_complete=bundle['selection_trace'] is not None)
     return result
 
 

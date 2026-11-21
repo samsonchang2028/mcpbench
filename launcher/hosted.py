@@ -19,9 +19,11 @@ import stat
 
 from contracts.validate import ROOT as CONTRACTS_ROOT, canonical_bytes, canonical_hash, load_bytes, validate
 from contracts.hosted_runtime_validate import runtime_task, validate as validate_runtime
+from contracts.hosted_validate import BASE_ARGV, INDEX_TARGET
 from eval.runner.artifacts import Artifacts, wire_bytes
 from eval.runner.hosted import collect_hosted_bundle, contains_key_material, hosted_metrics
 from .hosted_ledger import reject_unverified_settlement
+from .hosted_retrieval import RetrievalSelection
 from .run import Launcher, utc
 from .transport import DockerTransport
 
@@ -217,13 +219,21 @@ class HostedDockerTransport(DockerTransport):
         mounts=[]
         for row in self.hosted_launch['mounts']:
             mounts+=self.mount(self.hosted_sources.mount(row['source_ref']),row['target'],row['read_only'])
-        return result[:insertion]+mounts+result[insertion:]
+        # A pinned launch appends exactly its validated --exposure/--index suffix.
+        base=BASE_ARGV.split()
+        require(result[-len(base):]==base,'hosted_launch_argv')
+        suffix=self.hosted_launch['argv'].split()[len(base):]
+        return result[:insertion]+mounts+result[insertion:]+suffix
 
 
 class HostedLauncher(Launcher):
-    def __init__(self,parent,transport,ledger,operator,*,proofs=None,settlement_verifier=reject_unverified_settlement,**clocks):
+    def __init__(self,parent,transport,ledger,operator,*,proofs=None,settlement_verifier=reject_unverified_settlement,selection=None,**clocks):
         super().__init__(parent,transport,**clocks)
         self.ledger,self.operator=ledger,deepcopy(operator)
+        # Trusted operator retrieval selection (pinned hosted v2 run); None keeps
+        # the hosted v1 full-context request and launch bytes unchanged.
+        require(selection is None or type(selection) is RetrievalSelection,'hosted_retrieval_selection')
+        self.selection=selection
         self.proofs=proofs or PinnedEvidenceStore(operator['evidence_root'],operator['evidence_pins'])
         # Host-verified provider-side settlement proof hook (T044). The default
         # rejects, so every grant is committed 'unknown' with a full hold.
@@ -254,9 +264,14 @@ class HostedLauncher(Launcher):
                      prompt=task['prompt'],strategy='full_context',catalog_id='billing-baseline',principal_id=task['principal_id'],
                      catalog_hash=canonical_hash(__import__('contracts.validate',fromlist=['CATALOG']).CATALOG),budgets=runtime['budgets'],
                      config_hash=canonical_hash(hosted),grant_id=grant['grant_id'],admission_hash=canonical_hash(admission))
-        self.invocation=dict(schema_version=1,kind='mcpbench.hosted-invocation',request=request,config=hosted,admission=admission,
+        version=1
+        if self.selection is not None:
+            # Only the version, strategy label and retrieval pin differ by strategy.
+            version=2
+            request.update(schema_version=2,strategy=self.selection.strategy,retrieval=self.selection.pin())
+        self.invocation=dict(schema_version=version,kind='mcpbench.hosted-invocation',request=request,config=hosted,admission=admission,
                              reserved_grant=grant,reserved_ledger_hash=canonical_hash(self.reserved))
-        validate('HostedInvocation',self.invocation)
+        validate('HostedInvocationV2' if version==2 else 'HostedInvocation',self.invocation)
         evaluator=dict(schema_version=1,kind='mcpbench.hosted-evaluator-config',**config,runtime_task=runtime,
                        trace_paths=['events/agent.jsonl','events/mcp.jsonl'],hosted_config=hosted,
                        hosted_config_hash=canonical_hash(hosted),invocation=self.invocation)
@@ -265,7 +280,12 @@ class HostedLauncher(Launcher):
                                    attempt_id=config['mapping']['attempt_id'],source_task_hash=canonical_hash(task),runtime_task_hash=canonical_hash(runtime),
                                    fixture_hash=canonical_hash(fixture),evaluator_config_hash=canonical_hash(evaluator),hosted_config_hash=canonical_hash(hosted),
                                    invocation_hash=canonical_hash(self.invocation),budgets=runtime['budgets'])
-        validate_runtime('HostedRuntimeManifest',self.runtime_manifest)
+        if self.selection is None:
+            validate_runtime('HostedRuntimeManifest',self.runtime_manifest)
+        else:
+            self.runtime_manifest.update(schema_version=2,strategy=self.selection.strategy,retrieval=self.selection.pin(),
+                                         index_file=self.selection.index_file,reported_run=self.selection.reported)
+            validate_runtime('HostedRuntimeManifestV2',self.runtime_manifest)
         try: return super().run(task,fixture,evaluator,control_files)
         finally:
             if self.sources is not None:self.sources.close()
@@ -293,7 +313,7 @@ class HostedLauncher(Launcher):
         validate('HostedAdmission',admission)
         return admission
 
-    def agent_request_contract(self): return 'HostedInvocation'
+    def agent_request_contract(self): return 'HostedInvocation' if self.selection is None else 'HostedInvocationV2'
 
     def execution_metadata(self,config):
         return dict(backend='openrouter',hosted_config_hash=config['hosted_config_hash'],evaluator_config_hash=canonical_hash(config),runtime_task=config['runtime_task'])
@@ -318,11 +338,22 @@ class HostedLauncher(Launcher):
             mounts.append(dict(target=target,source_ref=reference,read_only=index!=2,kind='directory' if index==2 else 'file',
                                uid=1000,gid=1000,mode=0o700 if index==2 else 0o400 if index==3 else 0o600,
                                parent_mode=0o700,symlink=False,link_count=info.st_nlink,size_bytes=0 if index==2 else info.st_size))
+        if self.selection is not None and self.selection.ranked:
+            # Private run-local copy of the verified index bytes, re-verified
+            # through the held descriptor that is mounted read-only.
+            inputs.write_bytes('transport/index.json',self.selection.index_bytes)
+            self.sources.add('index-ref',inputs.root/'transport/index.json',root=self.root,mode=0o600)
+            source,info,_=self.sources.entries['index-ref']
+            self.selection.verify_index_bytes(os.pread(source,info.st_size+1,0))
+            mounts.append(dict(target=INDEX_TARGET,source_ref='index-ref',read_only=True,kind='file',uid=1000,gid=1000,mode=0o600,
+                               parent_mode=0o700,symlink=False,link_count=info.st_nlink,size_bytes=info.st_size))
         admission=request['admission']
         self.launch={k:admission[k] for k in ('run_id','attempt_id','config_hash','grant_id','key_ref')}
         self.launch.update(schema_version=1,admission_hash=canonical_hash(admission),role='agent',uid=1000,gid=1000,
-                           argv='/app/agent run --request /run/mcpbench/request.json --auth /run/secrets/auth.json --output /run/mcpbench/output',
-                           environment={},mounts=mounts,redaction_registered=True,ledger_mount=False,invocation_hash=hashlib.sha256(raw).hexdigest())
+                           argv=BASE_ARGV,environment={},mounts=mounts,redaction_registered=True,ledger_mount=False,
+                           invocation_hash=hashlib.sha256(raw).hexdigest())
+        if self.selection is not None:
+            self.launch.update(schema_version=2,argv=self.selection.argv,strategy=self.selection.strategy,index_sha256=self.selection.index_sha256)
         validate('HostedLaunch',self.launch)
         self.transport.bind_hosted(self.sources,self.launch)
         self.host.write('journal/hosted-launch.json',self.launch,contract='HostedLaunch')

@@ -17,9 +17,24 @@ SCHEMA = json.loads((c.ROOT / 'hosted/v1/schema.json').read_text())
 # hosted definition, and every budget constant, is hosted/v1.
 SCHEMA_V2 = json.loads((c.ROOT / 'hosted/v2/schema.json').read_text())
 V2_ENTRYPOINTS = frozenset({'HostedRequestV2', 'HostedInvocationV2'})
+# hosted/v3 adds the pinned-strategy launch and bundle (schema_version 2 objects);
+# HostedLaunch/HostedBundle values with schema_version 2 dispatch to them.
+SCHEMA_V3 = json.loads((c.ROOT / 'hosted/v3/schema.json').read_text())
+V3_ENTRYPOINTS = frozenset({'HostedLaunchV2', 'HostedBundleV2'})
+VERSIONED = {'HostedLaunch': 'HostedLaunchV2', 'HostedBundle': 'HostedBundleV2'}
+RETRIEVAL = json.loads((c.ROOT / 'retrieval/v1/schema.json').read_text())
 ENTRYPOINTS = frozenset(name for name in SCHEMA['$defs'] if name.startswith('Hosted'))
 REGISTRY = (c.REGISTRY.with_resource(SCHEMA['$id'], Resource.from_contents(SCHEMA))
-            .with_resource(SCHEMA_V2['$id'], Resource.from_contents(SCHEMA_V2)))
+            .with_resource(SCHEMA_V2['$id'], Resource.from_contents(SCHEMA_V2))
+            .with_resource(SCHEMA_V3['$id'], Resource.from_contents(SCHEMA_V3))
+            .with_resource(RETRIEVAL['$id'], Resource.from_contents(RETRIEVAL)))
+BASE_ARGV = '/app/agent run --request /run/mcpbench/request.json --auth /run/secrets/auth.json --output /run/mcpbench/output'
+INDEX_TARGET = '/run/mcpbench/index.json'
+
+
+def pinned_argv(strategy):
+    """The only agent argv a pinned launch may use for its strategy."""
+    return BASE_ARGV + ' --exposure ' + strategy + ('' if strategy == 'full_context' else ' --index ' + INDEX_TARGET)
 K_GRID = (3, 5, 10)
 LIMIT = 10_000_000_000
 BIND = ('run_id', 'attempt_id', 'config_hash', 'admission_hash', 'grant_id')
@@ -134,6 +149,25 @@ def _ledger(value):
 def _launch(value):
     mounts = {m['target']: m for m in value['mounts']}
     require(len(mounts) == 4, 'hosted duplicate or missing mount')
+    _launch_mounts(value, mounts)
+
+
+def _pinned_launch(value):
+    """A ranked launch adds exactly the read-only index mount; full context has none."""
+    mounts = {m['target']: m for m in value['mounts']}
+    ranked = value['strategy'] != 'full_context'
+    require(len(mounts) == len(value['mounts']) == 4 + ranked and (INDEX_TARGET in mounts) == ranked, 'hosted duplicate or missing mount')
+    require(value['argv'] == pinned_argv(value['strategy']), 'hosted pinned argv does not match strategy')
+    require((value['index_sha256'] is None) == (not ranked), 'hosted pinned launch index pin mismatch')
+    index = mounts.pop(INDEX_TARGET, None)
+    if index is not None:
+        require(index['read_only'] and index['kind'] == 'file' and index['mode'] == 384 and index['parent_mode'] == 448
+                and index['size_bytes'] > 0, 'hosted index mount permission mismatch')
+    _launch_mounts(value, mounts)
+    _unique([m['source_ref'] for m in value['mounts']])
+
+
+def _launch_mounts(value, mounts):
     _unique([m['source_ref'] for m in mounts.values()])
     for target, m in mounts.items():
         output = target == '/run/mcpbench/output'
@@ -169,6 +203,8 @@ def _local(name, value):
         _retrieval_pin(value['request'])
     elif name == 'HostedLaunch':
         _launch(value)
+    elif name == 'HostedLaunchV2':
+        _pinned_launch(value)
     elif name == 'HostedCall':
         require(value['stream_id'] != value['agent_stream_id'], 'hosted trace reuses core writer UUID')
         require(value['transient_retry'] == (value['retry_of'] is not None), 'hosted retry identity missing')
@@ -199,14 +235,18 @@ def _local(name, value):
 
 def validate(name, value):
     """Validate a closed hosted entrypoint and its local semantic invariants."""
-    require(name in ENTRYPOINTS or name in V2_ENTRYPOINTS, 'unknown hosted contract')
+    require(name in ENTRYPOINTS or name in V2_ENTRYPOINTS or name in V3_ENTRYPOINTS, 'unknown hosted contract')
+    if name in VERSIONED and isinstance(value, dict) and value.get('schema_version') == 2:
+        name = VERSIONED[name]
     c._walk(value)
-    schema_id = SCHEMA_V2['$id'] if name in V2_ENTRYPOINTS else SCHEMA['$id']
+    schema_id = SCHEMA_V2['$id'] if name in V2_ENTRYPOINTS else SCHEMA_V3['$id'] if name in V3_ENTRYPOINTS else SCHEMA['$id']
     errors = c.StrictValidator({'$ref': schema_id + '#/$defs/' + name}, registry=REGISTRY, format_checker=c.FORMATS).iter_errors(value)
     require(next(errors, None) is None, 'schema violation in ' + name)
     c._no_secret_keys(value)
     if name == 'HostedBundle':
         _bundle(value)
+    elif name == 'HostedBundleV2':
+        _bundle(value, pinned=True)
     else:
         _local(name, value)
 
@@ -254,8 +294,23 @@ def _invocation(value):
         require(budgets[public] == config[configured], 'hosted invocation public budget differs from config')
 
 
-def _bundle(b):
+def _pinned_bundle(b):
+    """Launch, request and selection trace all name the same strategy and pins."""
+    _retrieval_pin(b['request'])
+    request, launch, trace = b['request'], b['launch'], b['selection_trace']
+    pin = request['retrieval']
+    require(launch['strategy'] == request['strategy'] and launch['index_sha256'] == pin['index_sha256'], 'hosted launch strategy or index differs from request')
+    if trace is not None:
+        from .retrieval_validate import validate as validate_retrieval
+        validate_retrieval('SelectionTrace', trace)
+        require(trace['strategy'] == request['strategy'] and trace['index_sha256'] == (pin['index_sha256'] or '')
+                and trace['embedder_config_sha256'] == (pin['embedder_config_sha256'] or ''), 'hosted selection trace differs from pin')
+
+
+def _bundle(b, pinned=False):
     _invocation(b['invocation'])
+    if pinned:
+        _pinned_bundle(b)
     for key in ('request', 'config', 'admission'):
         require(b['invocation'][key] == b[key], 'hosted bundle substitutes invocation input')
     reserved_grants = b['ledger_reserved']['grants']
@@ -264,7 +319,8 @@ def _bundle(b):
     require(b['launch']['invocation_hash'] == c.canonical_hash(b['invocation']), 'hosted launch invocation hash mismatch')
     request_mounts = [m for m in b['launch']['mounts'] if m['target'] == '/run/mcpbench/request.json']
     require(len(request_mounts) == 1 and request_mounts[0]['size_bytes'] == len(c.canonical_bytes(b['invocation'])), 'hosted launch request bytes differ from invocation')
-    for key, name in [('config', 'HostedConfig'), ('admission', 'HostedAdmission'), ('launch', 'HostedLaunch'), ('request', 'HostedRequest'), ('trace', 'HostedTrace'), ('result', 'HostedResult'), ('ledger_before', 'HostedLedger'), ('ledger_reserved', 'HostedLedger'), ('ledger_after', 'HostedLedger')]:
+    for key, name in [('config', 'HostedConfig'), ('admission', 'HostedAdmission'), ('launch', 'HostedLaunchV2' if pinned else 'HostedLaunch'),
+                      ('request', 'HostedRequestV2' if pinned else 'HostedRequest'), ('trace', 'HostedTrace'), ('result', 'HostedResult'), ('ledger_before', 'HostedLedger'), ('ledger_reserved', 'HostedLedger'), ('ledger_after', 'HostedLedger')]:
         _local(name, b[key])
     for call in b['calls']:
         _local('HostedCall', call)

@@ -1,0 +1,314 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mcpbench.local/contracts/hosted/v3/schema.json",
+  "title": "MCPBench hosted v3: pinned-strategy launch and bundle (schema_version 2 objects; request/invocation are hosted/v2, all other hosted definitions hosted/v1)",
+  "$defs": {
+    "PinnedMount": {
+      "type": "object",
+      "properties": {
+        "target": {
+          "enum": [
+            "/run/mcpbench/request.json",
+            "/run/secrets/auth.json",
+            "/run/mcpbench/output",
+            "/run/secrets/openrouter-api-key",
+            "/run/mcpbench/index.json"
+          ]
+        },
+        "source_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "read_only": {
+          "type": "boolean"
+        },
+        "kind": {
+          "enum": [
+            "file",
+            "directory"
+          ]
+        },
+        "uid": {
+          "const": 1000,
+          "type": "integer"
+        },
+        "gid": {
+          "const": 1000,
+          "type": "integer"
+        },
+        "mode": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 511
+        },
+        "parent_mode": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 511
+        },
+        "symlink": {
+          "const": false,
+          "type": "boolean"
+        },
+        "link_count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "Observed OS st_nlink. Regular files must have exactly one link; directory counts are not a regular-file hardlink check."
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1048576
+        }
+      },
+      "required": [
+        "target",
+        "source_ref",
+        "read_only",
+        "kind",
+        "uid",
+        "gid",
+        "mode",
+        "parent_mode",
+        "symlink",
+        "link_count",
+        "size_bytes"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "file"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "link_count": {
+                "const": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "HostedLaunchV2": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 2,
+          "type": "integer"
+        },
+        "run_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "attempt_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "config_hash": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "admission_hash": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "grant_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "role": {
+          "const": "agent",
+          "type": "string"
+        },
+        "uid": {
+          "const": 1000,
+          "type": "integer"
+        },
+        "gid": {
+          "const": 1000,
+          "type": "integer"
+        },
+        "argv": {
+          "enum": [
+            "/app/agent run --request /run/mcpbench/request.json --auth /run/secrets/auth.json --output /run/mcpbench/output --exposure full_context",
+            "/app/agent run --request /run/mcpbench/request.json --auth /run/secrets/auth.json --output /run/mcpbench/output --exposure semantic_top_k --index /run/mcpbench/index.json",
+            "/app/agent run --request /run/mcpbench/request.json --auth /run/secrets/auth.json --output /run/mcpbench/output --exposure hybrid --index /run/mcpbench/index.json",
+            "/app/agent run --request /run/mcpbench/request.json --auth /run/secrets/auth.json --output /run/mcpbench/output --exposure hierarchical --index /run/mcpbench/index.json"
+          ],
+          "type": "string"
+        },
+        "environment": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        },
+        "mounts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PinnedMount"
+          },
+          "minItems": 4,
+          "maxItems": 5
+        },
+        "key_ref": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]*$"
+        },
+        "redaction_registered": {
+          "const": true,
+          "type": "boolean"
+        },
+        "ledger_mount": {
+          "const": false,
+          "type": "boolean"
+        },
+        "invocation_hash": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "strategy": {
+          "enum": [
+            "full_context",
+            "semantic_top_k",
+            "hybrid",
+            "hierarchical"
+          ],
+          "type": "string"
+        },
+        "index_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64,
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "run_id",
+        "attempt_id",
+        "config_hash",
+        "admission_hash",
+        "grant_id",
+        "role",
+        "uid",
+        "gid",
+        "argv",
+        "environment",
+        "mounts",
+        "key_ref",
+        "redaction_registered",
+        "ledger_mount",
+        "invocation_hash",
+        "strategy",
+        "index_sha256"
+      ],
+      "additionalProperties": false
+    },
+    "HostedBundleV2": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 2,
+          "type": "integer"
+        },
+        "config": {
+          "$ref": "https://mcpbench.local/contracts/hosted/v1/schema.json#/$defs/HostedConfig"
+        },
+        "admission": {
+          "$ref": "https://mcpbench.local/contracts/hosted/v1/schema.json#/$defs/HostedAdmission"
+        },
+        "launch": {
+          "$ref": "#/$defs/HostedLaunchV2"
+        },
+        "request": {
+          "$ref": "https://mcpbench.local/contracts/hosted/v2/schema.json#/$defs/HostedRequestV2"
+        },
+        "calls": {
+          "type": "array",
+          "items": {
+            "$ref": "https://mcpbench.local/contracts/hosted/v1/schema.json#/$defs/HostedCall"
+          },
+          "maxItems": 8,
+          "minItems": 0
+        },
+        "trace": {
+          "$ref": "https://mcpbench.local/contracts/hosted/v1/schema.json#/$defs/HostedTrace"
+        },
+        "result": {
+          "$ref": "https://mcpbench.local/contracts/hosted/v1/schema.json#/$defs/HostedResult"
+        },
+        "ledger_before": {
+          "$ref": "https://mcpbench.local/contracts/hosted/v1/schema.json#/$defs/HostedLedger"
+        },
+        "ledger_reserved": {
+          "$ref": "https://mcpbench.local/contracts/hosted/v1/schema.json#/$defs/HostedLedger"
+        },
+        "ledger_after": {
+          "$ref": "https://mcpbench.local/contracts/hosted/v1/schema.json#/$defs/HostedLedger"
+        },
+        "invocation": {
+          "$ref": "https://mcpbench.local/contracts/hosted/v2/schema.json#/$defs/HostedInvocationV2"
+        },
+        "selection_trace": {
+          "anyOf": [
+            {
+              "$ref": "https://mcpbench.local/contracts/retrieval/v1/schema.json#/$defs/SelectionTrace"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "config",
+        "admission",
+        "launch",
+        "request",
+        "calls",
+        "trace",
+        "result",
+        "ledger_before",
+        "ledger_reserved",
+        "ledger_after",
+        "invocation",
+        "selection_trace"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

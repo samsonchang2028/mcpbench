@@ -20,7 +20,7 @@ def _streams(streams):
         if identity is not None and current != identity:
             raise ContractError('metrics stream identity')
         identity = current
-        stream_ids = {event['stream_id'] for event in events if event['schema_version'] == 2}
+        stream_ids = {event['stream_id'] for event in events if event['schema_version'] in (2, 3)}
         for stream_id in stream_ids:
             if stream_id in owners:
                 raise ContractError('duplicate producer stream input')
