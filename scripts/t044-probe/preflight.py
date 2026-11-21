@@ -36,6 +36,7 @@ def main():
     rows.append(check('key_file_mode', lambda: _key_mode()))
     rows.append(check('paths_exist', lambda: _paths()))
     rows.append(check('ram_instant', lambda: _ram_instant()))
+    rows.append(check('images_head_sync', lambda: _images_head_sync()))
     doc = dict(schema_version=1, at=datetime.now(timezone.utc).isoformat(), checks=rows,
                passed=all(r['ok'] for r in rows if r['name'] != 'credits_available'))
     (OUT / 'preflight.json').write_text(json.dumps(doc, indent=1))
@@ -94,6 +95,17 @@ def _ram_instant():
     if sample['available_ram_bytes'] < ADMIT_RAM:
         raise ValueError(f'instant_available_gib={gib} need>={round(ADMIT_RAM / (1024 ** 3), 3)}')
     return f'instant_available_gib={gib}'
+
+
+def _images_head_sync():
+    path = OUT / 'images.json'
+    if not path.is_file():
+        raise ValueError('missing images.json; run run_t044_probe.py build-only')
+    head = json.loads(path.read_text())['head']
+    git_head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    if head != git_head:
+        raise ValueError(f'images head {head[:12]} != git {git_head[:12]}; run build-only')
+    return f'head={head[:12]}'
 
 
 def _paths():

@@ -10,8 +10,9 @@ offline paths integrated. **Paid chain blocked:** OpenRouter `account_remaining=
 `state/reviews/T044-build-20261121.md`). Live probe UNRUN until credits. T023 runner
 ready (`scripts/t023-live/run_t023_invoice.py`).
 
-**Next operator sequence (after credits):** preflight → `run_t044_probe.py build-only`
-(if `main` moved) → `run_t044_probe.py` → T044 evidence review → T022 → T023 →
+**Next operator sequence (after credits):** preflight (includes `images_head_sync`) →
+`run_t044_probe.py build-only` if preflight images check fails → `run_t044_probe.py`
+→ verify_attempt → T044 checklist → T022 → T023 →
 T045/T024/T025 → T033→…→T038. Fresh 60s admission before every container/paid call.
 Invariants: ≤$10 aggregate, `openai/gpt-oss-20b`, `deepinfra/bf16`, strict ZDR, no Ollama.
 
