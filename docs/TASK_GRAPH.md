@@ -61,6 +61,12 @@ Progress (root, 2026-11-20; independent R/V waived by user, offline checks only)
   catalog-gen verify OK + tamper rejected. Same full checks PASS, seed unchanged. Full
   context at 100/1000 exceeds hosted input budget (outcome). UNRUN: MCP server mock
   registration, extra distractor domains, index memory measurement, pilot.
+- T032-PREP OFFLINE BUILD DONE 0353daa: contracts/v3 (catalog-size-aware pins, Event v3)
+  and hosted/v2 (strategy-labelled request, v1 budgets); Go embeds both; agent wires
+  four pinned strategies (hierarchical routing = reserved hosted call 1, standalone).
+  Independent review APPROVE (P3 only). go vet/test all PASS; 242 core+contract+analysis
+  Python PASS; hosted_runtime 43 PASS/12 SKIP; seed unchanged. UNRUN: Python launcher
+  emitting hosted v2, live hosted runs, scaled-catalog serving, production embedder.
 
 ## Authority, scope and current evidence
 
