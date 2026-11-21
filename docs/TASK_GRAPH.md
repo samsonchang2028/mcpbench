@@ -67,6 +67,15 @@ Progress (root, 2026-11-20; independent R/V waived by user, offline checks only)
   Independent review APPROVE (P3 only). go vet/test all PASS; 242 core+contract+analysis
   Python PASS; hosted_runtime 43 PASS/12 SKIP; seed unchanged. UNRUN: Python launcher
   emitting hosted v2, live hosted runs, scaled-catalog serving, production embedder.
+- EMB PRODUCTION EMBEDDER PREPARED f9a1fb0 (download user-approved after admission):
+  all-MiniLM-L6-v2 @1110a243, config bfefeccb; offline precomputed query vectors,
+  production indexes for catalog/v1 + scaled 10/100/1000 (catalog-build verify OK);
+  registered in contracts/retrieval/embedder/production-v1.json; agent loads it.
+  Review APPROVE (P2 residual: held-out task IDs are hashed inputs, so T039 must
+  rebuild indexes). go vet/test PASS; 253 Python PASS/4 SKIP (embed group; 9 PASS in
+  embed venv); hosted_runtime 55 PASS/12 SKIP; seed unchanged. UNRUN: index memory
+  measurement, agreement with sentence-transformers reference, held-out vectors
+  (after T039), launcher hosted v2, scaled serving, all live runs.
 
 ## Authority, scope and current evidence
 
