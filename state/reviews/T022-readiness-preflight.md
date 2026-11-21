@@ -15,7 +15,7 @@ Evidence: `artifacts/admission/t044-probe-latest/preflight.json` from
 | TLS peer certificate (sha256) | PASS |
 | API key file mode 0400 | PASS |
 | T018/T019 private path roots present | PASS |
-| Account credits > usage | **FAIL** (credits $0, usage ~$0.20) |
+| Account credits > usage | **FAIL** (account_remaining $0; key limit_remaining $5; effective $0) |
 
 **Already satisfied for hosted pin (no spend):** T044 code on main, APPROVE review,
 `deepinfra/bf16` + strict ZDR metadata collection, BUG054 supervisor merged,

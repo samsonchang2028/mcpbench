@@ -87,7 +87,8 @@ Progress (root, 2026-11-20; independent R/V waived by user, offline checks only)
 - T020 DONE: live runtime security proof attempt 02 on images from d299cab (drafter 54
   PASS, reader 1 PASS, zero writes across five mappings, service/agent boundary), independent
   evidence review APPROVE; state/reviews/T020-runtime.md. UNRUN/P2: no monitor record for
-  attempt 02 monitor gap (BUG054 now fixed on main), sanitized denial exports, model-driven denials.
+  attempt 02 monitor gap (BUG054 now fixed on main); public-security-export.json for
+  attempt 02; UNRUN: model-driven denied calls.
 - T044 CODE INTEGRATED f04acbe (task stays WAITING for the live probe): host OpenRouter
   evidence collector, attestation/settlement verifiers, --hosted-live, BUG-057 CA fix;
   review APPROVE state/reviews/T044-code-review.md. Agent image sha256:42a53b6d…. UNRUN:

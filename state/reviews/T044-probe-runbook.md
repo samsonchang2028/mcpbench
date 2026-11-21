@@ -1,6 +1,10 @@
 # T044 live probe runbook (2026-11-21)
 
-**Blocker:** OpenRouter `total_credits` is 0 (account usage ~$0.20 on key limit $5).
+**Blocker:** OpenRouter account prepaid balance is 0 (`effective_remaining` is
+min(account, key_remaining) — key may show $5 while account is $0). Add credits at
+openrouter.ai/credits. **Admission:** `build-only` needs a passing 60 s sample (≥20
+GiB available RAM throughout); host load can fail admission with exit 3 while instant
+RAM looks fine.
 
 **Preflight (no spend):** `.venv/bin/python3 scripts/t044-probe/preflight.py` — see
 `state/reviews/T022-readiness-preflight.md`.

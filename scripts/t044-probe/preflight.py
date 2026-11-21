@@ -69,15 +69,26 @@ def _tls_peer():
 
 def _credits():
     key = (Path.home() / '.config/mcpbench-secrets/openrouter-api-key').read_bytes().strip()
-    c = http.client.HTTPSConnection('openrouter.ai', 443, context=ssl.create_default_context(), timeout=20)
-    c.request('GET', '/api/v1/credits', headers={'Authorization': 'Bearer ' + key.decode('utf-8')})
-    data = json.loads(c.getresponse().read()).get('data', {})
+    headers = {'Authorization': 'Bearer ' + key.decode('utf-8')}
+    ctx = ssl.create_default_context()
+    c = http.client.HTTPSConnection('openrouter.ai', 443, context=ctx, timeout=20)
+    c.request('GET', '/api/v1/credits', headers=headers)
+    credits = json.loads(c.getresponse().read()).get('data', {})
     c.close()
-    total = float(data.get('total_credits', 0))
-    usage = float(data.get('total_usage', 0))
-    if total <= usage:
-        raise ValueError(f'total_credits={total} usage={usage}')
-    return dict(total_credits=total, total_usage=usage, remaining=total - usage)
+    c = http.client.HTTPSConnection('openrouter.ai', 443, context=ctx, timeout=20)
+    c.request('GET', '/api/v1/key', headers=headers)
+    key_doc = json.loads(c.getresponse().read()).get('data', {})
+    c.close()
+    total = float(credits.get('total_credits', 0))
+    usage = float(credits.get('total_usage', 0))
+    account = max(0.0, total - usage)
+    key_rem = float(key_doc.get('limit_remaining', 0))
+    effective = min(account, key_rem, float(key_doc.get('limit') or 10))
+    if effective <= 0:
+        raise ValueError(
+            f'account_remaining={account} key_limit_remaining={key_rem} total_credits={total} usage={usage}')
+    return dict(total_credits=total, total_usage=usage, account_remaining=account,
+                key_limit_remaining=key_rem, effective_remaining_usd=effective)
 
 
 def _key_mode():

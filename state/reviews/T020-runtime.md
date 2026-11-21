@@ -39,8 +39,10 @@ and is retained; its cohort was cleaned.
 
 - Attempt 02 has no monitor record (supervisor crashed on a docker inspect race;
   fixed in BUG054). post-run-check.json shows baseline equal and no regression.
-- Sanitized public exports of the reader denial events and mapping/seal/reset
-  receipt metadata were not produced; they exist only in private evidence.
+- Sanitized public export for attempt 02:
+  `artifacts/admission/t020-runtime-20261121/attempt-02/public-security-export.json`
+  (generator `tests/security/export_public_evidence.py`; Go case matrix, mapping
+  receipts without capabilities, reader `authorization_denied` event projection).
 - UNRUN: denied calls through a real model-driven agent; a launcher-receipted
   `/app/agent` process boundary; host-network egress confinement (documented
   residual); hosted boundary (T044).
