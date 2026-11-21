@@ -1,0 +1,7 @@
+{
+  "catalog_id": "billing-baseline",
+  "catalog_sha256": "64e6b0ec54b2242747373ef1a567d9ec8c59f033f47c02afbe715d184a31ae36",
+  "kind": "mcpbench.scaled-catalog-mocks",
+  "schema_version": 1,
+  "tools": []
+}

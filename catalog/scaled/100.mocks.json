@@ -1,0 +1,867 @@
+{
+  "catalog_id": "billing-scaled-100",
+  "catalog_sha256": "5a8fadd425cb66c75785cc179d51f72bf48e9bf13b9dbc64b2b632c95ba3ee53",
+  "kind": "mcpbench.scaled-catalog-mocks",
+  "schema_version": 1,
+  "tools": [
+    {
+      "id": "acct_browse_customers_recent",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "acct_export_credit_notes_by_date",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "acct_export_project_rates_summary",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "acct_lookup_customer_balances_by_status",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "acct_lookup_project_rates_by_date",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "acct_preview_project_budgets_by_status",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "acct_preview_project_phases_by_status",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "acct_summarize_products_legacy",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_browse_invoice_templates_recent",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_create_invoice_draft",
+      "mode": "mock_error",
+      "permission": "billing:draft",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_describe_invoice_totals_archived",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_export_item_units_by_date",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_export_item_units_by_status",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_get_customer_profile",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_get_invoice_lines",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_get_item",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_get_project_details",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_get_timesheet_entry",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_list_active_customers",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_list_active_projects",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_list_billable_hours",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_list_catalog_items",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_list_customer",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_list_customer_accounts",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_list_customer_projects",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_list_draft_invoices",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_list_item_prices",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_list_products",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_list_project",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_list_time_entries",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_list_timesheet",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_lookup_customer_accounts_legacy",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_lookup_item_units_legacy",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_prepare_draft_invoice",
+      "mode": "mock_error",
+      "permission": "billing:draft",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_search_customers_summary",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_search_project_budgets_v2",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_summarize_billable_hours_by_status",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_summarize_clients",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "books_browse_client_profiles",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "books_count_invoices_archived",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "count": 0
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "books_export_discounts_recent",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "books_export_hours_recent",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "books_get_item_categories_by_date",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "books_list_timesheet_recent",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "books_lookup_products_by_date",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "books_search_customer_notes_recent",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "books_summarize_invoice_history_recent",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "crm_browse_invoice_totals_recent",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "crm_fetch_customer_notes_by_status",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "crm_fetch_item_categories_by_status",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "crm_find_price_list_by_status",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "crm_get_project_budgets_recent",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "crm_lookup_timesheets_legacy",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "finance_browse_customer_contacts_recent",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "finance_count_invoices_legacy",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "count": 0
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "finance_count_project_notes",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "count": 0
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "finance_count_timesheet_periods_v2",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "count": 0
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "finance_describe_discounts",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "finance_export_timesheets_by_status",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "finance_fetch_item_units_by_status",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "finance_find_timesheets_summary",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "finance_get_customer_balances_v2",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "finance_search_hours_recent",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "ledger_browse_timesheet_summaries_summary",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "ledger_count_project_milestones_by_date",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "count": 0
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "ledger_fetch_timesheet_approvals_by_status",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "ledger_get_products_v2",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "ledger_list_customer_notes_archived",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "ledger_lookup_customer_balances",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "ledger_search_invoice_totals_summary",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "ops_describe_project_rates_by_date",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "ops_fetch_invoice_totals_recent",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "ops_fetch_invoice_totals_v2",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "ops_find_hours_by_status",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "ops_list_project_summary",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "ops_lookup_project_rates_legacy",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "ops_search_item_units_legacy",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "ops_search_project_milestones_by_status",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "ops_summarize_clients_by_date",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "sales_count_customer_tags_summary",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "count": 0
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "sales_count_invoice_lines_recent",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "count": 0
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "sales_describe_draft_invoices_legacy",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "sales_export_invoices_by_status",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "sales_find_projects_archived",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "sales_find_timesheet_archived",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "sales_find_timesheet_periods_summary",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "sales_get_hours_legacy",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "sales_get_invoice_history_legacy",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "sales_list_products_by_date",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "sales_list_projects_by_status",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    }
+  ]
+}
