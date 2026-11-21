@@ -17,6 +17,7 @@ import (
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"mcpbench/internal/agent"
 	"mcpbench/internal/billing"
+	"mcpbench/internal/catalog/served"
 	"mcpbench/internal/store"
 	"mcpbench/observability"
 )
@@ -38,6 +39,10 @@ type Options struct {
 	Events  Events
 	// Diagnostic retains only private unknown settlement evidence, never secrets.
 	Diagnostic func(runID, attemptID string, outcomeUnknown bool)
+	// Scaled, when set by trusted launch configuration, additionally registers
+	// the catalog's generated distractors, each backed by its safe mock. Nil
+	// serves exactly the frozen ten tools.
+	Scaled *served.Catalog
 }
 type identity struct {
 	access billing.Access
@@ -45,9 +50,9 @@ type identity struct {
 }
 type identityKey struct{}
 type catalogEntry struct {
-	Name, Description string
-	InputRef          string `json:"input_ref"`
-	OutputRef         string `json:"output_ref"`
+	Name, Description, Permission string
+	InputRef                      string `json:"input_ref"`
+	OutputRef                     string `json:"output_ref"`
 }
 
 func New(o Options) (http.Handler, error) {
@@ -154,6 +159,11 @@ func New(o Options) (http.Handler, error) {
 			return result, nil
 		})
 	}
+	if o.Scaled != nil {
+		if e := registerScaled(s, o, catalog.Tools); e != nil {
+			return nil, e
+		}
+	}
 	s.AddReceivingMiddleware(func(next sdk.MethodHandler) sdk.MethodHandler {
 		return func(ctx context.Context, method string, r sdk.Request) (sdk.Result, error) {
 			result, err := next(ctx, method, r)
@@ -164,7 +174,18 @@ func New(o Options) (http.Handler, error) {
 				}
 				listed := result.(*sdk.ListToolsResult)
 				filtered := make([]*sdk.Tool, 0, len(who.acl))
+				var grants []string
+				if o.Scaled != nil {
+					grants = scaledGrants(catalog.Tools, who.acl)
+				}
 				for _, t := range listed.Tools {
+					if o.Scaled != nil && o.Scaled.Mocks.Has(t.Name) {
+						// Distractors are listed by trusted permission, never by ACL name.
+						if mockGranted(o.Scaled, t.Name, grants) {
+							filtered = append(filtered, t)
+						}
+						continue
+					}
 					for _, allowed := range who.acl {
 						if t.Name == allowed {
 							filtered = append(filtered, t)

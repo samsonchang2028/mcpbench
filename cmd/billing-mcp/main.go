@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"mcpbench/internal/billing"
+	"mcpbench/internal/catalog/served"
 	"mcpbench/internal/mcp"
 	"mcpbench/internal/store"
 )
@@ -36,8 +37,9 @@ func execute(args []string) (returned error) {
 		}
 		return nil
 	}
-	if len(args) != 0 {
-		return fmt.Errorf("arguments")
+	scaled, err := catalogSelection(args)
+	if err != nil {
+		return err
 	}
 	source, err := mcp.ServiceSource()
 	if err != nil {
@@ -53,7 +55,7 @@ func execute(args []string) (returned error) {
 		if unknown {
 			fmt.Fprintln(os.Stderr, "mcpbench: settlement_unknown", run, attempt)
 		}
-	}})
+	}, Scaled: scaled})
 	if err != nil {
 		return err
 	}
@@ -82,4 +84,21 @@ func execute(args []string) (returned error) {
 		return nil
 	}
 	return err
+}
+
+// catalogSelection is the operator's trusted catalog choice: no arguments
+// serve the frozen ten tools; "--catalog-size 100|1000" adds that hash-pinned
+// scaled catalog's mocked distractors, verified before listening.
+func catalogSelection(args []string) (*served.Catalog, error) {
+	switch {
+	case len(args) == 0:
+		return nil, nil
+	case len(args) == 2 && args[0] == "--catalog-size" && (args[1] == "100" || args[1] == "1000"):
+		n := 100
+		if args[1] == "1000" {
+			n = 1000
+		}
+		return served.Load(n)
+	}
+	return nil, fmt.Errorf("arguments")
 }

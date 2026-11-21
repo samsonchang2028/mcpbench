@@ -78,6 +78,10 @@ func RealSubset(realRaw []byte) (index.Snapshot, string, error) {
 	return s, toolsSHA(s.Tools), nil
 }
 
+// ToolsSHA256 is the real_subset_sha256 rule applied to tools: the SHA-256 of
+// their canonical JSON sorted by ID.
+func ToolsSHA256(tools []index.SnapshotTool) string { return toolsSHA(tools) }
+
 func toolsSHA(tools []index.SnapshotTool) string {
 	ts := append([]index.SnapshotTool(nil), tools...)
 	sort.Slice(ts, func(i, j int) bool { return ts[i].ID < ts[j].ID })

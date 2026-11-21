@@ -3,6 +3,7 @@ package mcp
 import (
 	"encoding/json"
 	"mcpbench/internal/agent"
+	"strings"
 	"time"
 )
 
@@ -72,7 +73,37 @@ func ValidateEvent(e map[string]any) error {
 			}
 		}
 		return nil
+	case "failure":
+		return validMockEvent(e, d)
 	default:
 		return invalid
 	}
+}
+
+// validMockEvent admits only the scaled distractor mock record (scaled.go).
+func validMockEvent(e, d map[string]any) error {
+	f, ok := d["failure"].(map[string]any)
+	name, _ := d["proposed_tool_name"].(string)
+	reason, _ := f["reason"].(string)
+	call, _ := e["call_id"].(string)
+	phase, _ := e["phase"].(string)
+	if !ok || len(d) != 2 || name == "" || call == "" || (phase != "execution" && phase != "verification") || !strings.HasPrefix(reason, MockReasonPrefix) {
+		return invalid
+	}
+	outcome := strings.TrimPrefix(reason, MockReasonPrefix)
+	switch outcome {
+	case "fixed_result", "mock_tool", "invalid_arguments", "authorization_denied", "tool_error":
+	default:
+		return invalid
+	}
+	want := mockEventFailure(phase, call, outcome)
+	if len(f) != len(want) {
+		return invalid
+	}
+	for k, v := range want {
+		if f[k] != v {
+			return invalid
+		}
+	}
+	return nil
 }
