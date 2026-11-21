@@ -20,6 +20,7 @@ func TestEmbeddedContractCopiesMatchSource(t *testing.T) {
 	}{
 		{"schema.json", filepath.Join("..", "..", "contracts", "hosted", "v1", "schema.json"), schema},
 		{"legacy-schema.json", filepath.Join("..", "..", "contracts", "v1", "schema.json"), legacy},
+		{"schema-v2.json", filepath.Join("..", "..", "contracts", "hosted", "v2", "schema.json"), schemaV2},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			want, e := os.ReadFile(tc.source)

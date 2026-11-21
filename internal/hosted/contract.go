@@ -27,6 +27,9 @@ var schema []byte
 
 //go:embed legacy-schema.json
 var legacy []byte
+
+//go:embed schema-v2.json
+var schemaV2 []byte
 var ErrInvalid = errors.New("invalid hosted contract")
 var schemas sync.Map
 
@@ -273,13 +276,18 @@ func CanonicalHash(v any) string {
 func Shape(kind string, v any) error {
 	cached, ok := schemas.Load(kind)
 	if !ok {
-		var root, old Object
-		if json.Unmarshal(schema, &root) != nil || json.Unmarshal(legacy, &old) != nil {
+		var root, old, v2 Object
+		if json.Unmarshal(schema, &root) != nil || json.Unmarshal(legacy, &old) != nil || json.Unmarshal(schemaV2, &v2) != nil {
 			return ErrInvalid
 		}
 		defs := Obj(root, "$defs")
-		for k, v := range Obj(old, "$defs") {
-			defs[k] = v
+		for _, src := range []Object{old, v2} {
+			for k, v := range Obj(src, "$defs") {
+				if _, dup := defs[k]; dup {
+					return ErrInvalid
+				}
+				defs[k] = v
+			}
 		}
 		var rewrite func(any)
 		rewrite = func(v any) {
@@ -288,7 +296,8 @@ func Shape(kind string, v any) error {
 				for k, v := range x {
 					if k == "$ref" {
 						if s, ok := v.(string); ok {
-							x[k] = strings.ReplaceAll(s, "https://mcpbench.local/contracts/v1/schema.json", "")
+							s = strings.ReplaceAll(s, "https://mcpbench.local/contracts/v1/schema.json", "")
+							x[k] = strings.ReplaceAll(s, "https://mcpbench.local/contracts/hosted/v1/schema.json", "")
 						}
 					} else {
 						rewrite(v)
@@ -392,16 +401,44 @@ func same(a, b Object, keys ...string) bool {
 	}
 	return true
 }
+// checkRetrievalPin applies the HostedRequestV2 cross-field rules: the pin
+// labels the request strategy; full context carries no ranking pins and every
+// ranked strategy pins k, index and embedder. The agent separately binds the
+// pins to its trusted exposure and loaded index.
+func checkRetrievalPin(q Object) error {
+	r := Obj(q, "retrieval")
+	if r == nil || Str(r, "exposure") != Str(q, "strategy") {
+		return ErrInvalid
+	}
+	if Str(r, "exposure") == "full_context" {
+		if r["k"] != nil || r["index_sha256"] != nil || r["embedder_config_sha256"] != nil {
+			return ErrInvalid
+		}
+		return nil
+	}
+	if k := Int(r, "k"); (k != 3 && k != 5 && k != 10) || r["index_sha256"] == nil || r["embedder_config_sha256"] == nil {
+		return ErrInvalid
+	}
+	return nil
+}
+
 func ValidateInvocation(b []byte, now time.Time) (Object, error) {
 	v, e := Parse(b, true)
 	if e != nil {
 		return nil, ErrInvalid
 	}
 	m, ok := v.(map[string]any)
-	if !ok || Shape("HostedInvocation", m) != nil {
+	kind := "HostedInvocation"
+	if ok && Int(m, "schema_version") == 2 {
+		kind = "HostedInvocationV2"
+	}
+	if !ok || Shape(kind, m) != nil {
 		return nil, ErrInvalid
 	}
 	q, c, a, g := Obj(m, "request"), Obj(m, "config"), Obj(m, "admission"), Obj(m, "reserved_grant")
+	if kind == "HostedInvocationV2" && checkRetrievalPin(q) != nil {
+		return nil, ErrInvalid
+	}
 	if CanonicalHash(c) != Str(a, "config_hash") || CanonicalHash(a) != Str(q, "admission_hash") || !same(a, q, "run_id", "attempt_id", "config_hash", "grant_id") || !same(q, g, "run_id", "attempt_id", "config_hash", "grant_id", "admission_hash") || !same(c, a, "endpoint_evidence_hash", "privacy_evidence_hash", "compatibility_evidence_hash") {
 		return nil, ErrInvalid
 	}
