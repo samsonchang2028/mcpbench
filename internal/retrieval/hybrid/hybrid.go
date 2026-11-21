@@ -172,7 +172,7 @@ func (s *Selector) SelectDetail(ctx context.Context, req retrieval.Request) (ret
 	d.EmbeddingUS = since(t)
 	d.EmbeddingCalls = 1
 	if err != nil {
-		return fail(fmt.Errorf("%w: hybrid query embedding: %v", errEmbed, err))
+		return fail(fmt.Errorf("%w: hybrid query embedding: %w", errEmbed, err))
 	}
 	if len(vecs) != 1 {
 		return fail(fmt.Errorf("%w: hybrid query embedding returned %d vectors", errEmbed, len(vecs)))
@@ -210,7 +210,8 @@ func (s *Selector) SelectDetail(ctx context.Context, req retrieval.Request) (ret
 	return retrieval.Selection{Tools: tools, Scores: scores, Trace: trace}, d, nil
 }
 
-// errEmbed is an unavailable embedder: FailureCode "retrieval_unavailable".
+// errEmbed is an unavailable embedder: FailureCode "retrieval_unavailable",
+// unless the wrapped cause is a stale index (an unseen precomputed query).
 var errEmbed = errors.New("hybrid: embedder unavailable")
 
 // fuse ranks candidates (already authorized) in the keyword and vector lists

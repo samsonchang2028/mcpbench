@@ -1,7 +1,8 @@
 // Package embed defines the pinned embedder identity used by retrieval
 // strategies and the frozen offline development embedder (T026 protocol
 // mcpbench-retrieval-v1). The development embedder is for tests and
-// development only; the production embedder is an unresolved pinned parameter.
+// development only. The production embedder (production.go) is lookup-only:
+// its vectors are precomputed offline by tools/embedder.
 package embed
 
 import (

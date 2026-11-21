@@ -1,0 +1,4083 @@
+{
+  "admission_artifact": "artifacts/admission/embedder-20261120-02.json (orchestrator checkout; ignored by Git)",
+  "bm25": {
+    "b_milli": 750,
+    "idf": "ln_1_plus_n_minus_df_plus_half_over_df_plus_half",
+    "k1_milli": 1200
+  },
+  "build_limits": {
+    "max_dims": 4096,
+    "max_schema_bytes": 65536,
+    "max_tools": 1000
+  },
+  "catalog_id": "billing-scaled-1000",
+  "catalog_sha256": "434f2f926c197680ffc5632d16291ec579c1a3b80ede184dcea38eae2ad6ca66",
+  "catalog_version": "1",
+  "domains": [
+    "customers",
+    "invoices",
+    "items",
+    "projects",
+    "timesheets"
+  ],
+  "embedder": {
+    "model_id": "sentence-transformers/all-MiniLM-L6-v2",
+    "version": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "dimension": 384,
+    "normalization": "l2",
+    "config_sha256": "bfefeccb7abaadf81c859321491b344c269e3739f62abfe400481a2fc5afaba5"
+  },
+  "embedder_config_sha256": "bfefeccb7abaadf81c859321491b344c269e3739f62abfe400481a2fc5afaba5",
+  "embedder_use": "production_precomputed_lookup",
+  "held_out_queries": "not included: held-out query vectors are added only after T039 publishes docs/benchmark/PREREGISTRATION.md, producing a new index hash",
+  "index_bytes": 4522054,
+  "index_file": "catalog/scaled/1000.prod-index.json",
+  "index_format": "mcpbench-index-v1-query-vectors",
+  "index_sha256": "4b5424e8ccb7374df17e8fd9d7035d6f1a86aeb63bfa00feca05b3fb75a5c1f5",
+  "inputs_sha256": "762d29be85c3d8e7eb98022ffa68b3a0d3c1461989906fba33f50ba1628bfb12",
+  "kind": "mcpbench.index-manifest",
+  "memory_measurement": "UNRUN: T028 requires index memory measured after fresh T007 admission",
+  "notice": "Built with the pinned production embedder sentence-transformers/all-MiniLM-L6-v2 (revision and file hashes in internal/retrieval/embed/production.json). Tool and query vectors were precomputed offline by tools/embedder; the Go agent only looks query vectors up by SHA-256 and any unseen query fails as index_stale with no fallback.",
+  "permissions_in_index": false,
+  "protocol_id": "mcpbench-retrieval-v1",
+  "queries": [
+    {
+      "query_sha256": "09ebfa26aef330fc942da8be63953ba244eec8896d47ef1d9abf9d9d98d92825",
+      "task_ids": [
+        "baseline-invoice",
+        "draft-invoice-001",
+        "smoke-invoice"
+      ]
+    },
+    {
+      "query_sha256": "3b583044178001d84cc07921b889a86eecba3fb7c13badbd5cc09f413d9cab64",
+      "task_ids": [
+        "read-project-001"
+      ]
+    },
+    {
+      "query_sha256": "bf4d13f296830a4048878d311a1493017dd03d4b38c6ebe98b52053d353d2821",
+      "task_ids": [
+        "baseline-time"
+      ]
+    },
+    {
+      "query_sha256": "d58887ac1a4fc9ded30f479a9893b4f595432479bb98d2a2ce200834cae08d21",
+      "task_ids": [
+        "baseline-project"
+      ]
+    }
+  ],
+  "schema_sha256": "12a0353cb97eb1bdfab779de90a98a97b2616ef95d8b16a698c559bf8face223",
+  "schema_version": 1,
+  "semantic_findings": true,
+  "snapshot_file": "catalog/scaled/1000.snapshot.json",
+  "snapshot_sha256": "9ac4d28229f5f702a3c157d4bca7ee9eb9ca337d56b999200bcc65eca1afe7c8",
+  "tokenizer": "mcpbench-lex-v1",
+  "tool_schemas": [
+    {
+      "id": "acct_browse_billable_hours_legacy",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "acct_browse_customer_balances_by_status",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "acct_browse_customers_recent",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "acct_browse_invoice_history_archived",
+      "input_schema_sha256": "86c5e322507cc4e45198300c60e59fe1139b020efc5d6b4723c589a388a3c6eb"
+    },
+    {
+      "id": "acct_browse_invoice_notes_by_date",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "acct_browse_invoices_legacy",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "acct_browse_item_categories_by_date",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "acct_browse_item_prices_legacy",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "acct_browse_item_units_recent",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "acct_browse_project_budgets_legacy",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "acct_browse_project_milestones",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "acct_browse_project_notes_by_date",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "acct_browse_projects_archived",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "acct_browse_time_entries",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "acct_count_client_profiles_v2",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "acct_count_credit_notes_summary",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "acct_count_customer_contacts_v2",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "acct_count_discounts_summary",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "acct_count_draft_invoices_by_date",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "acct_count_invoices_by_date",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "acct_count_item_by_status",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "acct_count_item_v2",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "acct_count_project",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "acct_count_timesheet_summaries_v2",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "acct_describe_catalog_items_by_date",
+      "input_schema_sha256": "03794092a1b0c2578e20c753a28ae56e302822ca9b33fa4a8c675b9432c77338"
+    },
+    {
+      "id": "acct_describe_catalog_items_recent",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "acct_describe_customer_balances_archived",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "acct_describe_customer_notes",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "acct_describe_customer_notes_legacy",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "acct_describe_customer_summary",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "acct_describe_draft_invoice",
+      "input_schema_sha256": "a177412fef659991a0cc78837d17ab983b4da997987a1f26681166585caadf71"
+    },
+    {
+      "id": "acct_describe_item_units",
+      "input_schema_sha256": "03794092a1b0c2578e20c753a28ae56e302822ca9b33fa4a8c675b9432c77338"
+    },
+    {
+      "id": "acct_describe_products_legacy",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "acct_describe_services_by_date",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "acct_describe_time_logs_summary",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "acct_export_catalog_items_by_date",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "acct_export_credit_notes_by_date",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "acct_export_customer_balances_by_date",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "acct_export_invoice_totals_legacy",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "acct_export_items_legacy",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "acct_export_project_notes_by_date",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "acct_export_project_rates_summary",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "acct_export_project_recent",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "acct_export_projects_archived",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "acct_export_timesheet_recent",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "acct_fetch_customers",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "acct_fetch_discounts_by_date",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "acct_fetch_engagements_summary",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "acct_fetch_invoice_lines",
+      "input_schema_sha256": "a177412fef659991a0cc78837d17ab983b4da997987a1f26681166585caadf71"
+    },
+    {
+      "id": "acct_fetch_invoice_templates_recent",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "acct_fetch_invoices_legacy",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "acct_fetch_item_units_by_date",
+      "input_schema_sha256": "03794092a1b0c2578e20c753a28ae56e302822ca9b33fa4a8c675b9432c77338"
+    },
+    {
+      "id": "acct_fetch_products_by_date",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "acct_fetch_time_logs_by_status",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "acct_fetch_time_logs_recent",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "acct_fetch_timesheet_approvals_archived",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "acct_fetch_timesheet_periods_recent",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "acct_find_catalog_items_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "acct_find_client_profiles_by_date",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "acct_find_customer_addresses_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "acct_find_customer_tags_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "acct_find_customers_v2",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "acct_find_invoice",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "acct_find_invoices_legacy",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "acct_find_products_by_date",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "acct_find_project_milestones_v2",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "acct_find_project_tasks",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "acct_find_project_tasks_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "acct_find_timesheet",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "acct_find_timesheet_summaries_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "acct_get_customer_addresses_archived",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "acct_get_customers",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "acct_get_discounts_summary",
+      "input_schema_sha256": "03794092a1b0c2578e20c753a28ae56e302822ca9b33fa4a8c675b9432c77338"
+    },
+    {
+      "id": "acct_get_draft_invoices",
+      "input_schema_sha256": "a177412fef659991a0cc78837d17ab983b4da997987a1f26681166585caadf71"
+    },
+    {
+      "id": "acct_get_engagements_recent",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "acct_get_project_budgets_recent",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "acct_get_project_phases_legacy",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "acct_get_projects_recent",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "acct_list_client_profiles_v2",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "acct_list_customer_addresses_recent",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "acct_list_engagements_by_date",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "acct_list_engagements_v2",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "acct_list_hours_archived",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "acct_list_invoice_by_status",
+      "input_schema_sha256": "86c5e322507cc4e45198300c60e59fe1139b020efc5d6b4723c589a388a3c6eb"
+    },
+    {
+      "id": "acct_list_invoice_templates_archived",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "acct_list_item_units_legacy",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "acct_list_project_tasks_summary",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "acct_list_projects_by_date",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "acct_list_projects_recent",
+      "input_schema_sha256": "86c5e322507cc4e45198300c60e59fe1139b020efc5d6b4723c589a388a3c6eb"
+    },
+    {
+      "id": "acct_list_work_logs_recent",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "acct_lookup_customer_accounts_summary",
+      "input_schema_sha256": "a35c1ede8dedeb98c4b6c591a44ab162a9859e8ac5b67777173a5a2df55f1da1"
+    },
+    {
+      "id": "acct_lookup_customer_balances_by_status",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "acct_lookup_customer_summary",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "acct_lookup_customer_tags",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "acct_lookup_discounts_summary",
+      "input_schema_sha256": "03794092a1b0c2578e20c753a28ae56e302822ca9b33fa4a8c675b9432c77338"
+    },
+    {
+      "id": "acct_lookup_draft_invoices",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "acct_lookup_engagements_v2",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "acct_lookup_hours_by_status",
+      "input_schema_sha256": "5515a309c27dac10133bc952204a2945c5edc6c3a0fb908dc7ede958a000e272"
+    },
+    {
+      "id": "acct_lookup_invoice_history_recent",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "acct_lookup_project_budgets_summary",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "acct_lookup_project_rates_by_date",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "acct_lookup_timesheets_by_status",
+      "input_schema_sha256": "5515a309c27dac10133bc952204a2945c5edc6c3a0fb908dc7ede958a000e272"
+    },
+    {
+      "id": "acct_prepare_invoice",
+      "input_schema_sha256": "8a8469d09e8d7a76b0fe132330bd49ae7bae9c23b7896fb130367dfe23f0ba41"
+    },
+    {
+      "id": "acct_preview_credit_notes_by_date",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "acct_preview_customer_by_date",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "acct_preview_customer_legacy",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "acct_preview_engagements_summary",
+      "input_schema_sha256": "86c5e322507cc4e45198300c60e59fe1139b020efc5d6b4723c589a388a3c6eb"
+    },
+    {
+      "id": "acct_preview_invoice_totals",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "acct_preview_item_v2",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "acct_preview_products_by_date",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "acct_preview_project_budgets_by_status",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "acct_preview_project_phases_by_status",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "acct_preview_services_legacy",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "acct_preview_timesheets_summary",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "acct_search_client_profiles_archived",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "acct_search_customers",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "acct_search_discounts_archived",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "acct_search_engagements_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "acct_search_hours_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "acct_search_item_prices_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "acct_search_project_members_legacy",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "acct_search_project_milestones",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "acct_search_time_logs_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "acct_stage_invoice_recent",
+      "input_schema_sha256": "635b2243fd9865592bcb303d276bc2facb49b77b86ccb3a2b32cb1477431920f"
+    },
+    {
+      "id": "acct_summarize_client_profiles_by_status",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "acct_summarize_invoice_templates_by_date",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "acct_summarize_invoice_totals_recent",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "acct_summarize_item_categories_legacy",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "acct_summarize_products_archived",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "acct_summarize_products_legacy",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "acct_summarize_project_milestones_v2",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "acct_summarize_project_notes",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "acct_summarize_project_rates_by_status",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "acct_summarize_timesheet_approvals_by_status",
+      "input_schema_sha256": "86c5e322507cc4e45198300c60e59fe1139b020efc5d6b4723c589a388a3c6eb"
+    },
+    {
+      "id": "billing_browse_credit_notes_by_date",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "billing_browse_customer_accounts_summary",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "billing_browse_customer_addresses_archived",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "billing_browse_customer_balances_by_date",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "billing_browse_invoice_notes_by_status",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "billing_browse_invoice_templates_recent",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "billing_browse_timesheets_archived",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "billing_count_customer_balances",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "billing_count_customer_balances_v2",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "billing_count_discounts_legacy",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "billing_count_draft_invoice_v2",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "billing_count_invoice_notes_v2",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "billing_count_price_list_by_status",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "billing_count_project_budgets_by_status",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "billing_count_work_logs_recent",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "billing_create_draft_invoice",
+      "input_schema_sha256": "c48fecf59e6add3e07bc0e6372a3905276558c703870c4dcab7f0c48d6b19754"
+    },
+    {
+      "id": "billing_create_invoice_draft",
+      "input_schema_sha256": "fe323a24d6e3186861bfed386494bd9ba078142ef1f3e8a04897588969c9a54c"
+    },
+    {
+      "id": "billing_describe_credit_notes_v2",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "billing_describe_customer_tags_v2",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "billing_describe_discounts_by_date",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "billing_describe_invoice_lines_archived",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "billing_describe_invoice_totals_archived",
+      "input_schema_sha256": "a177412fef659991a0cc78837d17ab983b4da997987a1f26681166585caadf71"
+    },
+    {
+      "id": "billing_describe_item_archived",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "billing_describe_products_recent",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "billing_describe_project_members",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "billing_describe_project_milestones_recent",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "billing_describe_timesheet_approvals_recent",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "billing_export_clients_archived",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "billing_export_customer_balances",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "billing_export_customer_contacts_by_date",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "billing_export_customer_tags_archived",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "billing_export_invoice_lines_archived",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "billing_export_item_units_by_date",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "billing_export_item_units_by_status",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "billing_export_items_by_status",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "billing_export_project_budgets_recent",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "billing_export_project_tasks_by_status",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "billing_export_timesheet_approvals_legacy",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "billing_fetch_catalog_items_v2",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "billing_fetch_customer_notes_v2",
+      "input_schema_sha256": "a35c1ede8dedeb98c4b6c591a44ab162a9859e8ac5b67777173a5a2df55f1da1"
+    },
+    {
+      "id": "billing_fetch_draft_invoice_archived",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "billing_fetch_invoice_history_summary",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "billing_fetch_products_archived",
+      "input_schema_sha256": "03794092a1b0c2578e20c753a28ae56e302822ca9b33fa4a8c675b9432c77338"
+    },
+    {
+      "id": "billing_fetch_project_members_recent",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "billing_fetch_project_tasks_summary",
+      "input_schema_sha256": "5910b8076e47ec19a2d908cee04238ce069f87efbcdb68b1c933075eb6e6a252"
+    },
+    {
+      "id": "billing_find_client_profiles_legacy",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "billing_find_customer_accounts_legacy",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "billing_find_customer_contacts",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "billing_find_time_logs_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "billing_find_timesheets_legacy",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "billing_get_customer",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "billing_get_customer_profile",
+      "input_schema_sha256": "a35c1ede8dedeb98c4b6c591a44ab162a9859e8ac5b67777173a5a2df55f1da1"
+    },
+    {
+      "id": "billing_get_invoice",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "billing_get_invoice_lines",
+      "input_schema_sha256": "a177412fef659991a0cc78837d17ab983b4da997987a1f26681166585caadf71"
+    },
+    {
+      "id": "billing_get_invoice_notes_by_date",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "billing_get_item",
+      "input_schema_sha256": "03794092a1b0c2578e20c753a28ae56e302822ca9b33fa4a8c675b9432c77338"
+    },
+    {
+      "id": "billing_get_items_summary",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "billing_get_price_list_by_date",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "billing_get_price_list_recent",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "billing_get_project",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "billing_get_project_details",
+      "input_schema_sha256": "5910b8076e47ec19a2d908cee04238ce069f87efbcdb68b1c933075eb6e6a252"
+    },
+    {
+      "id": "billing_get_project_members_v2",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "billing_get_project_milestones_v2",
+      "input_schema_sha256": "5910b8076e47ec19a2d908cee04238ce069f87efbcdb68b1c933075eb6e6a252"
+    },
+    {
+      "id": "billing_get_timesheet",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "billing_get_timesheet_entry",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "billing_get_timesheet_periods",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "billing_list_active_customers",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "billing_list_active_projects",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "billing_list_billable_hours",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "billing_list_catalog_items",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "billing_list_customer",
+      "input_schema_sha256": "86c5e322507cc4e45198300c60e59fe1139b020efc5d6b4723c589a388a3c6eb"
+    },
+    {
+      "id": "billing_list_customer_accounts",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "billing_list_customer_projects",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "billing_list_customer_tags_recent",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "billing_list_customers",
+      "input_schema_sha256": "d746974fa9afd5e951f76f9af38954b0ad7f436f2120dc974da65e5ee39f856f"
+    },
+    {
+      "id": "billing_list_draft_invoices",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "billing_list_invoices",
+      "input_schema_sha256": "97a4054265cfa0c7c61594293d23da95f7777af143c0019a69403e4a87a0e43a"
+    },
+    {
+      "id": "billing_list_item_prices",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "billing_list_items",
+      "input_schema_sha256": "d746974fa9afd5e951f76f9af38954b0ad7f436f2120dc974da65e5ee39f856f"
+    },
+    {
+      "id": "billing_list_products",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "billing_list_project",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "billing_list_projects",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "billing_list_time_entries",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "billing_list_timesheet",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "billing_list_timesheets",
+      "input_schema_sha256": "4c5449ac31135a2d94f661298e535ae66175d8ac3ce06c4efa7d60953297bdb0"
+    },
+    {
+      "id": "billing_list_work_logs_v2",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "billing_lookup_billable_hours_summary",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "billing_lookup_customer_accounts_legacy",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "billing_lookup_customer_notes",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "billing_lookup_item_archived",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "billing_lookup_item_units_legacy",
+      "input_schema_sha256": "03794092a1b0c2578e20c753a28ae56e302822ca9b33fa4a8c675b9432c77338"
+    },
+    {
+      "id": "billing_lookup_products_legacy",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "billing_lookup_project_v2",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "billing_lookup_time_entries_archived",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "billing_lookup_timesheet_approvals_archived",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "billing_lookup_timesheet_summaries_summary",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "billing_lookup_work_logs",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "billing_prepare_draft_invoice",
+      "input_schema_sha256": "8a8469d09e8d7a76b0fe132330bd49ae7bae9c23b7896fb130367dfe23f0ba41"
+    },
+    {
+      "id": "billing_preview_client_profiles_by_status",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "billing_preview_clients_by_status",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "billing_preview_customer_balances_v2",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "billing_preview_customers_v2",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "billing_preview_invoice",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "billing_preview_invoice_history_legacy",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "billing_preview_services_summary",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "billing_preview_time_entries",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "billing_search_clients_by_date",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "billing_search_customer_addresses",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "billing_search_customer_tags_v2",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "billing_search_customers_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "billing_search_discounts_v2",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "billing_search_draft_invoice_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "billing_search_draft_invoices_v2",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "billing_search_engagements_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "billing_search_project_budgets_v2",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "billing_search_project_tasks_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "billing_search_time_logs_v2",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "billing_summarize_billable_hours_by_status",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "billing_summarize_clients",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "billing_summarize_customers_summary",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "billing_summarize_draft_invoice_by_date",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "billing_summarize_hours_by_date",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "billing_summarize_hours_recent",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "billing_summarize_invoice_notes_by_status",
+      "input_schema_sha256": "86c5e322507cc4e45198300c60e59fe1139b020efc5d6b4723c589a388a3c6eb"
+    },
+    {
+      "id": "billing_summarize_price_list",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "billing_summarize_price_list_by_status",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "billing_summarize_price_list_summary",
+      "input_schema_sha256": "86c5e322507cc4e45198300c60e59fe1139b020efc5d6b4723c589a388a3c6eb"
+    },
+    {
+      "id": "billing_summarize_project_recent",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "books_browse_catalog_items_legacy",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "books_browse_client_profiles",
+      "input_schema_sha256": "86c5e322507cc4e45198300c60e59fe1139b020efc5d6b4723c589a388a3c6eb"
+    },
+    {
+      "id": "books_browse_client_profiles_archived",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "books_browse_customers_by_date",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "books_browse_draft_invoices",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "books_browse_hours_legacy",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "books_browse_invoice_by_status",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "books_browse_item_prices_archived",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "books_browse_project_tasks_by_date",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "books_browse_projects",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "books_browse_time_entries_recent",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "books_browse_timesheet_approvals_by_date",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "books_browse_timesheet_periods",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "books_count_credit_notes_recent",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "books_count_customer_archived",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "books_count_customer_balances",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "books_count_invoice_templates_archived",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "books_count_invoices_archived",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "books_count_invoices_v2",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "books_count_item_archived",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "books_count_project_members_by_date",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "books_count_time_entries_legacy",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "books_count_timesheet_v2",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "books_describe_draft_invoices",
+      "input_schema_sha256": "a177412fef659991a0cc78837d17ab983b4da997987a1f26681166585caadf71"
+    },
+    {
+      "id": "books_describe_invoice_totals_by_status",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "books_describe_project_budgets_summary",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "books_describe_project_phases",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "books_describe_project_phases_recent",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "books_describe_project_tasks_legacy",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "books_describe_timesheet_approvals_legacy",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "books_describe_timesheet_summaries_v2",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "books_describe_timesheet_summary",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "books_describe_timesheets_archived",
+      "input_schema_sha256": "5515a309c27dac10133bc952204a2945c5edc6c3a0fb908dc7ede958a000e272"
+    },
+    {
+      "id": "books_describe_timesheets_by_date",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "books_describe_timesheets_recent",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "books_export_customer_contacts_summary",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "books_export_customer_tags_archived",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "books_export_discounts_recent",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "books_export_draft_invoice",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "books_export_hours_recent",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "books_export_item_by_status",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "books_export_item_categories_v2",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "books_export_products_summary",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "books_export_project_notes_archived",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "books_export_timesheet_approvals_by_date",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "books_export_timesheet_summaries_by_status",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "books_export_timesheets_recent",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "books_fetch_catalog_items_by_date",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "books_fetch_credit_notes_by_status",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "books_fetch_invoice_history_archived",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "books_fetch_invoice_totals_summary",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "books_fetch_invoices",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "books_fetch_item_v2",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "books_fetch_items_by_date",
+      "input_schema_sha256": "03794092a1b0c2578e20c753a28ae56e302822ca9b33fa4a8c675b9432c77338"
+    },
+    {
+      "id": "books_fetch_project_tasks_by_date",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "books_fetch_timesheet_approvals_archived",
+      "input_schema_sha256": "5515a309c27dac10133bc952204a2945c5edc6c3a0fb908dc7ede958a000e272"
+    },
+    {
+      "id": "books_fetch_timesheet_summaries_by_status",
+      "input_schema_sha256": "5515a309c27dac10133bc952204a2945c5edc6c3a0fb908dc7ede958a000e272"
+    },
+    {
+      "id": "books_fetch_work_logs_v2",
+      "input_schema_sha256": "5515a309c27dac10133bc952204a2945c5edc6c3a0fb908dc7ede958a000e272"
+    },
+    {
+      "id": "books_find_credit_notes_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "books_find_customer_addresses_v2",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "books_find_customer_notes_v2",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "books_find_draft_invoices_v2",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "books_find_item",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "books_find_item_archived",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "books_find_project_notes_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "books_find_project_tasks_by_date",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "books_find_projects_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "books_find_timesheet_archived",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "books_find_timesheet_by_date",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "books_get_clients_v2",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "books_get_customer_accounts_legacy",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "books_get_hours_recent",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "books_get_hours_summary",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "books_get_item_categories_by_date",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "books_get_products",
+      "input_schema_sha256": "03794092a1b0c2578e20c753a28ae56e302822ca9b33fa4a8c675b9432c77338"
+    },
+    {
+      "id": "books_get_services_summary",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "books_get_timesheet_approvals_legacy",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "books_list_billable_hours_by_status",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "books_list_catalog_items",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "books_list_catalog_items_v2",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "books_list_credit_notes_recent",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "books_list_customer_balances_legacy",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "books_list_discounts_recent",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "books_list_item_prices_legacy",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "books_list_project_phases_legacy",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "books_list_timesheet_recent",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "books_lookup_credit_notes_archived",
+      "input_schema_sha256": "a177412fef659991a0cc78837d17ab983b4da997987a1f26681166585caadf71"
+    },
+    {
+      "id": "books_lookup_customer_notes",
+      "input_schema_sha256": "a35c1ede8dedeb98c4b6c591a44ab162a9859e8ac5b67777173a5a2df55f1da1"
+    },
+    {
+      "id": "books_lookup_draft_invoice_by_status",
+      "input_schema_sha256": "a177412fef659991a0cc78837d17ab983b4da997987a1f26681166585caadf71"
+    },
+    {
+      "id": "books_lookup_products_by_date",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "books_lookup_time_entries",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "books_lookup_work_logs_summary",
+      "input_schema_sha256": "5515a309c27dac10133bc952204a2945c5edc6c3a0fb908dc7ede958a000e272"
+    },
+    {
+      "id": "books_lookup_work_logs_v2",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "books_preview_billable_hours",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "books_preview_catalog_items_v2",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "books_preview_clients_legacy",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "books_preview_customer_balances_by_status",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "books_preview_customer_contacts_by_date",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "books_preview_discounts_summary",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "books_preview_invoice_lines_archived",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "books_preview_invoice_notes_by_date",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "books_preview_invoice_templates_v2",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "books_preview_item_prices_legacy",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "books_preview_products_legacy",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "books_preview_project_budgets_summary",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "books_preview_project_budgets_v2",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "books_preview_timesheets",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "books_preview_work_logs_v2",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "books_search_customer_notes_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "books_search_customer_tags_by_date",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "books_search_customers_legacy",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "books_search_invoice_templates_v2",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "books_search_project_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "books_search_project_members_archived",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "books_search_timesheet",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "books_search_timesheets_v2",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "books_search_work_logs_v2",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "books_summarize_customer_addresses_recent",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "books_summarize_customer_recent",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "books_summarize_customer_tags_recent",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "books_summarize_invoice_history_recent",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "books_summarize_item_categories",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "books_summarize_services_archived",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "crm_browse_credit_notes_legacy",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "crm_browse_customer_notes_summary",
+      "input_schema_sha256": "86c5e322507cc4e45198300c60e59fe1139b020efc5d6b4723c589a388a3c6eb"
+    },
+    {
+      "id": "crm_browse_invoice_totals_recent",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "crm_browse_item_prices_recent",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "crm_browse_project_milestones_v2",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "crm_browse_work_logs_summary",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "crm_count_customer_notes_legacy",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "crm_count_draft_invoices_v2",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "crm_count_invoice_totals_archived",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "crm_count_invoices_legacy",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "crm_count_project_milestones_v2",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "crm_count_project_notes",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "crm_count_timesheet_summaries_legacy",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "crm_describe_billable_hours_recent",
+      "input_schema_sha256": "5515a309c27dac10133bc952204a2945c5edc6c3a0fb908dc7ede958a000e272"
+    },
+    {
+      "id": "crm_describe_catalog_items_by_status",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "crm_describe_credit_notes_archived",
+      "input_schema_sha256": "a177412fef659991a0cc78837d17ab983b4da997987a1f26681166585caadf71"
+    },
+    {
+      "id": "crm_describe_customers_by_status",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "crm_describe_hours_v2",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "crm_describe_invoice_notes",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "crm_describe_invoice_notes_by_date",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "crm_export_billable_hours_by_status",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "crm_export_draft_invoice_summary",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "crm_export_invoice_lines_by_date",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "crm_export_invoice_totals_v2",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "crm_export_project_rates_by_date",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "crm_export_timesheets_summary",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "crm_fetch_customer_accounts_by_status",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "crm_fetch_customer_accounts_summary",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "crm_fetch_customer_notes_by_status",
+      "input_schema_sha256": "a35c1ede8dedeb98c4b6c591a44ab162a9859e8ac5b67777173a5a2df55f1da1"
+    },
+    {
+      "id": "crm_fetch_customer_notes_legacy",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "crm_fetch_draft_invoice_summary",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "crm_fetch_invoice_templates_recent",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "crm_fetch_invoice_v2",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "crm_fetch_invoices_by_status",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "crm_fetch_item_categories_by_status",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "crm_fetch_items_by_date",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "crm_fetch_price_list_recent",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "crm_fetch_project_budgets_by_status",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "crm_fetch_timesheet_by_date",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "crm_find_customer_contacts",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "crm_find_invoice_notes_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "crm_find_item_units_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "crm_find_items_archived",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "crm_find_items_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "crm_find_price_list_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "crm_find_project_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "crm_find_time_logs_legacy",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "crm_get_client_profiles",
+      "input_schema_sha256": "a35c1ede8dedeb98c4b6c591a44ab162a9859e8ac5b67777173a5a2df55f1da1"
+    },
+    {
+      "id": "crm_get_client_profiles_recent",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "crm_get_customer_addresses",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "crm_get_hours_by_status",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "crm_get_invoice_notes_legacy",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "crm_get_item_categories_recent",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "crm_get_price_list",
+      "input_schema_sha256": "03794092a1b0c2578e20c753a28ae56e302822ca9b33fa4a8c675b9432c77338"
+    },
+    {
+      "id": "crm_get_price_list_by_status",
+      "input_schema_sha256": "03794092a1b0c2578e20c753a28ae56e302822ca9b33fa4a8c675b9432c77338"
+    },
+    {
+      "id": "crm_get_project_budgets_recent",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "crm_get_project_rates_v2",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "crm_get_time_entries_recent",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "crm_get_time_logs",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "crm_list_customer_accounts_legacy",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "crm_list_customer_balances_by_date",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "crm_list_customer_tags_by_status",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "crm_list_customers_legacy",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "crm_list_invoice_totals_archived",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "crm_list_invoices_by_status",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "crm_list_item_units_v2",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "crm_list_items_legacy",
+      "input_schema_sha256": "86c5e322507cc4e45198300c60e59fe1139b020efc5d6b4723c589a388a3c6eb"
+    },
+    {
+      "id": "crm_list_project_budgets_summary",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "crm_list_project_milestones_recent",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "crm_list_project_rates_summary",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "crm_list_services_summary",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "crm_list_services_v2",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "crm_lookup_discounts_archived",
+      "input_schema_sha256": "03794092a1b0c2578e20c753a28ae56e302822ca9b33fa4a8c675b9432c77338"
+    },
+    {
+      "id": "crm_lookup_discounts_recent",
+      "input_schema_sha256": "03794092a1b0c2578e20c753a28ae56e302822ca9b33fa4a8c675b9432c77338"
+    },
+    {
+      "id": "crm_lookup_invoice_history_summary",
+      "input_schema_sha256": "a177412fef659991a0cc78837d17ab983b4da997987a1f26681166585caadf71"
+    },
+    {
+      "id": "crm_lookup_invoice_notes",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "crm_lookup_item_prices_summary",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "crm_lookup_price_list_legacy",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "crm_lookup_project_by_status",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "crm_lookup_timesheets_by_status",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "crm_lookup_timesheets_legacy",
+      "input_schema_sha256": "5515a309c27dac10133bc952204a2945c5edc6c3a0fb908dc7ede958a000e272"
+    },
+    {
+      "id": "crm_preview_credit_notes_summary",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "crm_preview_customer_accounts_legacy",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "crm_preview_customer_notes",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "crm_preview_hours_summary",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "crm_preview_invoice_lines_summary",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "crm_preview_project_phases_v2",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "crm_preview_projects_by_status",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "crm_search_hours_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "crm_search_invoice_history_legacy",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "crm_search_items_by_date",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "crm_search_project_rates_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "crm_search_projects_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "crm_search_timesheet_approvals_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "crm_stage_draft_invoice",
+      "input_schema_sha256": "8a8469d09e8d7a76b0fe132330bd49ae7bae9c23b7896fb130367dfe23f0ba41"
+    },
+    {
+      "id": "crm_summarize_engagements",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "crm_summarize_invoice_totals_by_date",
+      "input_schema_sha256": "86c5e322507cc4e45198300c60e59fe1139b020efc5d6b4723c589a388a3c6eb"
+    },
+    {
+      "id": "crm_summarize_project_milestones_summary",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "crm_summarize_project_milestones_v2",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "finance_browse_catalog_items_archived",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "finance_browse_customer_accounts_legacy",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "finance_browse_customer_contacts_recent",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "finance_browse_engagements_archived",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "finance_browse_engagements_legacy",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "finance_browse_invoice_notes_archived",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "finance_browse_item_prices_v2",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "finance_browse_items_summary",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "finance_browse_timesheet_periods_by_status",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "finance_browse_timesheets_archived",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "finance_browse_timesheets_by_date",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "finance_count_client_profiles_v2",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "finance_count_customer_balances_summary",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "finance_count_customers",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "finance_count_engagements_v2",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "finance_count_hours_archived",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "finance_count_invoices_legacy",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "finance_count_item_prices_legacy",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "finance_count_item_prices_summary",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "finance_count_items_summary",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "finance_count_project_members_legacy",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "finance_count_project_notes",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "finance_count_project_tasks_recent",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "finance_count_time_entries_archived",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "finance_count_time_entries_by_date",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "finance_count_timesheet_approvals_summary",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "finance_count_timesheet_periods_v2",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "finance_count_work_logs",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "finance_describe_customer_balances_summary",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "finance_describe_customer_tags",
+      "input_schema_sha256": "a35c1ede8dedeb98c4b6c591a44ab162a9859e8ac5b67777173a5a2df55f1da1"
+    },
+    {
+      "id": "finance_describe_discounts",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "finance_describe_draft_invoice_by_date",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "finance_describe_invoice_lines_summary",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "finance_describe_invoices_archived",
+      "input_schema_sha256": "a177412fef659991a0cc78837d17ab983b4da997987a1f26681166585caadf71"
+    },
+    {
+      "id": "finance_describe_project_by_date",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "finance_describe_project_phases_v2",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "finance_describe_timesheet_approvals_recent",
+      "input_schema_sha256": "5515a309c27dac10133bc952204a2945c5edc6c3a0fb908dc7ede958a000e272"
+    },
+    {
+      "id": "finance_describe_timesheet_summaries_by_date",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "finance_describe_timesheets_v2",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "finance_export_catalog_items",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "finance_export_customer_contacts_legacy",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "finance_export_customer_notes_summary",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "finance_export_discounts_archived",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "finance_export_engagements_legacy",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "finance_export_invoice",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "finance_export_item_v2",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "finance_export_products_v2",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "finance_export_project_milestones_by_status",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "finance_export_project_phases_by_status",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "finance_export_project_recent",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "finance_export_timesheets_by_status",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "finance_fetch_billable_hours",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "finance_fetch_customer_addresses_legacy",
+      "input_schema_sha256": "a35c1ede8dedeb98c4b6c591a44ab162a9859e8ac5b67777173a5a2df55f1da1"
+    },
+    {
+      "id": "finance_fetch_customer_balances",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "finance_fetch_item_units_by_status",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "finance_fetch_project_budgets_v2",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "finance_fetch_project_notes_recent",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "finance_fetch_services_by_status",
+      "input_schema_sha256": "03794092a1b0c2578e20c753a28ae56e302822ca9b33fa4a8c675b9432c77338"
+    },
+    {
+      "id": "finance_fetch_timesheets_legacy",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "finance_fetch_timesheets_v2",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "finance_find_credit_notes_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_find_credit_notes_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_find_customer_accounts_legacy",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_find_customer_tags_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_find_discounts_by_date",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_find_invoice_lines_legacy",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_find_invoices_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_find_item_categories_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_find_items_v2",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_find_project_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_find_project_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_find_project_tasks_v2",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_find_time_entries_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_find_timesheet",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_find_timesheets_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_find_work_logs_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_get_catalog_items_recent",
+      "input_schema_sha256": "03794092a1b0c2578e20c753a28ae56e302822ca9b33fa4a8c675b9432c77338"
+    },
+    {
+      "id": "finance_get_customer_balances_v2",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "finance_get_draft_invoice_archived",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "finance_get_engagements_by_status",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "finance_get_invoice_history_archived",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "finance_get_invoice_history_legacy",
+      "input_schema_sha256": "a177412fef659991a0cc78837d17ab983b4da997987a1f26681166585caadf71"
+    },
+    {
+      "id": "finance_get_invoices_by_status",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "finance_get_invoices_recent",
+      "input_schema_sha256": "a177412fef659991a0cc78837d17ab983b4da997987a1f26681166585caadf71"
+    },
+    {
+      "id": "finance_get_item_categories_recent",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "finance_get_project_notes_summary",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "finance_get_project_phases_recent",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "finance_get_time_entries_by_status",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "finance_get_timesheet_periods_recent",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "finance_list_hours_recent",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "finance_list_invoice_summary",
+      "input_schema_sha256": "86c5e322507cc4e45198300c60e59fe1139b020efc5d6b4723c589a388a3c6eb"
+    },
+    {
+      "id": "finance_list_item_prices_by_status",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "finance_list_products_by_date",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "finance_list_project_notes",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "finance_list_time_logs_v2",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "finance_list_timesheet_summaries_legacy",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "finance_lookup_client_profiles_by_status",
+      "input_schema_sha256": "a35c1ede8dedeb98c4b6c591a44ab162a9859e8ac5b67777173a5a2df55f1da1"
+    },
+    {
+      "id": "finance_lookup_draft_invoices_archived",
+      "input_schema_sha256": "a177412fef659991a0cc78837d17ab983b4da997987a1f26681166585caadf71"
+    },
+    {
+      "id": "finance_lookup_invoice_templates_by_date",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "finance_lookup_project_notes_legacy",
+      "input_schema_sha256": "5910b8076e47ec19a2d908cee04238ce069f87efbcdb68b1c933075eb6e6a252"
+    },
+    {
+      "id": "finance_lookup_services_recent",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "finance_lookup_time_logs_recent",
+      "input_schema_sha256": "5515a309c27dac10133bc952204a2945c5edc6c3a0fb908dc7ede958a000e272"
+    },
+    {
+      "id": "finance_lookup_timesheets_by_status",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "finance_prepare_invoice_archived",
+      "input_schema_sha256": "b9571674089683965b4e6741338202aa5b0c45684b1a156419ff21813a16700f"
+    },
+    {
+      "id": "finance_preview_client_profiles_summary",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "finance_preview_clients_by_status",
+      "input_schema_sha256": "86c5e322507cc4e45198300c60e59fe1139b020efc5d6b4723c589a388a3c6eb"
+    },
+    {
+      "id": "finance_preview_customer_accounts_by_date",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "finance_preview_draft_invoice_summary",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "finance_preview_engagements_by_status",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "finance_preview_items_summary",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "finance_preview_price_list_by_status",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "finance_preview_price_list_recent",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "finance_preview_project_tasks_v2",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "finance_search_credit_notes_by_date",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_search_customer_accounts_v2",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_search_discounts_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_search_draft_invoice_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_search_hours_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_search_invoices_legacy",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_search_item_prices_v2",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_search_products_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_search_project_budgets_legacy",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_search_project_members_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_search_project_notes_legacy",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_search_services_by_date",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_search_services_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_search_time_logs_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_search_timesheet_by_date",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "finance_summarize_catalog_items_legacy",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "finance_summarize_customer_notes_archived",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "finance_summarize_invoice_archived",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "finance_summarize_invoice_history_by_status",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "finance_summarize_invoice_legacy",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "finance_summarize_invoice_lines_recent",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "finance_summarize_item_summary",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "finance_summarize_project_milestones_legacy",
+      "input_schema_sha256": "86c5e322507cc4e45198300c60e59fe1139b020efc5d6b4723c589a388a3c6eb"
+    },
+    {
+      "id": "finance_summarize_project_notes_recent",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "finance_summarize_time_entries_archived",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "finance_summarize_timesheet_by_date",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "finance_summarize_timesheet_v2",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "finance_summarize_timesheets_v2",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "finance_summarize_work_logs_archived",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "ledger_browse_customer_contacts_archived",
+      "input_schema_sha256": "86c5e322507cc4e45198300c60e59fe1139b020efc5d6b4723c589a388a3c6eb"
+    },
+    {
+      "id": "ledger_browse_customer_notes",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "ledger_browse_discounts_recent",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "ledger_browse_invoice_notes_recent",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "ledger_browse_item_recent",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "ledger_browse_items_archived",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "ledger_browse_projects_by_status",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "ledger_browse_timesheet_summaries_summary",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "ledger_browse_timesheet_summaries_v2",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "ledger_count_customer_accounts_recent",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "ledger_count_customer_addresses_recent",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "ledger_count_customer_contacts",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "ledger_count_customer_recent",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "ledger_count_invoice_notes_by_status",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "ledger_count_invoices_recent",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "ledger_count_item_categories",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "ledger_count_item_summary",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "ledger_count_project_milestones_by_date",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "ledger_count_project_notes_archived",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "ledger_count_project_phases_summary",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "ledger_count_timesheet_periods_by_status",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "ledger_count_timesheet_summaries_recent",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "ledger_describe_customer_legacy",
+      "input_schema_sha256": "a35c1ede8dedeb98c4b6c591a44ab162a9859e8ac5b67777173a5a2df55f1da1"
+    },
+    {
+      "id": "ledger_describe_price_list_summary",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "ledger_describe_project_phases_recent",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "ledger_describe_project_phases_v2",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "ledger_describe_services_recent",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "ledger_export_credit_notes_v2",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "ledger_export_customer_tags_by_date",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "ledger_export_hours_v2",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "ledger_export_invoice_totals_summary",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "ledger_export_work_logs_recent",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "ledger_fetch_clients",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "ledger_fetch_customer_addresses",
+      "input_schema_sha256": "a35c1ede8dedeb98c4b6c591a44ab162a9859e8ac5b67777173a5a2df55f1da1"
+    },
+    {
+      "id": "ledger_fetch_customer_addresses_summary",
+      "input_schema_sha256": "a35c1ede8dedeb98c4b6c591a44ab162a9859e8ac5b67777173a5a2df55f1da1"
+    },
+    {
+      "id": "ledger_fetch_customer_contacts_legacy",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "ledger_fetch_customer_contacts_summary",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "ledger_fetch_engagements_summary",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "ledger_fetch_item_units_by_status",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "ledger_fetch_item_units_legacy",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "ledger_fetch_project_notes_archived",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "ledger_fetch_project_rates_archived",
+      "input_schema_sha256": "5910b8076e47ec19a2d908cee04238ce069f87efbcdb68b1c933075eb6e6a252"
+    },
+    {
+      "id": "ledger_fetch_project_tasks_v2",
+      "input_schema_sha256": "5910b8076e47ec19a2d908cee04238ce069f87efbcdb68b1c933075eb6e6a252"
+    },
+    {
+      "id": "ledger_fetch_timesheet_approvals_by_status",
+      "input_schema_sha256": "5515a309c27dac10133bc952204a2945c5edc6c3a0fb908dc7ede958a000e272"
+    },
+    {
+      "id": "ledger_fetch_timesheets_by_date",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "ledger_find_catalog_items_v2",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ledger_find_hours_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ledger_find_invoice_templates",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ledger_find_invoices_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ledger_find_project_members_by_date",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ledger_find_project_milestones",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ledger_find_project_tasks",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ledger_find_time_entries_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ledger_find_work_logs_by_date",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ledger_find_work_logs_v2",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ledger_get_customers_archived",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "ledger_get_invoice_lines_archived",
+      "input_schema_sha256": "a177412fef659991a0cc78837d17ab983b4da997987a1f26681166585caadf71"
+    },
+    {
+      "id": "ledger_get_invoices_recent",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "ledger_get_item_categories_legacy",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "ledger_get_products_v2",
+      "input_schema_sha256": "03794092a1b0c2578e20c753a28ae56e302822ca9b33fa4a8c675b9432c77338"
+    },
+    {
+      "id": "ledger_get_project_milestones_archived",
+      "input_schema_sha256": "5910b8076e47ec19a2d908cee04238ce069f87efbcdb68b1c933075eb6e6a252"
+    },
+    {
+      "id": "ledger_get_timesheet_summaries_v2",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "ledger_list_clients_recent",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "ledger_list_customer_balances_by_status",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "ledger_list_customer_by_date",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "ledger_list_customer_notes_archived",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "ledger_list_discounts_summary",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "ledger_list_invoice_lines_archived",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "ledger_list_invoice_templates",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "ledger_list_invoice_templates_archived",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "ledger_list_invoice_v2",
+      "input_schema_sha256": "86c5e322507cc4e45198300c60e59fe1139b020efc5d6b4723c589a388a3c6eb"
+    },
+    {
+      "id": "ledger_list_project_budgets_v2",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "ledger_list_project_notes_by_date",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "ledger_list_time_entries_v2",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "ledger_list_timesheet_legacy",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "ledger_lookup_catalog_items_legacy",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "ledger_lookup_customer_balances",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "ledger_lookup_draft_invoices_recent",
+      "input_schema_sha256": "a177412fef659991a0cc78837d17ab983b4da997987a1f26681166585caadf71"
+    },
+    {
+      "id": "ledger_lookup_draft_invoices_v2",
+      "input_schema_sha256": "a177412fef659991a0cc78837d17ab983b4da997987a1f26681166585caadf71"
+    },
+    {
+      "id": "ledger_lookup_hours_summary",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "ledger_lookup_invoice_history_archived",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "ledger_lookup_invoice_templates_archived",
+      "input_schema_sha256": "a177412fef659991a0cc78837d17ab983b4da997987a1f26681166585caadf71"
+    },
+    {
+      "id": "ledger_lookup_invoices_by_status",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "ledger_lookup_item_units_v2",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "ledger_lookup_project_summary",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "ledger_lookup_timesheet_approvals_recent",
+      "input_schema_sha256": "5515a309c27dac10133bc952204a2945c5edc6c3a0fb908dc7ede958a000e272"
+    },
+    {
+      "id": "ledger_lookup_timesheet_summary",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "ledger_preview_customer_accounts_summary",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "ledger_preview_draft_invoice_by_date",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "ledger_preview_draft_invoice_legacy",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "ledger_preview_invoices_by_status",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "ledger_preview_items_v2",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "ledger_preview_price_list_summary",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "ledger_preview_project_members_v2",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "ledger_preview_project_milestones_by_status",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "ledger_preview_timesheet_approvals_legacy",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "ledger_search_catalog_items_by_date",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ledger_search_customer_accounts_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ledger_search_customer_addresses_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ledger_search_customer_legacy",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ledger_search_customer_notes_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ledger_search_hours_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ledger_search_invoice_totals_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ledger_search_item_categories_legacy",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ledger_search_projects_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ledger_search_time_logs_v2",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ledger_search_timesheet_summaries_v2",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ledger_summarize_credit_notes_recent",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "ledger_summarize_customer_tags",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "ledger_summarize_draft_invoice_by_status",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "ledger_summarize_draft_invoice_summary",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "ledger_summarize_invoice_notes_summary",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "ledger_summarize_invoice_totals_summary",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "ledger_summarize_items_summary",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "ledger_summarize_project_notes_by_date",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "ledger_summarize_time_entries_by_date",
+      "input_schema_sha256": "86c5e322507cc4e45198300c60e59fe1139b020efc5d6b4723c589a388a3c6eb"
+    },
+    {
+      "id": "ledger_summarize_time_entries_summary",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "ledger_summarize_timesheet_recent",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "ops_browse_billable_hours_recent",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "ops_browse_billable_hours_v2",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "ops_browse_customer_contacts_by_date",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "ops_browse_customer_tags_v2",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "ops_browse_customers_by_status",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "ops_browse_invoice_templates",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "ops_browse_invoice_templates_by_date",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "ops_count_clients_by_date",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "ops_count_customer_addresses",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "ops_count_customer_tags_legacy",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "ops_count_discounts_legacy",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "ops_count_item_prices_summary",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "ops_count_item_prices_v2",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "ops_count_item_units",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "ops_count_project_notes_v2",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "ops_count_project_tasks",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "ops_count_services_by_date",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "ops_describe_customer_notes_by_status",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "ops_describe_customer_recent",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "ops_describe_engagements_archived",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "ops_describe_invoice_history_by_date",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "ops_describe_project_rates_by_date",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "ops_describe_project_rates_legacy",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "ops_describe_project_tasks",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "ops_describe_services",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "ops_describe_time_entries_archived",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "ops_describe_time_entries_legacy",
+      "input_schema_sha256": "5515a309c27dac10133bc952204a2945c5edc6c3a0fb908dc7ede958a000e272"
+    },
+    {
+      "id": "ops_describe_timesheet",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "ops_describe_timesheet_summary",
+      "input_schema_sha256": "5515a309c27dac10133bc952204a2945c5edc6c3a0fb908dc7ede958a000e272"
+    },
+    {
+      "id": "ops_export_customer_balances_summary",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "ops_export_customer_tags_v2",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "ops_export_customers_recent",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "ops_export_hours_by_date",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "ops_export_invoice_totals_by_date",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "ops_export_invoices_by_date",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "ops_export_time_logs_legacy",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "ops_export_timesheet_summaries_legacy",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "ops_fetch_billable_hours_by_date",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "ops_fetch_catalog_items",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "ops_fetch_draft_invoice_v2",
+      "input_schema_sha256": "a177412fef659991a0cc78837d17ab983b4da997987a1f26681166585caadf71"
+    },
+    {
+      "id": "ops_fetch_invoice",
+      "input_schema_sha256": "a177412fef659991a0cc78837d17ab983b4da997987a1f26681166585caadf71"
+    },
+    {
+      "id": "ops_fetch_invoice_totals_recent",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "ops_fetch_invoice_totals_summary",
+      "input_schema_sha256": "a177412fef659991a0cc78837d17ab983b4da997987a1f26681166585caadf71"
+    },
+    {
+      "id": "ops_fetch_invoice_totals_v2",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "ops_fetch_invoices_recent",
+      "input_schema_sha256": "a177412fef659991a0cc78837d17ab983b4da997987a1f26681166585caadf71"
+    },
+    {
+      "id": "ops_fetch_item_categories_summary",
+      "input_schema_sha256": "03794092a1b0c2578e20c753a28ae56e302822ca9b33fa4a8c675b9432c77338"
+    },
+    {
+      "id": "ops_fetch_project_milestones_summary",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "ops_fetch_project_phases",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "ops_fetch_project_tasks",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "ops_fetch_timesheet",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "ops_find_credit_notes_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ops_find_customer_balances_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ops_find_customer_notes_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ops_find_draft_invoice_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ops_find_hours_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ops_find_invoice_lines_v2",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ops_find_item_prices_v2",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ops_find_item_units_v2",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ops_find_items",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ops_find_products_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ops_find_project_by_date",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ops_find_project_milestones_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ops_find_project_rates_legacy",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ops_find_project_tasks_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ops_get_customer",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "ops_get_customer_contacts_summary",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "ops_get_customers_legacy",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "ops_get_customers_v2",
+      "input_schema_sha256": "a35c1ede8dedeb98c4b6c591a44ab162a9859e8ac5b67777173a5a2df55f1da1"
+    },
+    {
+      "id": "ops_get_invoice_recent",
+      "input_schema_sha256": "a177412fef659991a0cc78837d17ab983b4da997987a1f26681166585caadf71"
+    },
+    {
+      "id": "ops_get_item_archived",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "ops_get_item_prices_legacy",
+      "input_schema_sha256": "03794092a1b0c2578e20c753a28ae56e302822ca9b33fa4a8c675b9432c77338"
+    },
+    {
+      "id": "ops_get_project",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "ops_get_project_milestones_recent",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "ops_get_project_notes",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "ops_get_project_tasks_by_date",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "ops_get_time_entries_by_status",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "ops_get_time_logs",
+      "input_schema_sha256": "5515a309c27dac10133bc952204a2945c5edc6c3a0fb908dc7ede958a000e272"
+    },
+    {
+      "id": "ops_list_catalog_items_summary",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "ops_list_credit_notes_by_date",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "ops_list_customer_balances_summary",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "ops_list_invoice_history_legacy",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "ops_list_invoices_archived",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "ops_list_invoices_by_status",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "ops_list_item_units_summary",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "ops_list_project_milestones_legacy",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "ops_list_project_rates_recent",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "ops_list_project_summary",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "ops_list_projects_summary",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "ops_list_timesheet_legacy",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "ops_list_timesheet_v2",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "ops_lookup_discounts_summary",
+      "input_schema_sha256": "03794092a1b0c2578e20c753a28ae56e302822ca9b33fa4a8c675b9432c77338"
+    },
+    {
+      "id": "ops_lookup_discounts_v2",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "ops_lookup_engagements_legacy",
+      "input_schema_sha256": "5910b8076e47ec19a2d908cee04238ce069f87efbcdb68b1c933075eb6e6a252"
+    },
+    {
+      "id": "ops_lookup_invoice_notes",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "ops_lookup_items_by_status",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "ops_lookup_project_rates_legacy",
+      "input_schema_sha256": "5910b8076e47ec19a2d908cee04238ce069f87efbcdb68b1c933075eb6e6a252"
+    },
+    {
+      "id": "ops_lookup_work_logs_by_date",
+      "input_schema_sha256": "5515a309c27dac10133bc952204a2945c5edc6c3a0fb908dc7ede958a000e272"
+    },
+    {
+      "id": "ops_prepare_draft_invoice",
+      "input_schema_sha256": "fe323a24d6e3186861bfed386494bd9ba078142ef1f3e8a04897588969c9a54c"
+    },
+    {
+      "id": "ops_prepare_draft_invoice_recent",
+      "input_schema_sha256": "8a8469d09e8d7a76b0fe132330bd49ae7bae9c23b7896fb130367dfe23f0ba41"
+    },
+    {
+      "id": "ops_preview_customers",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "ops_preview_discounts_archived",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "ops_preview_hours_legacy",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "ops_preview_invoice_history_by_status",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "ops_preview_invoice_totals_v2",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "ops_preview_invoices_summary",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "ops_preview_items_archived",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "ops_preview_project_budgets_legacy",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "ops_preview_project_milestones_by_date",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "ops_preview_project_rates_archived",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "ops_preview_project_rates_by_status",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "ops_search_customer_tags_archived",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ops_search_draft_invoice_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ops_search_hours",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ops_search_item_prices_by_date",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ops_search_item_units_legacy",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ops_search_items_by_date",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ops_search_project_milestones_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ops_search_project_milestones_legacy",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ops_search_project_notes_archived",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ops_search_timesheet_by_date",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ops_summarize_client_profiles_recent",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "ops_summarize_clients_by_date",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "ops_summarize_customer_accounts_recent",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "ops_summarize_customer_contacts_recent",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "ops_summarize_customer_tags",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "ops_summarize_draft_invoice_archived",
+      "input_schema_sha256": "86c5e322507cc4e45198300c60e59fe1139b020efc5d6b4723c589a388a3c6eb"
+    },
+    {
+      "id": "ops_summarize_item_prices_by_status",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "ops_summarize_price_list_summary",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "ops_summarize_project_budgets_legacy",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "ops_summarize_time_entries_summary",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "ops_summarize_timesheet_by_date",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "ops_summarize_timesheet_periods",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "sales_browse_client_profiles_recent",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "sales_browse_customer_balances_by_date",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "sales_browse_customer_notes_recent",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "sales_browse_customer_recent",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "sales_browse_customer_tags_recent",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "sales_browse_draft_invoice_v2",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "sales_browse_invoice",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "sales_browse_invoice_templates_v2",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "sales_browse_project_by_date",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "sales_browse_project_members_by_date",
+      "input_schema_sha256": "86c5e322507cc4e45198300c60e59fe1139b020efc5d6b4723c589a388a3c6eb"
+    },
+    {
+      "id": "sales_browse_project_rates_by_date",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "sales_browse_services_archived",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "sales_count_catalog_items_by_status",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "sales_count_clients_by_date",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "sales_count_customer",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "sales_count_customer_archived",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "sales_count_customer_tags_summary",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "sales_count_invoice_lines_recent",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "sales_count_invoice_notes_by_date",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "sales_count_item_categories_legacy",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "sales_count_project_budgets_legacy",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "sales_count_project_phases_v2",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "sales_describe_billable_hours_by_status",
+      "input_schema_sha256": "5515a309c27dac10133bc952204a2945c5edc6c3a0fb908dc7ede958a000e272"
+    },
+    {
+      "id": "sales_describe_customers",
+      "input_schema_sha256": "a35c1ede8dedeb98c4b6c591a44ab162a9859e8ac5b67777173a5a2df55f1da1"
+    },
+    {
+      "id": "sales_describe_customers_summary",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "sales_describe_draft_invoices_legacy",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "sales_describe_item_prices_recent",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "sales_describe_project_by_date",
+      "input_schema_sha256": "5910b8076e47ec19a2d908cee04238ce069f87efbcdb68b1c933075eb6e6a252"
+    },
+    {
+      "id": "sales_describe_project_notes_recent",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "sales_describe_project_notes_summary",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "sales_describe_project_tasks",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "sales_describe_services_legacy",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "sales_describe_timesheet_summaries_archived",
+      "input_schema_sha256": "5515a309c27dac10133bc952204a2945c5edc6c3a0fb908dc7ede958a000e272"
+    },
+    {
+      "id": "sales_describe_timesheets_recent",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "sales_export_catalog_items_legacy",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "sales_export_client_profiles_archived",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "sales_export_credit_notes",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "sales_export_invoice_history_by_date",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "sales_export_invoice_lines_recent",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "sales_export_invoices_by_status",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "sales_export_products_v2",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "sales_export_timesheet_approvals_archived",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "sales_export_timesheet_approvals_recent",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "sales_fetch_customer_addresses_by_status",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "sales_fetch_invoice_by_status",
+      "input_schema_sha256": "a177412fef659991a0cc78837d17ab983b4da997987a1f26681166585caadf71"
+    },
+    {
+      "id": "sales_fetch_invoice_history",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "sales_fetch_item_units_by_status",
+      "input_schema_sha256": "03794092a1b0c2578e20c753a28ae56e302822ca9b33fa4a8c675b9432c77338"
+    },
+    {
+      "id": "sales_fetch_item_v2",
+      "input_schema_sha256": "03794092a1b0c2578e20c753a28ae56e302822ca9b33fa4a8c675b9432c77338"
+    },
+    {
+      "id": "sales_fetch_project_members_summary",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "sales_fetch_project_phases_by_status",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "sales_fetch_time_entries_by_status",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "sales_fetch_timesheets_summary",
+      "input_schema_sha256": "5515a309c27dac10133bc952204a2945c5edc6c3a0fb908dc7ede958a000e272"
+    },
+    {
+      "id": "sales_find_billable_hours_legacy",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sales_find_clients_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sales_find_customer_contacts",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sales_find_hours_by_date",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sales_find_project_members_by_date",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sales_find_project_members_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sales_find_projects_archived",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sales_find_time_logs_archived",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sales_find_timesheet_archived",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sales_find_timesheet_periods_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sales_find_work_logs_archived",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sales_get_catalog_items",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "sales_get_client_profiles_by_date",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "sales_get_credit_notes_by_status",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "sales_get_customer_tags_by_status",
+      "input_schema_sha256": "a35c1ede8dedeb98c4b6c591a44ab162a9859e8ac5b67777173a5a2df55f1da1"
+    },
+    {
+      "id": "sales_get_hours_legacy",
+      "input_schema_sha256": "5515a309c27dac10133bc952204a2945c5edc6c3a0fb908dc7ede958a000e272"
+    },
+    {
+      "id": "sales_get_invoice_history_legacy",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "sales_get_project_milestones_by_status",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "sales_list_client_profiles_recent",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "sales_list_customer_tags_summary",
+      "input_schema_sha256": "86c5e322507cc4e45198300c60e59fe1139b020efc5d6b4723c589a388a3c6eb"
+    },
+    {
+      "id": "sales_list_draft_invoice_recent",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "sales_list_draft_invoices_recent",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "sales_list_engagements_summary",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "sales_list_invoice_notes",
+      "input_schema_sha256": "86c5e322507cc4e45198300c60e59fe1139b020efc5d6b4723c589a388a3c6eb"
+    },
+    {
+      "id": "sales_list_products_by_date",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "sales_list_project_members_recent",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "sales_list_project_notes_recent",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "sales_list_project_tasks_by_status",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "sales_list_projects_by_status",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "sales_list_timesheet_recent",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "sales_lookup_catalog_items_by_date",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "sales_lookup_customer_balances_legacy",
+      "input_schema_sha256": "a35c1ede8dedeb98c4b6c591a44ab162a9859e8ac5b67777173a5a2df55f1da1"
+    },
+    {
+      "id": "sales_lookup_customer_contacts_v2",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "sales_lookup_customer_tags_by_status",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "sales_lookup_engagements",
+      "input_schema_sha256": "5910b8076e47ec19a2d908cee04238ce069f87efbcdb68b1c933075eb6e6a252"
+    },
+    {
+      "id": "sales_lookup_engagements_by_status",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "sales_lookup_item_prices_by_date",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "sales_lookup_project_rates_recent",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "sales_lookup_time_entries",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "sales_preview_catalog_items_recent",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "sales_preview_customer_balances_archived",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "sales_preview_customer_balances_legacy",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "sales_preview_hours_by_status",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "sales_preview_invoice_notes_legacy",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "sales_preview_invoice_totals_summary",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "sales_preview_project_budgets_summary",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "sales_preview_project_notes_by_date",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "sales_preview_timesheet_by_date",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "sales_preview_timesheet_summaries_by_date",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "sales_search_client_profiles_by_date",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sales_search_credit_notes_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sales_search_customer_balances_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sales_search_customer_balances_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sales_search_customer_contacts_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sales_search_customer_tags",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sales_search_customers_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sales_search_discounts",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sales_search_invoices_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sales_search_items_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sales_search_products_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sales_search_project_notes_archived",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sales_search_services_v2",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sales_summarize_customer_addresses_legacy",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "sales_summarize_hours",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "sales_summarize_items_legacy",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "sales_summarize_price_list_legacy",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "sales_summarize_project_milestones_v2",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "sales_summarize_project_notes_by_status",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "sales_summarize_project_rates_by_date",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "sales_summarize_time_entries_recent",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "sales_summarize_timesheets_archived",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "sales_summarize_work_logs_by_status",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    }
+  ],
+  "tools_sha256": "1f3ef8ad8158ffcdf4bf7ca7d057380c81dfa02369079031c966a7e450d918cd",
+  "vector_storage": "in_process",
+  "vectors_file": "catalog/scaled/1000.prod-vectors.json",
+  "vectors_sha256": "f401eb8ee9919bf3a2bfe9ac91b18cff942b571200000ff77a53c065c712858d"
+}

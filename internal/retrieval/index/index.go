@@ -27,6 +27,11 @@
 // Its serialization is canonical JSON (see Bytes) and SHA256 covers the catalog
 // hash, the tool schemas/documents, the embedder identity including
 // config_sha256, the tokenizer and the BM25 parameters.
+//
+// BuildWithQueries additionally stores precomputed query vectors keyed by
+// embed.TextKey(query) under format FormatQueries; SHA256 then covers them and
+// QueryEmbedder serves them lookup-only (an unseen query is index_stale).
+// Indexes without query vectors keep format Format and byte-identical bodies.
 package index
 
 import (
@@ -41,6 +46,7 @@ import (
 	"math"
 	"regexp"
 	"sort"
+	"strings"
 	"unicode/utf8"
 
 	"mcpbench/internal/retrieval"
@@ -50,6 +56,7 @@ import (
 // Frozen identifiers recorded in, and required of, every index.
 const (
 	Format         = "mcpbench-index-v1"
+	FormatQueries  = "mcpbench-index-v1-query-vectors"
 	Tokenizer      = "mcpbench-lex-v1"
 	K1Milli        = 1200
 	BMilli         = 750
@@ -74,11 +81,12 @@ type Limits struct {
 	MaxSchemaBytes int   // bytes per tool input schema
 	MaxDims        int   // embedder vector dimension
 	MaxIndexBytes  int64 // serialized index bytes accepted by Load
+	MaxQueries     int   // precomputed query vectors
 }
 
 // DefaultLimits covers the frozen 10/100/1000-tool catalogs.
 func DefaultLimits() Limits {
-	return Limits{MaxTools: 1000, MaxSchemaBytes: 64 << 10, MaxDims: 4096, MaxIndexBytes: 64 << 20}
+	return Limits{MaxTools: 1000, MaxSchemaBytes: 64 << 10, MaxDims: 4096, MaxIndexBytes: 64 << 20, MaxQueries: 4096}
 }
 
 func (l Limits) withDefaults() Limits {
@@ -94,6 +102,9 @@ func (l Limits) withDefaults() Limits {
 	}
 	if l.MaxIndexBytes <= 0 {
 		l.MaxIndexBytes = d.MaxIndexBytes
+	}
+	if l.MaxQueries <= 0 {
+		l.MaxQueries = d.MaxQueries
 	}
 	return l
 }
@@ -125,6 +136,12 @@ type toolEntry struct {
 	Vector            string         `json:"vector"`
 }
 
+// queryEntry is one precomputed query vector, keyed by embed.TextKey(query).
+type queryEntry struct {
+	QuerySHA256 string `json:"query_sha256"`
+	Vector      string `json:"vector"`
+}
+
 type body struct {
 	BM25           bm25Params     `json:"bm25"`
 	CatalogHash    string         `json:"catalog_hash"`
@@ -136,6 +153,7 @@ type body struct {
 	Format         string         `json:"format"`
 	N              int            `json:"n"`
 	ProtocolID     string         `json:"protocol_id"`
+	QueryVectors   []queryEntry   `json:"query_vectors,omitempty"`
 	Tokenizer      string         `json:"tokenizer"`
 	Tools          []toolEntry    `json:"tools"`
 	ToolsSHA256    string         `json:"tools_sha256"`
@@ -155,6 +173,7 @@ type Index struct {
 	raw   []byte
 	pos   map[string]int
 	vec   [][]float64
+	qvec  map[string][]float64
 	avgdl float64
 }
 
@@ -166,6 +185,22 @@ var (
 // Build indexes every tool of c with e. It is deterministic: equal inputs give
 // equal Bytes and SHA256 regardless of catalog tool order.
 func Build(ctx context.Context, c retrieval.Catalog, e embed.Embedder, lim Limits) (*Index, error) {
+	return buildIndex(ctx, c, e, nil, lim)
+}
+
+// BuildWithQueries is Build plus one stored vector per distinct query, embedded
+// by e and keyed by embed.TextKey. The body then has format FormatQueries and
+// its query_vectors are covered by SHA256. queries must be non-empty; each is a
+// valid retrieval query (non-blank UTF-8 of at most retrieval.MaxQueryBytes).
+// Loading such an index gives a lookup-only query embedder (QueryEmbedder).
+func BuildWithQueries(ctx context.Context, c retrieval.Catalog, e embed.Embedder, queries []string, lim Limits) (*Index, error) {
+	if len(queries) == 0 {
+		return nil, ErrInvalid
+	}
+	return buildIndex(ctx, c, e, queries, lim)
+}
+
+func buildIndex(ctx context.Context, c retrieval.Catalog, e embed.Embedder, queries []string, lim Limits) (*Index, error) {
 	lim = lim.withDefaults()
 	if e == nil {
 		return nil, ErrInvalid
@@ -222,7 +257,53 @@ func Build(ctx context.Context, c retrieval.Catalog, e embed.Embedder, lim Limit
 		}
 		b.Tools[i].Vector = encodeVector(v)
 	}
+	if len(queries) > 0 {
+		qs, err := distinctQueries(queries, lim)
+		if err != nil {
+			return nil, err
+		}
+		qv, err := e.Embed(ctx, qs)
+		if err != nil {
+			return nil, fmt.Errorf("%w: embed queries: %w", ErrInvalid, err)
+		}
+		if len(qv) != len(qs) {
+			return nil, ErrInvalid
+		}
+		b.Format = FormatQueries
+		b.QueryVectors = make([]queryEntry, len(qs))
+		for i, v := range qv {
+			if !normalized(v, id.Dimension) {
+				return nil, ErrInvalid
+			}
+			b.QueryVectors[i] = queryEntry{QuerySHA256: embed.TextKey(qs[i]), Vector: encodeVector(v)}
+		}
+	}
 	return fromBody(b)
+}
+
+// distinctQueries validates queries and returns them deduplicated, ordered by
+// embed.TextKey.
+func distinctQueries(queries []string, lim Limits) ([]string, error) {
+	byKey := map[string]string{}
+	for _, q := range queries {
+		if strings.TrimSpace(q) == "" || len(q) > retrieval.MaxQueryBytes || !utf8.ValidString(q) {
+			return nil, ErrInvalid
+		}
+		byKey[embed.TextKey(q)] = q
+	}
+	if len(byKey) > lim.MaxQueries {
+		return nil, ErrLimit
+	}
+	keys := make([]string, 0, len(byKey))
+	for k := range byKey {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	out := make([]string, len(keys))
+	for i, k := range keys {
+		out[i] = byKey[k]
+	}
+	return out, nil
 }
 
 func checkIdentity(id embed.Identity, lim Limits) error {
@@ -288,6 +369,17 @@ func fromBody(b body) (*Index, error) {
 	for i, t := range b.Tools {
 		idx.pos[t.ID] = i
 		if idx.vec[i], err = decodeVector(t.Vector, b.Embedder.Dimension); err != nil {
+			return nil, err
+		}
+	}
+	if len(b.QueryVectors) > 0 {
+		idx.qvec = make(map[string][]float64, len(b.QueryVectors))
+	}
+	for i, q := range b.QueryVectors {
+		if !hexSHA.MatchString(q.QuerySHA256) || (i > 0 && b.QueryVectors[i-1].QuerySHA256 >= q.QuerySHA256) {
+			return nil, ErrCorrupt
+		}
+		if idx.qvec[q.QuerySHA256], err = decodeVector(q.Vector, b.Embedder.Dimension); err != nil {
 			return nil, err
 		}
 	}
@@ -376,6 +468,33 @@ func (idx *Index) ToolIDs() []string {
 		out[i] = t.ID
 	}
 	return out
+}
+
+// Format is the body format: Format, or FormatQueries when query vectors are stored.
+func (idx *Index) Format() string { return idx.b.Format }
+
+// QueryVectors returns a copy of the stored query vectors keyed by
+// embed.TextKey(query); it is empty for an index without query vectors.
+func (idx *Index) QueryVectors() map[string][]float64 {
+	out := make(map[string][]float64, len(idx.qvec))
+	for k, v := range idx.qvec {
+		out[k] = append([]float64(nil), v...)
+	}
+	return out
+}
+
+// QueryEmbedder is the lookup-only query embedder over the stored query
+// vectors, with the index's embedder identity. Any query not stored fails with
+// embed.ErrUnseenText (index_stale). An index without query vectors is stale
+// for this use (ErrStaleIndex).
+func (idx *Index) QueryEmbedder() (*embed.Precomputed, error) {
+	if idx == nil {
+		return nil, retrieval.ErrMissingIndex
+	}
+	if len(idx.qvec) == 0 {
+		return nil, fmt.Errorf("%w: index has no precomputed query vectors", retrieval.ErrStaleIndex)
+	}
+	return embed.NewPrecomputed(idx.Embedder(), idx.qvec)
 }
 
 // SHA256 is the hex SHA-256 of the canonical index body (CostTrace.IndexSHA256).

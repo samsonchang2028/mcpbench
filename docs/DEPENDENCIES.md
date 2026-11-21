@@ -116,3 +116,72 @@ tasks supply actual behavior behind the reserved package boundaries.
 Image pulls/builds, container startup, database/MCP integration, migrations,
 real evaluator execution, live billing and model inference are **UNRUN** by T008.
 Independent review/testing and orchestrator integration are separate gates.
+
+## Production embedder (EMB, 2026-11-20)
+
+User-approved decision (no Ollama): a small local model run in-process, offline,
+by one pinned build step. Admission evidence: `artifacts/admission/embedder-20261120-02.json`
+in the orchestrator checkout (ignored by Git).
+
+| Component | Exact selection |
+| --- | --- |
+| Model | `sentence-transformers/all-MiniLM-L6-v2`, revision `1110a243fdf4706b3f48f1d95db1a4f5529b4d41`, 384 dimensions, mean pooling, L2 |
+| Python packages (uv group `embed`) | numpy 2.5.5, onnxruntime 1.32.0, tokenizers 0.23.3 on CPython 3.14.4 (`uv.lock`) |
+| Pinned config | `internal/retrieval/embed/production.json`; `config_sha256` `bfefeccb7abaadf81c859321491b344c269e3739f62abfe400481a2fc5afaba5` |
+| Model cache | `~/.cache/mcpbench/models/all-MiniLM-L6-v2/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/` (outside the repo) |
+
+Model file SHA-256 (checked by the build step before loading; mismatch refuses):
+
+| File | Bytes | SHA-256 |
+| --- | --- | --- |
+| `onnx/model.onnx` | 90405214 | `6fd5d72fe4589f189f8ebc006442dbb529bb7ce38f8082112682524616046452` |
+| `tokenizer.json` | 466247 | `be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037` |
+| `config.json` | 612 | `953f9c0d463486b10a6871cc2fd59f223b2c70184f49815e7efbcab5d8908b41` |
+| `tokenizer_config.json` | 350 | `acb92769e8195aabd29b7b2137a9e6d6e25c476a4f15aa4355c233426c61576b` |
+| `modules.json` | 349 | `84e40c8e006c9b1d6c122e02cba9b02458120b5fb0c87b746c41e0207cf642cf` |
+| `sentence_bert_config.json` | 53 | `fc1993fde0a95c24ec6c022539d41cf6e2f7c9721e5415d6fb6897472a9cd4b7` |
+| `1_Pooling/config.json` | 190 | `4be450dde3b0273bb9787637cfbd28fe04a7ba6ab9d36ac48e92b11e350ffc23` |
+
+Embedding rules (all part of the hashed config): `tokenizer.json` as shipped
+(lowercasing BERT normalizer, `[CLS]`/`[SEP]`), truncation to 256 tokens
+including special tokens, no padding (one text per session run); ONNX Runtime
+CPUExecutionProvider, intra/inter-op threads 1, sequential execution,
+`ORT_ENABLE_BASIC`, deterministic compute; attention-mask mean pooling of
+`last_hidden_state` and L2 normalization in float64; vectors stored as
+little-endian float64 base64 keyed by sha256 of the UTF-8 text. Query text is
+exactly the task prompt (`AgentRequest.prompt`) and tool text exactly
+`retrieval.ToolDocument`, both without prefix; the texts are emitted by Go so
+Python never re-implements them. The build step makes no network access (no
+`huggingface_hub`; sockets refused while it runs).
+
+Build (repeat per catalog: `catalog/v1/ten-tool`, `catalog/scaled/{10,100,1000}`):
+
+```
+go run ./cmd/catalog-build embed-inputs --catalog catalog/v1/ten-tool.snapshot.json --out /tmp/ten-tool.inputs.json
+.venv/bin/python -m tools.embedder.build --inputs /tmp/ten-tool.inputs.json --out catalog/v1/ten-tool.prod-vectors.json
+go run ./cmd/catalog-build build --catalog catalog/v1/ten-tool.snapshot.json --embedder prod \
+    --vectors catalog/v1/ten-tool.prod-vectors.json --out catalog/v1/ten-tool.prod-index.json \
+    --manifest catalog/v1/ten-tool.prod-index.manifest.json
+go run ./cmd/catalog-build verify --index catalog/v1/ten-tool.prod-index.json --catalog catalog/v1/ten-tool.snapshot.json \
+    --embedder prod --vectors catalog/v1/ten-tool.prod-vectors.json --manifest catalog/v1/ten-tool.prod-index.manifest.json
+```
+
+The Go agent never runs the model: `index.Load` + `Index.QueryEmbedder()` gives a
+lookup-only `embed.Precomputed`; an unseen query fails as `index_stale` with no
+fallback. Only **development** task prompts are embedded (four distinct prompts
+from `eval/fixtures/v1/tasks/*.json` and `contracts/v1/*task*.example.json`);
+tasks of any other split are excluded without reading their prompt. Held-out
+query vectors are **not included**: they are added only after T039 publishes
+`docs/benchmark/PREREGISTRATION.md`, which produces a new index hash.
+
+Observed artifacts (2026-11-20):
+
+| Index | index_sha256 | Index bytes | Vectors bytes |
+| --- | --- | --- | --- |
+| `catalog/v1/ten-tool.prod-index.json` (= `catalog/scaled/10`) | `838223be20f3af547b181a7e3811f09f4ca37874b9f4c46aec0bd54190f56fe7` | 62594 | 58798 |
+| `catalog/scaled/100.prod-index.json` | `f86847fdeb80df972d296fa523c404fb7b6c31c5c79e8a28059165083f3ac96c` | 468494 | 433738 |
+| `catalog/scaled/1000.prod-index.json` | `4b5424e8ccb7374df17e8fd9d7035d6f1a86aeb63bfa00feca05b3fb75a5c1f5` | 4522054 | 4183138 |
+
+A rerun of the build step reproduced the vectors files byte-for-byte. Agreement
+with the reference sentence-transformers (PyTorch) output was not measured
+(sentence-transformers is not installed); index memory after fresh admission is UNRUN.

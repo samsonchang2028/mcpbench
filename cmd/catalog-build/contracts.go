@@ -121,43 +121,55 @@ type buildLimits struct {
 // manifest records every hash an index depends on. It is deterministic (no
 // timestamps or timings) and verified byte-for-byte by `verify --manifest`.
 type manifest struct {
-	BM25                 bm25           `json:"bm25"`
-	BuildLimits          buildLimits    `json:"build_limits"`
-	CatalogID            string         `json:"catalog_id"`
-	CatalogSHA256        string         `json:"catalog_sha256"`
-	CatalogVersion       string         `json:"catalog_version"`
-	Domains              []string       `json:"domains"`
-	Embedder             embed.Identity `json:"embedder"`
-	EmbedderConfigSHA256 string         `json:"embedder_config_sha256"`
-	EmbedderUse          string         `json:"embedder_use"`
-	IndexBytes           int            `json:"index_bytes"`
-	IndexFile            string         `json:"index_file"`
-	IndexFormat          string         `json:"index_format"`
-	IndexSHA256          string         `json:"index_sha256"`
-	Kind                 string         `json:"kind"`
-	MemoryMeasurement    string         `json:"memory_measurement"`
-	Notice               string         `json:"notice"`
-	PermissionsInIndex   bool           `json:"permissions_in_index"`
-	ProtocolID           string         `json:"protocol_id"`
-	SchemaSHA256         string         `json:"schema_sha256"`
-	SchemaVersion        int            `json:"schema_version"`
-	SemanticFindings     bool           `json:"semantic_findings"`
-	SnapshotFile         string         `json:"snapshot_file"`
-	SnapshotSHA256       string         `json:"snapshot_sha256"`
-	Tokenizer            string         `json:"tokenizer"`
-	ToolSchemas          []toolSchema   `json:"tool_schemas"`
-	ToolsSHA256          string         `json:"tools_sha256"`
-	VectorStorage        string         `json:"vector_storage"`
+	AdmissionArtifact    string          `json:"admission_artifact,omitempty"`
+	BM25                 bm25            `json:"bm25"`
+	BuildLimits          buildLimits     `json:"build_limits"`
+	CatalogID            string          `json:"catalog_id"`
+	CatalogSHA256        string          `json:"catalog_sha256"`
+	CatalogVersion       string          `json:"catalog_version"`
+	Domains              []string        `json:"domains"`
+	Embedder             embed.Identity  `json:"embedder"`
+	EmbedderConfigSHA256 string          `json:"embedder_config_sha256"`
+	EmbedderUse          string          `json:"embedder_use"`
+	HeldOutQueries       string          `json:"held_out_queries,omitempty"`
+	IndexBytes           int             `json:"index_bytes"`
+	IndexFile            string          `json:"index_file"`
+	IndexFormat          string          `json:"index_format"`
+	IndexSHA256          string          `json:"index_sha256"`
+	InputsSHA256         string          `json:"inputs_sha256,omitempty"`
+	Kind                 string          `json:"kind"`
+	MemoryMeasurement    string          `json:"memory_measurement"`
+	Notice               string          `json:"notice"`
+	PermissionsInIndex   bool            `json:"permissions_in_index"`
+	ProtocolID           string          `json:"protocol_id"`
+	Queries              []manifestQuery `json:"queries,omitempty"`
+	SchemaSHA256         string          `json:"schema_sha256"`
+	SchemaVersion        int             `json:"schema_version"`
+	SemanticFindings     bool            `json:"semantic_findings"`
+	SnapshotFile         string          `json:"snapshot_file"`
+	SnapshotSHA256       string          `json:"snapshot_sha256"`
+	Tokenizer            string          `json:"tokenizer"`
+	ToolSchemas          []toolSchema    `json:"tool_schemas"`
+	ToolsSHA256          string          `json:"tools_sha256"`
+	VectorStorage        string          `json:"vector_storage"`
+	VectorsFile          string          `json:"vectors_file,omitempty"`
+	VectorsSHA256        string          `json:"vectors_sha256,omitempty"`
 }
 
-func manifestFor(s index.Snapshot, snapRaw []byte, snapFile, indexFile string, idx *index.Index, lim index.Limits) manifest {
+// manifestQuery names the development tasks whose prompt has a stored vector.
+type manifestQuery struct {
+	QuerySHA256 string   `json:"query_sha256"`
+	TaskIDs     []string `json:"task_ids"`
+}
+
+func manifestFor(s index.Snapshot, snapRaw []byte, snapFile, indexFile string, idx *index.Index, lim index.Limits, info *prodInfo) manifest {
 	id := idx.Embedder()
 	m := manifest{
 		BM25:        bm25{BMilli: index.BMilli, IDF: index.IDF, K1Milli: index.K1Milli},
 		BuildLimits: buildLimits{MaxDims: lim.MaxDims, MaxSchemaBytes: lim.MaxSchemaBytes, MaxTools: lim.MaxTools},
 		CatalogID:   s.CatalogID, CatalogSHA256: s.CatalogSHA256, CatalogVersion: s.CatalogVersion,
 		Domains: idx.Domains(), Embedder: id, EmbedderConfigSHA256: id.ConfigSHA256,
-		EmbedderUse: "unresolved", IndexBytes: len(idx.Bytes()), IndexFile: indexFile, IndexFormat: index.Format,
+		EmbedderUse: "unresolved", IndexBytes: len(idx.Bytes()), IndexFile: indexFile, IndexFormat: idx.Format(),
 		IndexSHA256: idx.SHA256(), Kind: "mcpbench.index-manifest",
 		MemoryMeasurement:  "UNRUN: T028 requires index memory measured after fresh T007 admission",
 		PermissionsInIndex: false, ProtocolID: retrieval.ProtocolID, SchemaSHA256: s.SchemaSHA256,
@@ -168,6 +180,17 @@ func manifestFor(s index.Snapshot, snapRaw []byte, snapFile, indexFile string, i
 		m.EmbedderUse = "tests_and_development_only"
 		m.Notice = "Built with the lexical DEV embedder mcpbench-dev-hash v1 (feature-hashed word unigrams and character trigrams). " +
 			"Vector scores from this index are lexical, not semantic: results must never be reported as semantic-strategy findings."
+	}
+	if info != nil && id == embed.Production() {
+		m.AdmissionArtifact = admissionArtifact
+		m.EmbedderUse = "production_precomputed_lookup"
+		m.HeldOutQueries = heldOutNotice
+		m.InputsSHA256, m.VectorsFile, m.VectorsSHA256 = info.inputsSHA, info.vectorsFile, info.vectorsSHA
+		m.Queries = info.queries
+		m.SemanticFindings = true
+		m.Notice = "Built with the pinned production embedder sentence-transformers/all-MiniLM-L6-v2 (revision and file hashes in " +
+			"internal/retrieval/embed/production.json). Tool and query vectors were precomputed offline by tools/embedder; " +
+			"the Go agent only looks query vectors up by SHA-256 and any unseen query fails as index_stale with no fallback."
 	}
 	for _, t := range s.Tools {
 		m.ToolSchemas = append(m.ToolSchemas, toolSchema{ID: t.ID, InputSchemaSHA256: t.InputSchemaSHA256})

@@ -1,7 +1,8 @@
 // Command catalog-build freezes catalog snapshots and builds/verifies their
 // in-process retrieval indexes (T028). It is offline: no network, database,
-// model or container. Only the frozen lexical development embedder is
-// available; indexes built with it are not semantic findings.
+// model or container. Embedders: the frozen lexical development embedder "dev"
+// (not semantic findings) and "prod", a lookup over vectors precomputed by
+// tools/embedder from embed-inputs output (see prod.go); Go never runs a model.
 //
 //	catalog-build snapshot --contract-catalog contracts/v1/catalog.json \
 //	    --contract-schema contracts/v1/schema.json --out catalog/v1/ten-tool.snapshot.json
@@ -36,7 +37,7 @@ import (
 
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
 
-var errUsage = errors.New("usage: catalog-build snapshot|build|verify [flags]")
+var errUsage = errors.New("usage: catalog-build snapshot|build|verify|embed-inputs [flags]")
 
 func run(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
@@ -50,7 +51,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 	case "build":
 		err = cmdBuild(args[1:], stdout, stderr)
 	case "verify":
-		err = cmdVerify(args[1:], stdout)
+		err = cmdVerify(args[1:], stdout, stderr)
+	case "embed-inputs":
+		err = cmdEmbedInputs(args[1:], stdout, stderr)
 	default:
 		err = errUsage
 	}
@@ -99,11 +102,35 @@ func parse(fs *flag.FlagSet, args []string, required ...string) error {
 	return nil
 }
 
-func embedder(name string) (embed.Embedder, error) {
-	if name == "dev" {
-		return embed.Dev{}, nil
+// prodFlags select the production lookup embedder's inputs.
+type prodFlags struct{ vectors, tasks *string }
+
+func addProd(fs *flag.FlagSet) prodFlags {
+	return prodFlags{fs.String("vectors", "", "precomputed vectors file (required with --embedder prod)"),
+		fs.String("tasks", defaultTasks, "comma-separated task file globs for --embedder prod (development split only)")}
+}
+
+func embedderIdentity(name string, p prodFlags) (embed.Identity, error) {
+	switch {
+	case name == "dev" && *p.vectors == "":
+		return embed.Dev{}.Identity(), nil
+	case name == "prod" && *p.vectors != "":
+		return embed.Production(), nil
+	case name == "prod":
+		return embed.Identity{}, fmt.Errorf("%w: --embedder prod requires --vectors", errUsage)
+	case name == "dev":
+		return embed.Identity{}, fmt.Errorf("%w: --vectors is only valid with --embedder prod", errUsage)
 	}
-	return nil, fmt.Errorf("%w: embedder %q unavailable (only the frozen development embedder \"dev\"; production embedder is unresolved)", errUsage, name)
+	return embed.Identity{}, fmt.Errorf("%w: embedder %q unavailable (\"dev\" or \"prod\" with --vectors)", errUsage, name)
+}
+
+// makeIndex builds the index for the named embedder; info is nil for dev.
+func makeIndex(name string, p prodFlags, snapRaw []byte, c retrieval.Catalog, lim index.Limits, warn io.Writer) (*index.Index, *prodInfo, error) {
+	if name == "prod" {
+		return buildProd(snapRaw, c, *p.vectors, *p.tasks, lim, warn)
+	}
+	idx, err := index.Build(context.Background(), c, embed.Dev{}, lim)
+	return idx, nil, err
 }
 
 func readSnapshot(path string, lim index.Limits) ([]byte, index.Snapshot, retrieval.Catalog, error) {
@@ -176,9 +203,10 @@ func cmdSnapshot(args []string, stdout io.Writer) error {
 func cmdBuild(args []string, stdout, stderr io.Writer) error {
 	fs := flag.NewFlagSet("build", flag.ContinueOnError)
 	cat := fs.String("catalog", "", "catalog snapshot path")
-	emb := fs.String("embedder", "", "embedder (dev)")
+	emb := fs.String("embedder", "", "embedder (dev|prod)")
 	out := fs.String("out", "", "index output path")
 	man := fs.String("manifest", "", "optional index manifest output path")
+	pf := addProd(fs)
 	lf := addLimits(fs)
 	if err := parse(fs, args, "catalog", "embedder", "out"); err != nil {
 		return err
@@ -187,7 +215,7 @@ func cmdBuild(args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	e, err := embedder(*emb)
+	id, err := embedderIdentity(*emb, pf)
 	if err != nil {
 		return err
 	}
@@ -196,7 +224,7 @@ func cmdBuild(args []string, stdout, stderr io.Writer) error {
 		return err
 	}
 	start := time.Now()
-	idx, err := index.Build(context.Background(), c, e, lim)
+	idx, info, err := makeIndex(*emb, pf, snapRaw, c, lim, stderr)
 	if err != nil {
 		return err
 	}
@@ -205,7 +233,7 @@ func cmdBuild(args []string, stdout, stderr io.Writer) error {
 		return err
 	}
 	if *man != "" {
-		m, err := manifestBytes(manifestFor(snap, snapRaw, *cat, *out, idx, lim))
+		m, err := manifestBytes(manifestFor(snap, snapRaw, *cat, *out, idx, lim, info))
 		if err != nil {
 			return err
 		}
@@ -217,16 +245,21 @@ func cmdBuild(args []string, stdout, stderr io.Writer) error {
 	// and kept out of the deterministic artifacts. Memory is not measured here.
 	fmt.Fprintf(stderr, "index_build_us=%d (informational; memory after fresh admission UNRUN)\n", elapsed.Microseconds())
 	fmt.Fprintf(stdout, "index %s sha256=%s bytes=%d tools=%d embedder=%s config_sha256=%s\n", *out, idx.SHA256(),
-		len(idx.Bytes()), len(idx.ToolIDs()), e.Identity().ModelID, e.Identity().ConfigSHA256)
+		len(idx.Bytes()), len(idx.ToolIDs()), id.ModelID, id.ConfigSHA256)
+	if info != nil {
+		fmt.Fprintf(stdout, "format=%s queries=%d vectors_sha256=%s inputs_sha256=%s held_out_included=false\n",
+			idx.Format(), len(info.queries), info.vectorsSHA, info.inputsSHA)
+	}
 	return nil
 }
 
-func cmdVerify(args []string, stdout io.Writer) error {
+func cmdVerify(args []string, stdout, stderr io.Writer) error {
 	fs := flag.NewFlagSet("verify", flag.ContinueOnError)
 	ip := fs.String("index", "", "index path")
 	cat := fs.String("catalog", "", "catalog snapshot path")
-	emb := fs.String("embedder", "dev", "embedder (dev)")
+	emb := fs.String("embedder", "dev", "embedder (dev|prod)")
 	man := fs.String("manifest", "", "optional index manifest to check")
+	pf := addProd(fs)
 	lf := addLimits(fs)
 	if err := parse(fs, args, "index", "catalog"); err != nil {
 		return err
@@ -235,7 +268,7 @@ func cmdVerify(args []string, stdout io.Writer) error {
 	if err != nil {
 		return err
 	}
-	e, err := embedder(*emb)
+	id, err := embedderIdentity(*emb, pf)
 	if err != nil {
 		return err
 	}
@@ -243,14 +276,19 @@ func cmdVerify(args []string, stdout io.Writer) error {
 	if err != nil {
 		return err
 	}
-	idx, err := index.Load(*ip, c.Hash, e.Identity())
+	idx, err := index.Load(*ip, c.Hash, id)
 	if err != nil {
 		return err
 	}
-	if err := idx.Check(c, e.Identity()); err != nil {
+	if err := idx.Check(c, id); err != nil {
 		return err
 	}
-	again, err := index.Build(context.Background(), c, e, lim)
+	if *emb == "prod" {
+		if _, err := idx.QueryEmbedder(); err != nil {
+			return err
+		}
+	}
+	again, info, err := makeIndex(*emb, pf, snapRaw, c, lim, stderr)
 	if err != nil {
 		return err
 	}
@@ -268,7 +306,10 @@ func cmdVerify(args []string, stdout io.Writer) error {
 		if err := dec.Decode(&m); err != nil {
 			return fmt.Errorf("%w: manifest: %v", index.ErrCorrupt, err)
 		}
-		want, err := manifestBytes(manifestFor(snap, snapRaw, m.SnapshotFile, m.IndexFile, idx, lim))
+		if info != nil {
+			info.vectorsFile = m.VectorsFile
+		}
+		want, err := manifestBytes(manifestFor(snap, snapRaw, m.SnapshotFile, m.IndexFile, idx, lim, info))
 		if err != nil {
 			return err
 		}

@@ -64,7 +64,13 @@ func Load(path, expectedCatalogHash string, expected embed.Identity) (*Index, er
 
 // checkBody rejects a decoded body that Build could not have produced.
 func checkBody(b body, lim Limits) error {
-	if b.Format != Format || b.ProtocolID != retrieval.ProtocolID || b.Tokenizer != Tokenizer ||
+	if (b.Format != Format || len(b.QueryVectors) != 0) && (b.Format != FormatQueries || len(b.QueryVectors) == 0) {
+		return retrieval.ErrStaleIndex
+	}
+	if len(b.QueryVectors) > lim.MaxQueries {
+		return ErrLimit
+	}
+	if b.ProtocolID != retrieval.ProtocolID || b.Tokenizer != Tokenizer ||
 		b.BM25 != (bm25Params{BMilli: BMilli, IDF: IDF, K1Milli: K1Milli}) || b.VectorEncoding != VectorEncoding {
 		return retrieval.ErrStaleIndex
 	}
