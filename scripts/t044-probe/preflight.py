@@ -97,15 +97,39 @@ def _ram_instant():
     return f'instant_available_gib={gib}'
 
 
+_CODE_PREFIXES = (
+    'cmd/', 'internal/', 'launcher/', 'containers/', 'eval/', 'contracts/', 'catalog/',
+    'db/', 'observability/', 'tests/', 'go.mod', 'go.sum', 'compose.yaml',
+)
+
+
 def _images_head_sync():
     path = OUT / 'images.json'
     if not path.is_file():
         raise ValueError('missing images.json; run run_t044_probe.py build-only')
-    head = json.loads(path.read_text())['head']
+    doc = json.loads(path.read_text())
+    recorded = doc['head']
     git_head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
-    if head != git_head:
-        raise ValueError(f'images head {head[:12]} != git {git_head[:12]}; run build-only')
-    return f'head={head[:12]}'
+    if recorded == git_head:
+        return f'head={git_head[:12]}'
+    # Rebuild required when application/contract bytes changed since the recorded build.
+    if recorded != git_head:
+        changed = subprocess.check_output(
+            ['git', 'diff', '--name-only', recorded, git_head], cwd=ROOT, text=True).splitlines()
+        if any(p == 'go.mod' or p == 'go.sum' or p.startswith(_CODE_PREFIXES) for p in changed):
+            raise ValueError(
+                f'images stale: code changed since {recorded[:12]}; run build-only (git {git_head[:12]})')
+    for name, image_id in doc['images'].items():
+        tag = f'mcpbench-{name}:paid-live'
+        try:
+            actual = subprocess.check_output(['docker', 'image', 'inspect', '-f', '{{.Id}}', tag], text=True).strip()
+        except subprocess.CalledProcessError:
+            raise ValueError(f'missing docker tag {tag}; run build-only') from None
+        if actual != image_id:
+            raise ValueError(f'{tag} id drift; run build-only')
+    if recorded == git_head:
+        return f'head={git_head[:12]}'
+    return f'images_ok recorded={recorded[:12]} git={git_head[:12]} docs_only_drift'
 
 
 def _paths():

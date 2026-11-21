@@ -25,10 +25,24 @@ def main():
     images = base / 'images.json'
     if not images.is_file():
         fail('missing images.json')
-    head = json.loads(images.read_text()).get('head', '')
+    doc = json.loads(images.read_text())
+    head, rows = doc.get('head', ''), doc.get('images', {})
     git_head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     if head != git_head:
-        fail(f'images head {head[:12]} != git {git_head[:12]}')
+        changed = subprocess.check_output(
+            ['git', 'diff', '--name-only', head, git_head], cwd=ROOT, text=True).splitlines()
+        prefixes = ('cmd/', 'internal/', 'launcher/', 'containers/', 'eval/', 'contracts/',
+                      'go.mod', 'go.sum')
+        if any(p == 'go.mod' or p == 'go.sum' or p.startswith(prefixes) for p in changed):
+            fail(f'images stale since {head[:12]}; run build-only')
+    for name, image_id in rows.items():
+        try:
+            actual = subprocess.check_output(
+                ['docker', 'image', 'inspect', '-f', '{{.Id}}', f'mcpbench-{name}:paid-live'], text=True).strip()
+        except subprocess.CalledProcessError:
+            fail(f'missing mcpbench-{name}:paid-live')
+        if actual != image_id:
+            fail(f'docker tag drift for {name}')
     attempts = sorted(base.glob('attempt-*.json'))
     if not attempts:
         fail('no attempt-*.json (live run not recorded)')
