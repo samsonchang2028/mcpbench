@@ -56,6 +56,11 @@ Progress (root, 2026-11-20; independent R/V waived by user, offline checks only)
 - T035 OFFLINE BUILD DONE 628700a: tests/reliability 29 in-process faults (hierarchical
   index faults now run; no skips). Same full checks PASS (hosted_runtime 12 SKIP, T043 env),
   seed unchanged. UNRUN: faults against real PG/MCP/hosted services; T036 concurrency.
+- T033 GENERATOR OFFLINE BUILD DONE 371857a: catalog/scaled 10/100/1000 nested seeded
+  catalogs, read-only typed mocks (new mocktools unit tests), dev index, manifests;
+  catalog-gen verify OK + tamper rejected. Same full checks PASS, seed unchanged. Full
+  context at 100/1000 exceeds hosted input budget (outcome). UNRUN: MCP server mock
+  registration, extra distractor domains, index memory measurement, pilot.
 
 ## Authority, scope and current evidence
 
