@@ -301,5 +301,25 @@
         "file": "v3/strategy-budgets.json"
       }
     ]
+  },
+  "hosted_v2": {
+    "schema_file": "hosted/v2/schema.json",
+    "schema_id": "https://mcpbench.local/contracts/hosted/v2/schema.json",
+    "schema_sha256": "36785abe4e8ee8b67daab139ec6f024b0d418c0191f84805faa16e6db815e82c",
+    "base": "hosted_v1",
+    "entrypoints": [
+      "HostedRequestV2",
+      "HostedInvocationV2"
+    ],
+    "examples": [
+      {
+        "contract": "HostedRequestV2",
+        "file": "hosted/v2/request.example.json"
+      },
+      {
+        "contract": "HostedInvocationV2",
+        "file": "hosted/v2/invocation.example.json"
+      }
+    ]
   }
 }

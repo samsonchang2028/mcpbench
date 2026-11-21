@@ -13,8 +13,14 @@ from referencing import Resource
 from . import validate as c
 
 SCHEMA = json.loads((c.ROOT / 'hosted/v1/schema.json').read_text())
+# hosted/v2 adds only the strategy-labelled request and invocation; every other
+# hosted definition, and every budget constant, is hosted/v1.
+SCHEMA_V2 = json.loads((c.ROOT / 'hosted/v2/schema.json').read_text())
+V2_ENTRYPOINTS = frozenset({'HostedRequestV2', 'HostedInvocationV2'})
 ENTRYPOINTS = frozenset(name for name in SCHEMA['$defs'] if name.startswith('Hosted'))
-REGISTRY = c.REGISTRY.with_resource(SCHEMA['$id'], Resource.from_contents(SCHEMA))
+REGISTRY = (c.REGISTRY.with_resource(SCHEMA['$id'], Resource.from_contents(SCHEMA))
+            .with_resource(SCHEMA_V2['$id'], Resource.from_contents(SCHEMA_V2)))
+K_GRID = (3, 5, 10)
 LIMIT = 10_000_000_000
 BIND = ('run_id', 'attempt_id', 'config_hash', 'admission_hash', 'grant_id')
 TOKEN_FIELDS = ('prompt_tokens', 'completion_tokens', 'total_tokens', 'reasoning_tokens', 'cache_read_tokens', 'cache_write_tokens')
@@ -156,6 +162,11 @@ def _local(name, value):
         require(0 < value['key_limit_nano_usd'] <= LIMIT and 0 < value['grant_nano_usd'] <= value['key_effective_remaining_nano_usd'] <= value['key_limit_nano_usd'], 'hosted key capacity or grant invalid')
     elif name == 'HostedInvocation':
         _invocation(value)
+    elif name == 'HostedRequestV2':
+        _retrieval_pin(value)
+    elif name == 'HostedInvocationV2':
+        _invocation(value)
+        _retrieval_pin(value['request'])
     elif name == 'HostedLaunch':
         _launch(value)
     elif name == 'HostedCall':
@@ -188,9 +199,10 @@ def _local(name, value):
 
 def validate(name, value):
     """Validate a closed hosted entrypoint and its local semantic invariants."""
-    require(name in ENTRYPOINTS, 'unknown hosted contract')
+    require(name in ENTRYPOINTS or name in V2_ENTRYPOINTS, 'unknown hosted contract')
     c._walk(value)
-    errors = c.StrictValidator({'$ref': SCHEMA['$id'] + '#/$defs/' + name}, registry=REGISTRY, format_checker=c.FORMATS).iter_errors(value)
+    schema_id = SCHEMA_V2['$id'] if name in V2_ENTRYPOINTS else SCHEMA['$id']
+    errors = c.StrictValidator({'$ref': schema_id + '#/$defs/' + name}, registry=REGISTRY, format_checker=c.FORMATS).iter_errors(value)
     require(next(errors, None) is None, 'schema violation in ' + name)
     c._no_secret_keys(value)
     if name == 'HostedBundle':
@@ -205,7 +217,19 @@ def validate_hosted_bundle(bundle):
 
 def validate_hosted_invocation(invocation):
     """Validate only the pre-execution envelope; no final artifacts are needed."""
-    validate('HostedInvocation', invocation)
+    v2 = isinstance(invocation, dict) and invocation.get('schema_version') == 2
+    validate('HostedInvocationV2' if v2 else 'HostedInvocation', invocation)
+
+
+def _retrieval_pin(request):
+    """The strategy label must match the pinned exposure; ranked strategies pin k, index and embedder."""
+    pin = request['retrieval']
+    require(request['strategy'] == pin['exposure'], 'hosted strategy does not match retrieval pin')
+    pinned = (pin['k'], pin['index_sha256'], pin['embedder_config_sha256'])
+    if pin['exposure'] == 'full_context':
+        require(pinned == (None, None, None), 'hosted full context carries index pins')
+    else:
+        require(pin['k'] in K_GRID and None not in pinned, 'hosted ranked strategy lacks k/index/embedder pins')
 
 
 def _invocation(value):

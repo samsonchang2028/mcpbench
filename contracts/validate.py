@@ -762,9 +762,9 @@ def validate_hosted_invocation(invocation: dict[str, Any]) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    from .hosted_validate import ENTRYPOINTS
+    from .hosted_validate import ENTRYPOINTS, V2_ENTRYPOINTS
     from . import validate as contracts_api
-    parser.add_argument("contract", choices=sorted(set(SCHEMA["$defs"]) | ENTRYPOINTS | V3_ONLY))
+    parser.add_argument("contract", choices=sorted(set(SCHEMA["$defs"]) | ENTRYPOINTS | V2_ENTRYPOINTS | V3_ONLY))
     parser.add_argument("file")
     args = parser.parse_args()
     try:
