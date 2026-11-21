@@ -265,3 +265,17 @@ here, not changed in protocol.json; a protocol version bump is required to alter
   `retrieval.completed` strategy/score/cost-trace/index fields; CostTrace
   `embedding_tokens`, per-list ranks and per-stage timings; native `context_tokens`
   4096 cannot fit ten-tool full context (hosted 8192 fits).
+
+## Production embedder decision — 2026-11-20 (user approved)
+
+No Ollama. The production embedder is a small local embedding model run in-process
+(candidate: all-MiniLM-L6-v2 class, ~90 MB), pinned by exact model revision and
+file hashes. Because the protocol freezes the query to the task prompt only, all
+query vectors and catalog vectors are precomputed offline by one pinned build step
+and stored in the hashed index; the Go agent loads them by query hash and never runs
+a model at selection time. An unseen query hash fails as `index_stale` (no fallback).
+The new dependency and one-time weight download require the T007 resource/connectivity
+gate and are recorded in docs/DEPENDENCIES.md when selected. Embedding is free and
+outside the $10 OpenRouter cap. Until built, only the lexical DEV embedder exists and
+its results are never reported as semantic findings. Native-Ollama 4096 budget note
+above is moot for the hosted-only plan.
