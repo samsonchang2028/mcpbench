@@ -88,7 +88,13 @@ Progress (root, 2026-11-20; independent R/V waived by user, offline checks only)
   PASS, reader 1 PASS, zero writes across five mappings, service/agent boundary), independent
   evidence review APPROVE; state/reviews/T020-runtime.md. UNRUN/P2: no monitor record for
   attempt 02 (BUG054), sanitized denial-event/receipt exports, real-model denied calls, T044.
-- T044 CODE INTEGRATED f04acbe (task stays WAITING for the live probe): host OpenRouter
+- T044 CODE INTEGRATED f04acbe (task stays WAITING for the live probe)
+- SCALE CODE INTEGRATED b884e4c..10878e2: hash-pinned 100/1000 MCP mocks,
+  server listing parity and agent catalog_size pins; go verify PASS. UNRUN: container
+  serving, pilot.
+- LV2 CODE INTEGRATED 5721aeb: pinned hosted retrieval (--retrieval), hosted v3
+  bundle, strategy mounts merged with --hosted-live; verify PASS. UNRUN: live runs.
+: host OpenRouter
   evidence collector, re-deriving attestation verifier, generation + key-usage settlement
   verifier, --hosted-live entry, agent CA bundle (BUG-057). Review APPROVE after 3 rounds;
   state/reviews/T044-code-review.md. UNRUN: image rebuild, live probe (account credits $0).
