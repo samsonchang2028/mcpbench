@@ -42,7 +42,7 @@ MAX_RESPONSE = 8 * 1024**2
 DERIVATION = 't044-v1'
 DECIMAL_TEXT = re.compile(r'(0|[1-9][0-9]{0,10})(\.[0-9]{1,18})?')
 PROVIDER_DECIMAL = re.compile(r'(0|[1-9][0-9]{0,17})(\.[0-9]{1,18})?')
-PROVIDER_SLUG = 'deepinfra/bf16'
+PROVIDER_SLUG = 'amazon-bedrock/eu-west-1'
 RETRY_STATUS = {429, 502, 503, 504}
 PRICING_KEYS = {'prompt', 'completion', 'input_cache_read', 'input_cache_write', 'request', 'internal_reasoning', 'discount'}
 REQUEST_PARAMETERS = {'tools', 'max_tokens', 'temperature', 'reasoning'}
@@ -339,7 +339,7 @@ class GenerationSettlement:
     may repeat an earlier grant's, and the key's provider-side cumulative usage
     must equal prior ledger settlement plus this run's verified charges, so
     unreported calls hold the grant. Generation records name the provider
-    (DeepInfra) but not the endpoint variant; the bf16 endpoint pin rests on the
+    but not necessarily the endpoint variant; the endpoint pin rests on the
     request's provider.only and the agent's route checks, not on settlement.
     """
     def __init__(self, root, fetch, *, provider_name, model_id, attempts=10, delay=3.0, sleep=time.sleep):

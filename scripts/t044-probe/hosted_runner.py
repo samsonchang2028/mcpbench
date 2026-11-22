@@ -128,7 +128,7 @@ def write_plan(cfg: HostedRunConfig, images, run_root):
         key_ref='openrouter-key', key_source_root=str(KEY.parent),
         key_file=KEY.name, evidence_root=str(evidence),
         task_id=cfg.task_id, model_id='openai/gpt-oss-20b',
-        provider_slug='deepinfra/bf16', budgets=cfg.budgets, declarations=DECL)
+        provider_slug='amazon-bedrock/eu-west-1', budgets=cfg.budgets, declarations=DECL)
     plan_path = run_root / 'live-plan.json'
     fd = os.open(plan_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
     with os.fdopen(fd, 'w') as stream:

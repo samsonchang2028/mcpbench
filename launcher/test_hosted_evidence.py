@@ -15,7 +15,7 @@ from launcher.hosted import HostedLauncher, PinnedEvidenceStore
 from launcher.hosted_ledger import HostedLedger, VerifiedSettlement, verified_matches
 
 NOW = datetime(2026, 11, 21, 12, 0, 0, tzinfo=timezone.utc)
-SLUG = 'deepinfra/bf16'
+SLUG = he.PROVIDER_SLUG
 MODEL = 'openai/gpt-oss-20b'
 
 
