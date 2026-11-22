@@ -106,7 +106,12 @@ def hosted_main(path, *, live=False, retrieval=None):
         else:
             operator=load_operator(path)
             ledger_root,key_ref=operator['ledger_root'],operator['key_ref']
-        with HostedLedger.open(ledger_root,key_ref=key_ref) as ledger:
+        ledger_root = Path(ledger_root)
+        if ledger_root.joinpath('ledger.sqlite').is_file():
+            ledger_cm = HostedLedger.open(ledger_root, key_ref=key_ref)
+        else:
+            ledger_cm = HostedLedger.create(ledger_root, key_ref=key_ref)
+        with ledger_cm as ledger:
             if live:
                 fetch=OpenRouterFetch(Path(plan['key_source_root'])/plan['key_file'])
                 operator,proofs,settlement=live_operator(plan,ledger,fetch)
