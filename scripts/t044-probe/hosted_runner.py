@@ -97,6 +97,13 @@ def owned_cids():
         ['docker', 'ps', '-aq', '--filter', 'label=org.mcpbench.owner=mcpbench'], text=True).strip().split()
 
 
+def cleanup_owned():
+    """Drop stale owned mcp/gateway containers so loopback :18081 is not hijacked."""
+    for cid in owned_cids():
+        if cid:
+            subprocess.run(['docker', 'rm', '-f', cid], capture_output=True, timeout=30)
+
+
 def owned_oom():
     for cid in owned_cids():
         r = subprocess.run(['docker', 'inspect', '--format', '{{.State.OOMKilled}}', cid],
@@ -170,9 +177,11 @@ def run(cfg: HostedRunConfig, mode='run'):
     db_ready()
     admit(cfg)
     images = build_images(cfg)
+    cleanup_owned()
     stamp = datetime.now(timezone.utc).strftime('%Y%m%d-%H%M')
     plan = write_plan(cfg, images, ROOT / f'artifacts/private/{cfg.private_dir_prefix}-{stamp}')
     code, stdout, stderr, monitor = supervised_launch(cfg, plan, stamp)
+    cleanup_owned()
     record = dict(plan=str(plan), returncode=code, stdout=stdout, stderr=stderr,
                   monitor_trigger=monitor.get('trigger'), interrupted=monitor.get('interrupted'),
                   supervision_ended=monitor.get('supervision_ended'))

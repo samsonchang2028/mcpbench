@@ -42,13 +42,23 @@ func ReadKey() (string, error) {
 			return "", errCall
 		}
 		if i >= len(parts)-2 {
-			mode := uint32(0700)
-			if last {
-				mode = 0400
-			}
-			if st.Uid != 1000 || st.Gid != 1000 || st.Mode&07777 != mode {
-				syscall.Close(fd)
-				return "", errCall
+			// Bind-mounting the key file creates /run/secrets as root:root; only
+			// block group/other write on that runtime parent. The key file itself
+			// must still be 0400 owner 1000:1000.
+			if !last && i == len(parts)-2 && part == "secrets" && parts[0] == "run" {
+				if st.Mode&0022 != 0 {
+					syscall.Close(fd)
+					return "", errCall
+				}
+			} else {
+				mode := uint32(0700)
+				if last {
+					mode = 0400
+				}
+				if st.Uid != 1000 || st.Gid != 1000 || st.Mode&07777 != mode {
+					syscall.Close(fd)
+					return "", errCall
+				}
 			}
 		}
 		if last && (st.Mode&syscall.S_IFMT != syscall.S_IFREG || st.Nlink != 1 || st.Size < 1 || st.Size > 4096) {
