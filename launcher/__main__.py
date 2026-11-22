@@ -2,6 +2,7 @@
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
+import re
 import os
 from pathlib import Path
 import secrets
@@ -146,7 +147,10 @@ def hosted_main(path, *, live=False, retrieval=None):
     except Exception as error:
         reason=error.args[0] if isinstance(error,ValueError) and error.args else None
         code=reason if isinstance(reason,str) and reason.startswith('hosted_') and len(reason)<=64 and reason.replace('_','').isalnum() else type(error).__name__
-        if isinstance(error, ValueError) and reason and not code.startswith('hosted_'):
+        # Detail is printed only for short lowercase launcher phrases (no digits,
+        # hyphens or other characters a key or token would contain).
+        if (isinstance(error, ValueError) and isinstance(reason, str) and not code.startswith('hosted_')
+                and re.fullmatch(r'[a-z][a-z_ ]{0,63}', reason)):
             print(f'mcpbench: hosted detail: {reason}', file=sys.stderr)
         print(f'mcpbench: hosted run blocked or incomplete ({code}); preserve ledger and attempt',file=sys.stderr)
         return 1

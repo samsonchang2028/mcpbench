@@ -16,6 +16,11 @@ CFG = HostedRunConfig(
     budgets=dict(context_tokens=8192, completion_tokens=1024, reasoning_effort='low', temperature=0,
                  model_requests=8, tool_calls=12, transient_retries=1, model_timeout_ms=120000,
                  task_timeout_ms=300000),
+    # baseline-project grants nine read tools; the default smoke3 exposure only
+    # admits the three smoke tools and fails closed (protocol_error) before any
+    # model call. Use the pinned full-context exposure over the ten-tool catalog.
+    retrieval=dict(schema_version=1, kind='mcpbench.hosted-retrieval-selection', strategy='full_context',
+                   catalog_size=10, k=None, index_file=None, reported=False),
 )
 
 

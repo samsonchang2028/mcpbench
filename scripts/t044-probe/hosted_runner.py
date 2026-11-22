@@ -25,6 +25,9 @@ class HostedRunConfig:
     admit_scope: str
     private_dir_prefix: str
     budgets: dict
+    # Trusted operator retrieval selection (launcher --retrieval). None keeps the
+    # legacy smoke3 exposure, which only admits the three smoke tools.
+    retrieval: dict | None = None
 
 
 def require(ok, code):
@@ -134,14 +137,24 @@ def write_plan(cfg: HostedRunConfig, images, run_root):
     return plan_path
 
 
-def supervised_launch(cfg: HostedRunConfig, plan_path, stamp):
+def write_selection(cfg: HostedRunConfig, run_root):
+    path = Path(run_root) / 'retrieval-selection.json'
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, 'w') as stream:
+        json.dump(cfg.retrieval, stream, sort_keys=True)
+        stream.write('\n')
+    return path
+
+
+def supervised_launch(cfg: HostedRunConfig, plan_path, stamp, selection=None):
     sys.path.insert(0, str(ROOT))
     from launcher import resource_monitor as rm
     reference = rm.container_baseline()
     env = os.environ.copy()
     env['PYTHONPATH'] = str(ROOT)
     proc = subprocess.Popen(
-        [str(ROOT / '.venv/bin/python'), '-m', 'launcher', '--hosted-live', str(plan_path)],
+        [str(ROOT / '.venv/bin/python'), '-m', 'launcher', '--hosted-live', str(plan_path)]
+        + ([] if selection is None else ['--retrieval', str(selection)]),
         cwd=ROOT, env=env, start_new_session=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 
     def interrupt():
@@ -180,9 +193,10 @@ def run(cfg: HostedRunConfig, mode='run'):
     cleanup_owned()
     stamp = datetime.now(timezone.utc).strftime('%Y%m%d-%H%M')
     plan = write_plan(cfg, images, ROOT / f'artifacts/private/{cfg.private_dir_prefix}-{stamp}')
-    code, stdout, stderr, monitor = supervised_launch(cfg, plan, stamp)
+    selection = None if cfg.retrieval is None else write_selection(cfg, plan.parent)
+    code, stdout, stderr, monitor = supervised_launch(cfg, plan, stamp, selection)
     cleanup_owned()
-    record = dict(plan=str(plan), returncode=code, stdout=stdout, stderr=stderr,
+    record = dict(plan=str(plan), retrieval=cfg.retrieval, returncode=code, stdout=stdout, stderr=stderr,
                   monitor_trigger=monitor.get('trigger'), interrupted=monitor.get('interrupted'),
                   supervision_ended=monitor.get('supervision_ended'))
     (cfg.out_dir / f'attempt-{stamp}.json').write_text(json.dumps(record, indent=1))
