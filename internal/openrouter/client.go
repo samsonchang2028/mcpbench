@@ -37,8 +37,11 @@ type Options struct {
 	Identity  IdentityCollector
 	Now       func() time.Time
 	StartedAt time.Time
+	// Diagnostics receives one line per non-200 reply (default os.Stderr).
+	Diagnostics io.Writer
 }
 type Client struct {
+	diag                io.Writer
 	retries             int
 	invocation          hosted.Object
 	config              hosted.Object
@@ -91,6 +94,10 @@ func New(inv hosted.Object, key, output, agentStream string, secrets []string, o
 	c := &Client{invocation: inv, config: hosted.Obj(inv, "config"), key: key, secrets: append(append([]string{}, secrets...), key), http: &http.Client{Transport: transport, Timeout: 120 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return errCall }}, identity: opt.Identity, now: now, started: now(), stream: uuid(), agentStream: agentStream, usage: []hosted.Object{}, records: []hosted.Object{}, callRows: []hosted.Object{}, privateMessages: map[int]hosted.Object{}}
 	if !opt.StartedAt.IsZero() {
 		c.started = opt.StartedAt
+	}
+	c.diag = opt.Diagnostics
+	if c.diag == nil {
+		c.diag = os.Stderr
 	}
 	if c.stream == "" || c.stream == agentStream {
 		return nil, errCall
@@ -353,6 +360,9 @@ func (c *Client) Complete(ctx context.Context, in agent.Call) (agent.Reply, erro
 		return out, errCall
 	}
 	out, u, private := c.decode(ctx, body, resp.StatusCode, id, in.CallID, len(payload)+512)
+	if resp.StatusCode != http.StatusOK {
+		fmt.Fprintln(c.diag, c.httpDiagnostic(resp.StatusCode, body))
+	}
 	c.usage = append(c.usage, u)
 	phase := "settled"
 	if u["cost_nano_usd"] == nil {
@@ -373,6 +383,37 @@ func (c *Client) Complete(ctx context.Context, in agent.Call) (agent.Reply, erro
 	}
 	c.stopped = true
 	return agent.Reply{}, errCall
+}
+
+// httpDiagnostic is a one-line operator triage note for a non-200 reply: the
+// status plus OpenRouter's error code/message, redacted of registered secrets,
+// restricted to a conservative character set and bounded. It never carries the
+// request, the key or response content beyond the provider's error text.
+func (c *Client) httpDiagnostic(status int, body []byte) string {
+	var doc struct {
+		Error struct {
+			Code    any    `json:"code"`
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	code, message := "", ""
+	if json.Unmarshal(body, &doc) == nil {
+		code, message = fmt.Sprint(doc.Error.Code), doc.Error.Message
+	}
+	safe := func(v string, n int) string {
+		v = c.clean(v)
+		b := strings.Builder{}
+		for _, r := range v {
+			if r < 128 && (r == ' ' || r == '.' || r == ',' || r == ':' || r == '_' || r == '/' || r == '-' || r == '(' || r == ')' || r >= '0' && r <= '9' || r >= 'A' && r <= 'Z' || r >= 'a' && r <= 'z') {
+				b.WriteRune(r)
+			}
+			if b.Len() >= n {
+				break
+			}
+		}
+		return b.String()
+	}
+	return fmt.Sprintf("mcpbench: hosted http_status=%d code=%s message=%s", status, safe(code, 32), safe(message, 300))
 }
 func (c *Client) blank(id, call, status, kind, reason string) hosted.Object {
 	u := hosted.Object{"schema_version": 1, "currency": "USD", "cost_unit": "nanoUSD", "error_kind": kind, "request_id": id, "call_id": call, "status": status, "invalid_response": nil}

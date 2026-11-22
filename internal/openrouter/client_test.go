@@ -1,6 +1,7 @@
 package openrouter
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -538,5 +539,24 @@ func TestPayloadCapsAndNoImplicitRetry(t *testing.T) {
 				t.Fatal(n)
 			}
 		})
+	}
+}
+
+func TestHTTPErrorDiagnosticIsRedactedAndBounded(t *testing.T) {
+	var diag bytes.Buffer
+	body := `{"error":{"code":404,"message":"No endpoints found for fictional-test-key <script>` + strings.Repeat("x", 500) + `"}}`
+	c, e := New(invocation(t), "fictional-test-key", t.TempDir(), "00000000-0000-4000-8000-000000000002", nil, Options{Identity: identity, Diagnostics: &diag, Transport: roundTrip(func(r *http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: 404, Body: io.NopCloser(strings.NewReader(body)), Header: http.Header{}}, nil
+	})})
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer c.Close()
+	if _, e = c.Complete(context.Background(), agent.Call{CallID: "model-1", Messages: []agent.Message{{Role: "user", Content: "synthetic"}}, Tools: []agent.ModelTool{}}); e == nil {
+		t.Fatal("404 accepted")
+	}
+	line := diag.String()
+	if !strings.HasPrefix(line, "mcpbench: hosted http_status=404 code=404 message=No endpoints found for ") || strings.Contains(line, "fictional-test-key") || strings.ContainsAny(line, "<>") || len(line) > 400 || strings.Count(line, "\n") != 1 {
+		t.Fatalf("diagnostic %q", line)
 	}
 }
