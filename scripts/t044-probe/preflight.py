@@ -70,13 +70,13 @@ def _tls_peer():
 
 
 def _credits():
-    from budget import snapshot
+    from budget import printable, snapshot
     snap = snapshot()
     if snap['effective_remaining_usd'] <= 0:
         raise ValueError(
             'account_remaining=%(account_remaining)s key_limit_remaining=%(key_limit_remaining)s '
             'total_credits=%(total_credits)s usage=%(total_usage)s' % snap)
-    return snap
+    return printable(snap)
 
 
 def _key_mode():

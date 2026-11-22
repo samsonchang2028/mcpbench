@@ -171,8 +171,8 @@ def run(cfg: HostedRunConfig, mode='run'):
     if not credits_ok():
         from budget import snapshot
         snap = snapshot()
-        print(json.dumps(dict(error='no_effective_credits', account_remaining=snap['account_remaining'],
-                            effective_remaining_usd=snap['effective_remaining_usd'])), file=sys.stderr)
+        print(json.dumps(dict(error='no_effective_credits', account_remaining=str(snap['account_remaining']),
+                            effective_remaining_usd=str(snap['effective_remaining_usd']))), file=sys.stderr)
         raise SystemExit(4)
     db_ready()
     admit(cfg)
