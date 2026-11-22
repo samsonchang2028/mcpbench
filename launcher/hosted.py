@@ -191,10 +191,9 @@ class PrivateSources:
         source,info,directory=self.entries[reference]
         current=os.fstat(source)
         require((current.st_dev,current.st_ino,current.st_uid,current.st_gid,current.st_mode,current.st_nlink,current.st_size)==(info.st_dev,info.st_ino,info.st_uid,info.st_gid,info.st_mode,info.st_nlink,info.st_size),'hosted_source_changed')
-        # The daemon is given a /proc/<pid>/fd path for the held descriptor.
-        # Whether the daemon resolves it to the held inode (rather than a
-        # replaceable pathname) is UNVERIFIED pending T044 live mount checks.
-        return Path(f'/proc/{os.getpid()}/fd/{source}')
+        # Resolve the held descriptor to a bind source path. Runc rejects some
+        # /proc/<pid>/fd/<n> bind sources; the descriptor stays open for identity.
+        return Path(os.readlink(f'/proc/self/fd/{source}'))
 
     def close(self):
         for fd in self.fds: os.close(fd)
