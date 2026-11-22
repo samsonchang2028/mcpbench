@@ -87,7 +87,7 @@ class HostedLedger:
         instance.root, instance.key_ref = root, key_ref
         instance.db = instance.lock = None
         try:
-            root.mkdir(mode=0o700)  # never silently reset a tranche
+            root.mkdir(mode=0o700, exist_ok=True)  # never silently reset a tranche
             Artifacts(root)
             instance._lock(create=True)
             fd = os.open(root/'ledger.sqlite', os.O_RDWR|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW, 0o600)
