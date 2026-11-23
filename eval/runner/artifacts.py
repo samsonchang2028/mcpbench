@@ -251,10 +251,16 @@ class Artifacts:
                     raise ArtifactError('private_trace')
                 if self.size() > self.max_bytes:
                     raise ArtifactError('artifact_limit')
+                first = True
                 while True:
                     line = stream.readline(1024**2 + 1)
                     if not line:
                         break
+                    # The launcher writes exactly b'\n' for an empty stream (e.g. MCP
+                    # before any tool call); only that whole-file placeholder is empty.
+                    if first and line == b'\n' and not stream.read(1):
+                        break
+                    first = False
                     if len(line) > 1024**2 or not line.endswith(b'\n') or len(rows) >= 10000:
                         raise ArtifactError('trace_limit')
                     value = load_bytes(line)

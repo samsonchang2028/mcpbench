@@ -372,3 +372,22 @@ class LifecycleAdversaries(LifecycleTests):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class EmptyStreamPlaceholderTest(unittest.TestCase):
+    def test_only_whole_file_newline_is_empty(self):
+        import os, tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / 'run'; root.mkdir(mode=0o700); (root / 'events').mkdir(mode=0o700)
+            files = Artifacts(root)
+            def put(raw):
+                path = root / 'events/mcp.jsonl'
+                if path.exists(): path.unlink()
+                fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600); os.write(fd, raw); os.close(fd)
+            put(b'\n')
+            self.assertEqual(files.read_jsonl('events/mcp.jsonl'), [])
+            for bad in (b'\n\n', b'\n{"x":1}\n', b' \n'):
+                put(bad)
+                with self.subTest(bad=bad), self.assertRaises(Exception):
+                    files.read_jsonl('events/mcp.jsonl')
