@@ -6,12 +6,14 @@ import (
 	_ "embed"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"mcpbench/internal/catalog/served"
 	"mcpbench/internal/ollama"
 	"mcpbench/internal/retrieval"
 	"mcpbench/internal/retrieval/embed"
 	"mcpbench/internal/retrieval/hierarchical"
 	"mcpbench/internal/retrieval/index"
+	"os"
 	"time"
 )
 
@@ -335,6 +337,12 @@ func selectTools(ctx context.Context, x Exposure, q AgentRequest, listed []Tool,
 	}
 	duration := float64(time.Since(start).Microseconds()) / 1000
 	if e != nil {
+		// Operator triage only: the closed parser reason code (never reply text)
+		// on stderr, e.g. text_answer / no_call (T033 hierarchical finding).
+		var rejected *hierarchical.SelectionError
+		if errors.As(e, &rejected) {
+			fmt.Fprintln(os.Stderr, "mcpbench: hierarchical routing rejected reason="+rejected.Reason)
+		}
 		// The trace is kept so that a dispatched routing call is still charged.
 		return selected{code: retrieval.FailureCode(e), stage: "retrieval", trace: s.Trace}
 	}
