@@ -1,7 +1,7 @@
 <!-- Current access refresh supersedes historical snapshot/status prose below. -->
 # MCPBench task graph
 
-Current status: 40 of 46 tasks DONE (T001–T032, T035, T040–T046). T041's reviewed
+Current status: 41 of 46 tasks DONE (T001–T033, T035, T040–T046). T041's reviewed
 documentation is integrated at 95ba670. T042 final ingress correction ae5449f is integrated atd1b27f9 after independent
 review/testing, including pre-call validation. T043 is DONE for offline implementation; T044–T045 remain WAITING. On 2026-11-19, scoped contract errata integrated at `05488af` after independent review and 91 passing checks; Final offline candidate `68c9a465` integrated at `e4dbf6a` after independent review and testing. The user subsequently authorized the two focused fixes.
 The security repair is integrated at 41adcb2; reviewed UUID/metrics repairs are
@@ -204,7 +204,7 @@ claims that workers are currently running.
 | T030 | Hybrid selector / A | T027,T028 | P1 | DONE | internal/retrieval/hybrid/ enforces authorization/metadata before frozen keyword/vector fusion; deterministic ties, known ranking fixtures, denied-tool tests and all filtering/retrieval costs recorded. |
 | T031 | Hierarchical selector / A | T027,T028 | P1 | DONE | internal/retrieval/hierarchical/ selects frozen authorized domains then tools; all routing calls/tokens/latency charged inside same total budget; missing/wrong domain decisions observable; adversarial domain fixtures pass. |
 | T032 | Cross-strategy fairness gate / V | T029,T030,T031 | P0 | DONE | Equal principal/model/tasks/execution limits/DB start hashes; retrieved required-tool coverage and oracle metrics validated; unauthorized execution blocked at server for every strategy; protocol and dependency manifests immutable. |
-| T033 | Catalog scaling and pilot / E,I | T032 | P1 | WAITING | OFFLINE: 10/100/1000 catalogs, mocks, indexes (371857a) and SCALE serving (10878e2) integrated. Still WAITING: live pilot 10/100/1000-tool catalogs; each exposed tool has a sandboxed executable implementation or explicitly typed safe mock; pilot checks context overflow, feasible run counts and host pressure without held-out tuning. |
+| T033 | Catalog scaling and pilot / E,I | T032 | P1 | DONE | OFFLINE: 10/100/1000 catalogs, mocks, indexes (371857a) and SCALE serving (10878e2) integrated. Still WAITING: live pilot 10/100/1000-tool catalogs; each exposed tool has a sandboxed executable implementation or explicitly typed safe mock; pilot checks context overflow, feasible run counts and host pressure without held-out tuning. | DONE 2026-11-23: pilot v2 72/72, state/reviews/T033-pilot-acceptance.md.
 | T039 | Final campaign preregistration / C,E | T033 | P0 | WAITING | Exclusive output `docs/benchmark/PREREGISTRATION.md`; before held-out access, publish immutable pilot-derived task/repetition counts, seeds, order, exclusions, model/catalog/index/config hashes and analysis plan; R verifies adherence to T026 selection rule; no test-set tuning. |
 | T034 | Controlled benchmark campaign / O,E | T039 | P1 | WAITING | Frozen pilot-derived counts, four strategies, counterbalanced order, serial attempts, controlled state and fresh admission; retain all attempts including timeout/overflow; exact rerun manifest and immutable raw artifacts. |
 | T035 | Reliability injection harness / I,V | T032 | P2 | DONE | tests/reliability scoped faults for index/server outage, timeouts, duplicates, schema changes and telemetry loss; deterministic expected failure/recovery labels; no host/global fault injection; shared budgets enforced. |
