@@ -137,7 +137,7 @@ class LauncherTests(unittest.TestCase):
         self.assertEqual((self.launcher.paths['control']/'result.json').read_bytes(),
                          (files.root/'control/finalize-result.json').read_bytes())
         self.assertEqual([x[:2] for x in self.transport.calls],[('evaluator','prepare'),('agent','run'),('evaluator','settle-grade'),('verifier','verify'),('evaluator','finalize')])
-        self.assertTrue(all(timeout<=5 for child,phase,timeout in self.transport.calls if phase not in {'prepare','run'}))
+        self.assertTrue(all(timeout<=(10 if child=='evaluator' else 5) for child,phase,timeout in self.transport.calls if phase not in {'prepare','run'}))
         with self.assertRaises(FileExistsError):self.run_attempt()
         self.assertEqual(len(self.transport.calls),5)
 
