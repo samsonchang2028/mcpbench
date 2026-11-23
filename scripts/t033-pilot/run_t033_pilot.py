@@ -86,7 +86,8 @@ def ledger_blocked():
 
 
 def run_root_of(run_id):
-    for plan in sorted((ROOT / 'artifacts/private').glob('t033-pilot-*/live-plan.json')):
+    # Newest first: a plan whose launch failed before any attempt may share the id.
+    for plan in sorted((ROOT / 'artifacts/private').glob('t033-pilot-*/live-plan.json'), reverse=True):
         if json.loads(plan.read_text()).get('planned_run', {}).get('run_id') == run_id:
             return plan.parent
     return None
