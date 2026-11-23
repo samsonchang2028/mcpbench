@@ -167,7 +167,7 @@
   "hosted_v1": {
     "schema_file": "hosted/v1/schema.json",
     "schema_id": "https://mcpbench.local/contracts/hosted/v1/schema.json",
-    "schema_sha256": "82223b09b95d9d32e5f41c4749115f65b09dea66b97825b744597eadb2d66c5d",
+    "schema_sha256": "966c8667df5005a6bc4bca94e3afa3017a209e06665220d80478d469f0f89832",
     "entrypoints": [
       "HostedConfig",
       "HostedAdmission",
@@ -332,7 +332,7 @@
   "hosted_v3": {
     "schema_file": "hosted/v3/schema.json",
     "schema_id": "https://mcpbench.local/contracts/hosted/v3/schema.json",
-    "schema_sha256": "c431b67fd56b9b527334eb7f5ce7495f916c533a126001ca9872baa8f962f0d3",
+    "schema_sha256": "b68559aa10282c341beae9d4ac40060770bf4e64bd417bc4c6a69acbf46e699e",
     "base": "hosted_v2",
     "entrypoints": [
       "HostedLaunchV2",

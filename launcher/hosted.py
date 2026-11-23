@@ -70,6 +70,13 @@ def reject_unattested(kind, receipt):
     return False
 
 
+def write_index_copy(target,raw):
+    """Owner-only exclusive run-local index copy (may exceed the 1 MiB document limit)."""
+    fd=os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+    with os.fdopen(fd,'wb') as stream:
+        stream.write(raw);stream.flush();os.fsync(stream.fileno())
+
+
 def private_bytes(path):
     path=Path(path).absolute()
     directory=os.open('/',os.O_RDONLY|os.O_DIRECTORY)
@@ -340,7 +347,9 @@ class HostedLauncher(Launcher):
         if self.selection is not None and self.selection.ranked:
             # Private run-local copy of the verified index bytes, re-verified
             # through the held descriptor that is mounted read-only.
-            inputs.write_bytes('transport/index.json',self.selection.index_bytes)
+            # Owner-only exclusive copy (scaled indexes exceed the 1 MiB artifact
+            # document limit); re-verified below through the held descriptor.
+            write_index_copy(inputs.root/'transport/index.json',self.selection.index_bytes)
             self.sources.add('index-ref',inputs.root/'transport/index.json',root=self.root,mode=0o600)
             source,info,_=self.sources.entries['index-ref']
             self.selection.verify_index_bytes(os.pread(source,info.st_size+1,0))

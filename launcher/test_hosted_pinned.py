@@ -132,11 +132,21 @@ class SelectionTests(unittest.TestCase):
         dev = selection('hybrid', DEV, reported=False)
         self.assertEqual((dev.index_sha256, dev.embedder_config_sha256), (DEV_MANIFEST['index_sha256'], DEV_MANIFEST['embedder_config_sha256']))
 
+    def test_scaled_catalog_selections(self):
+        # T033: hash-pinned scaled catalogs are served (MCP --catalog-size, agent served sizes).
+        full = select_retrieval('full_context', catalog_size=100, k=None, index_file=None, reported=False)
+        self.assertEqual(full.pin()['catalog_size'], 100)
+        for size in (100, 1000):
+            manifest = load_file(ROOT/f'catalog/scaled/{size}.prod-index.manifest.json')
+            with self.subTest(size=size):
+                value = select_retrieval('hybrid', catalog_size=size, k=5, index_file=f'catalog/scaled/{size}.prod-index.json', reported=False)
+                self.assertEqual((value.pin()['catalog_size'], value.index_sha256), (size, manifest['index_sha256']))
+
     def test_closed_selection_rejections(self):
         cases = [
             ('unknown strategy', 'hosted_retrieval_strategy', lambda: select_retrieval('smoke3', catalog_size=10, k=None, index_file=None, reported=True)),
-            ('scaled 100 unserved', 'hosted_retrieval_catalog_unserved', lambda: select_retrieval('full_context', catalog_size=100, k=None, index_file=None, reported=True)),
-            ('scaled 1000 unserved', 'hosted_retrieval_catalog_unserved', lambda: select_retrieval('hybrid', catalog_size=1000, k=5, index_file=PROD, reported=True)),
+            ('ten-tool index at 1000', 'hosted_retrieval_index_stale', lambda: select_retrieval('hybrid', catalog_size=1000, k=5, index_file=PROD, reported=True)),
+            ('scaled index at 10', 'hosted_retrieval_index_stale', lambda: select_retrieval('hybrid', catalog_size=10, k=5, index_file='catalog/scaled/100.prod-index.json', reported=True)),
             ('other size', 'hosted_retrieval_catalog_size', lambda: select_retrieval('hybrid', catalog_size=50, k=5, index_file=PROD, reported=True)),
             ('bool size', 'hosted_retrieval_catalog_size', lambda: select_retrieval('hybrid', catalog_size=True, k=5, index_file=PROD, reported=True)),
             ('full context k', 'hosted_retrieval_full_context_pins', lambda: select_retrieval('full_context', catalog_size=10, k=5, index_file=None, reported=True)),
@@ -362,12 +372,11 @@ class PinnedLifecycleTests(unittest.TestCase):
                 self.assertEqual(pinned, invocation)
 
     def test_tampered_index_copy_blocks_launch_before_reservation(self):
-        write = Artifacts.write_bytes
-        def tamper(files, path, raw):
-            if path == 'transport/index.json':
-                raw = raw.replace(b'"n":10', b'"n":11')
-            return write(files, path, raw)
-        with tempfile.TemporaryDirectory() as root, patch.object(Artifacts, 'write_bytes', tamper):
+        import launcher.hosted as hosted_module
+        write = hosted_module.write_index_copy
+        def tamper(target, raw):
+            return write(target, raw.replace(b'"n":10', b'"n":11'))
+        with tempfile.TemporaryDirectory() as root, patch.object(hosted_module, 'write_index_copy', tamper):
             os.chmod(root, 0o700)
             keyroot = Path(root)/'keys'; keyroot.mkdir(mode=0o700)
             key = keyroot/'fictional'; key.write_bytes(b'FICTIONAL-TEST-NOT-A-CREDENTIAL'); key.chmod(0o400)

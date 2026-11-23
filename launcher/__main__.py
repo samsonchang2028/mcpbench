@@ -139,6 +139,7 @@ def hosted_main(path, *, live=False, retrieval=None):
                 raise ValueError('service_credential')
             control={name:private_bytes(Path(operator['control_source'])/name) for name in ('database.json','controller.pgpass','grader.pgpass')}
             driver=HostedDockerTransport(operator['images'],service)
+            driver.catalog_size=10 if selection is None else selection.catalog_size
             driver.metadata=dict(images=operator['images'],backend='openrouter',native_inference=False,scripted=False)
             launcher=HostedLauncher(operator['artifacts_parent'],driver,ledger,operator,selection=selection,**verifiers)
             result=launcher.run(task,fixture,dict(mapping=mapping,idempotency_key='idem-'+secrets.token_hex(12)),control)

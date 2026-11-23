@@ -102,8 +102,10 @@ def _constant(value: str) -> None:
     raise ContractError("non-finite JSON number")
 
 
-def load_bytes(raw: bytes) -> Any:
-    _require(len(raw) <= MAX_DOCUMENT_BYTES, "document exceeds 1 MiB")
+def load_bytes(raw: bytes, max_bytes: int = MAX_DOCUMENT_BYTES) -> Any:
+    """Strict JSON. max_bytes defaults to the 1 MiB document limit; only trusted
+    committed retrieval indexes (launcher.hosted_retrieval) pass a larger bound."""
+    _require(len(raw) <= max_bytes, "document exceeds byte limit")
     try:
         result = json.loads(raw.decode("utf-8", errors="strict"), object_pairs_hook=_pairs, parse_constant=_constant)
     except (UnicodeError, json.JSONDecodeError, RecursionError) as exc:

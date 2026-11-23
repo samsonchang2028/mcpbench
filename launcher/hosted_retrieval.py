@@ -18,9 +18,13 @@ from contracts.validate import ROOT as CONTRACTS_ROOT, canonical_bytes, load_byt
 
 REPO = CONTRACTS_ROOT.parent
 STRATEGIES = ('full_context', 'semantic_top_k', 'hybrid', 'hierarchical')
-SERVED_CATALOG_SIZE = 10
-UNSERVED_CATALOG_SIZES = frozenset({100, 1000})
-INDEX_LIMIT = 1024**2
+SERVED_CATALOG_SIZE = 10  # the frozen ten-tool contract catalog
+# Hash-pinned scaled catalogs served by the MCP server (--catalog-size) and the
+# agent (internal/catalog/served); T033 pilot.
+SCALED_CATALOG_SIZES = frozenset({100, 1000})
+SERVED_CATALOG_SIZES = frozenset({SERVED_CATALOG_SIZE}) | SCALED_CATALOG_SIZES
+UNSERVED_CATALOG_SIZES = frozenset()
+INDEX_LIMIT = 8 * 1024**2  # 1000-tool production index is ~4.5 MB; agent limit 64 MiB
 SELECTION_FIELDS = frozenset({'schema_version', 'kind', 'strategy', 'catalog_size', 'k', 'index_file', 'reported'})
 
 
@@ -31,12 +35,13 @@ def require(ok, code='hosted_retrieval_selection'):
 def committed_indexes(root=REPO):
     """Repository-relative index path -> its committed catalog/v1 manifest."""
     found = {}
-    for path in sorted((Path(root)/'catalog/v1').glob('*-index.manifest.json')):
-        manifest = load_file(path)
-        name = manifest.get('index_file')
-        require(manifest.get('kind') == 'mcpbench.index-manifest' and isinstance(name, str) and name.startswith('catalog/v1/')
-                and name.endswith('-index.json') and '/' not in name[len('catalog/v1/'):], 'hosted_retrieval_index_manifest')
-        found[name] = manifest
+    for folder in ('catalog/v1', 'catalog/scaled'):
+        for path in sorted((Path(root)/folder).glob('*-index.manifest.json')):
+            manifest = load_file(path)
+            name = manifest.get('index_file')
+            require(manifest.get('kind') == 'mcpbench.index-manifest' and isinstance(name, str) and name.startswith(folder + '/')
+                    and name.endswith('-index.json') and '/' not in name[len(folder) + 1:], 'hosted_retrieval_index_manifest')
+            found[name] = manifest
     return found
 
 
@@ -56,7 +61,7 @@ def index_body_sha256(raw):
     The file must be the exact canonical envelope plus one newline, and its
     recorded index_sha256 must equal the recomputed digest.
     """
-    envelope = load_bytes(raw)
+    envelope = load_bytes(raw, max_bytes=INDEX_LIMIT)
     require(isinstance(envelope, dict) and set(envelope) == {'body', 'index_sha256'}, 'hosted_retrieval_index_corrupt')
     require(raw == canonical_bytes(envelope) + b'\n', 'hosted_retrieval_index_corrupt')
     digest = hashlib.sha256(canonical_bytes(envelope['body'])).hexdigest()
@@ -106,12 +111,24 @@ class RetrievalSelection:
         require(self.ranked and raw == self.index_bytes and index_body_sha256(raw)[0] == self.index_sha256, 'hosted_retrieval_index_tampered')
 
 
+def catalog_sha256(size, root=REPO):
+    """Catalog identity an index of this size must bind."""
+    root = Path(root)
+    if size == SERVED_CATALOG_SIZE:
+        return hashlib.sha256((root/'contracts/v1/catalog.json').read_bytes()).hexdigest()
+    require(size in SCALED_CATALOG_SIZES, 'hosted_retrieval_catalog_size')
+    manifest = load_file(root/f'catalog/scaled/{size}.manifest.json')
+    served = load_file(root/f'internal/catalog/served/{size}.manifest.json')
+    require(manifest.get('kind') == 'mcpbench.scaled-catalog-manifest' and manifest.get('size') == size
+            and served.get('catalog_sha256') == manifest.get('catalog_sha256'), 'hosted_retrieval_scaled_catalog')
+    return manifest['catalog_sha256']
+
+
 def select_retrieval(strategy, *, catalog_size, k, index_file, reported, root=REPO):
     require(strategy in STRATEGIES, 'hosted_retrieval_strategy')
     require(type(catalog_size) is int, 'hosted_retrieval_catalog_size')
     # Scaled catalogs are contract-labelled but the agent serves only ten tools.
-    require(catalog_size not in UNSERVED_CATALOG_SIZES, 'hosted_retrieval_catalog_unserved')
-    require(catalog_size == SERVED_CATALOG_SIZE, 'hosted_retrieval_catalog_size')
+    require(catalog_size in SERVED_CATALOG_SIZES, 'hosted_retrieval_catalog_size')
     require(type(reported) is bool, 'hosted_retrieval_reported')
     if strategy == 'full_context':
         require(k is None and index_file is None, 'hosted_retrieval_full_context_pins')
@@ -125,7 +142,7 @@ def select_retrieval(strategy, *, catalog_size, k, index_file, reported, root=RE
     raw = read_index(root/index_file)
     digest, body = index_body_sha256(raw)
     require(manifest['index_bytes'] == len(raw) and manifest['index_sha256'] == digest, 'hosted_retrieval_index_mismatch')
-    catalog = hashlib.sha256((root/'contracts/v1/catalog.json').read_bytes()).hexdigest()
+    catalog = catalog_sha256(catalog_size, root)
     require(manifest['catalog_sha256'] == body['catalog_hash'] == catalog and manifest['protocol_id'] == body['protocol_id'] == protocol['protocol_id'], 'hosted_retrieval_index_stale')
     embedder = body['embedder']
     require(manifest['embedder'] == embedder and manifest['embedder_config_sha256'] == embedder['config_sha256'], 'hosted_retrieval_embedder_mismatch')

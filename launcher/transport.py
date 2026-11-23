@@ -62,6 +62,11 @@ class DockerTransport:
                 address=self.mcp_address(fresh,network,self.service_ids['mcp'],self.images['mcp'])
                 args+=['--add-host',f'mcp:{address}','--publish','127.0.0.1:18081:8080']
             args+=[self.images[service]]
+            # Trusted operator selection only (T033): the served scaled catalog.
+            size=getattr(self,'catalog_size',10)
+            if service=='mcp' and size!=10:
+                if size not in (100,1000):raise ValueError('catalog_size')
+                args+=['--catalog-size',str(size)]
             cid=call(args).decode().strip()
             if not re.fullmatch(r'[0-9a-f]{64}',cid):raise ValueError('service_identity')
             self.service_ids[service]=cid
