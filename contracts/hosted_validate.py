@@ -134,7 +134,9 @@ def _usage(value):
             'hosted partial identity_pending')
     if pending:
         # BUG-063: a lagging generation record; host settlement must verify it.
-        require(value['status'] == 'success' and value['generation_id'] is not None, 'hosted identity_pending outside success')
+        # Any status with a generation id can be pending (BUG-071: an
+        # invalid_response row whose record was not yet published).
+        require(value['generation_id'] is not None, 'hosted identity_pending without generation')
     if value['status'] == 'success':
         required = ('generation_id', 'model_id', 'usage_evidence_hash', 'cost_nano_usd', 'prompt_tokens', 'completion_tokens', 'total_tokens')
         if not pending:

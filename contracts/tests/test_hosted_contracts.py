@@ -353,12 +353,11 @@ class IdentityPendingTest(unittest.TestCase):
 
     def test_pending_is_closed(self):
         partial = self.pending(); partial['provider_missing_reason'] = 'identity_unavailable'
-        failed = self.pending(); failed.update(status='failure', error_kind='permanent')
         no_generation = self.pending(); no_generation.update(generation_id=None, generation_missing_reason='not_reported')
         half = self.pending(); half.update(provider_slug='amazon-bedrock/eu-west-1', provider_missing_reason=None)
         unavailable = self.pending(); unavailable.update(provider_missing_reason='identity_unavailable',
                                                          identity_missing_reason='identity_unavailable')
-        for name, usage in dict(partial=partial, failed=failed, no_generation=no_generation, half=half,
+        for name, usage in dict(partial=partial, no_generation=no_generation, half=half,
                                 unavailable_success=unavailable).items():
             with self.subTest(name), self.assertRaises(c.ContractError):
                 c.validate('HostedUsage', usage)
