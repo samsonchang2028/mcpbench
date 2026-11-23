@@ -6,6 +6,7 @@ from pathlib import Path
 import tempfile
 import time
 import unittest
+import unittest.mock
 from unittest.mock import patch
 
 from contracts.validate import canonical_bytes, load_bytes, validate
@@ -314,6 +315,18 @@ class LauncherTests(unittest.TestCase):
         self.run_attempt()
         with open(self.launcher.root/'overflow','wb') as out:out.truncate(100*1024**2)
         with self.assertRaisesRegex(ValueError,'artifact_limit'):self.launcher.quota()
+
+    def test_quota_tolerates_entry_unlinked_during_walk(self):
+        self.run_attempt()
+        (self.launcher.root/'.publish-vanishing').write_bytes(b'x')
+        real=Path.lstat
+        def lstat(path,*a,**k):
+            if path.name=='.publish-vanishing':raise FileNotFoundError(path)
+            return real(path,*a,**k)
+        with unittest.mock.patch.object(Path,'lstat',lstat):
+            self.assertGreater(self.launcher.quota(),0)
+        (self.launcher.root/'link').symlink_to('/etc/hostname')
+        with self.assertRaisesRegex(ValueError,'artifact_symlink'):self.launcher.quota()
 
     def test_fixed_command_and_mounts(self):
         self.run_attempt()

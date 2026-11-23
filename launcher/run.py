@@ -7,6 +7,7 @@ from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 import math
 import os
+import stat
 from pathlib import Path
 import time
 
@@ -55,12 +56,17 @@ class Launcher:
         for base, dirs, files in os.walk(self.root, followlinks=False):
             for name in dirs + files:
                 p = Path(base)/name
-                if p.is_symlink():
+                # A running child publishes by temp file + link + unlink, so an
+                # entry may vanish between listing and lstat; it no longer counts.
+                try:
+                    info = p.lstat()
+                except FileNotFoundError:
+                    continue
+                if stat.S_ISLNK(info.st_mode):
                     raise ValueError('artifact_symlink')
-                info = p.stat()
-                if p.is_file():
+                if stat.S_ISREG(info.st_mode):
                     total += info.st_size
-                elif not p.is_dir():
+                elif not stat.S_ISDIR(info.st_mode):
                     raise ValueError('artifact_type')
         if total > LIMIT:
             raise ValueError('artifact_limit')
