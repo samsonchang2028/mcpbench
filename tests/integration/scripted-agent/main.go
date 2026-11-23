@@ -59,6 +59,90 @@ func (m *scriptedModel) Chat(ctx context.Context, q ollama.Request) (ollama.Resp
 	return ollama.Response{Done: true, Message: ollama.Message{Role: "assistant", ToolCalls: []ollama.ToolCall{{ID: fmt.Sprintf("scripted-%d", m.turn), Function: ollama.Function{Name: name, Arguments: json.RawMessage(args)}}}}}, nil
 }
 
+// readsModel (scenario reads10, T024 live validation) calls every one of the
+// ten catalog tools once against the real seeded fixture: the five lists, then
+// get_* with IDs taken from those real results, the correct draft, and finally
+// get_invoice on the created draft. It answers with the created invoice ID.
+type readsModel struct {
+	turn    int
+	created string
+}
+
+func firstID(q ollama.Request, tool, list, field string) string {
+	for i := len(q.Messages) - 1; i >= 0; i-- {
+		m := q.Messages[i]
+		if m.Role != "tool" || m.ToolName != tool {
+			continue
+		}
+		var out map[string]json.RawMessage
+		var rows []map[string]any
+		if json.Unmarshal([]byte(m.Content), &out) != nil || json.Unmarshal(out[list], &rows) != nil || len(rows) == 0 {
+			return ""
+		}
+		id, _ := rows[0][field].(string)
+		return id
+	}
+	return ""
+}
+
+func (m *readsModel) Chat(ctx context.Context, q ollama.Request) (ollama.Response, error) {
+	if ctx.Err() != nil {
+		return ollama.Response{}, ctx.Err()
+	}
+	m.turn++
+	call := func(name, args string) (ollama.Response, error) {
+		return ollama.Response{Done: true, Message: ollama.Message{Role: "assistant", ToolCalls: []ollama.ToolCall{{ID: fmt.Sprintf("scripted-%d", m.turn), Function: ollama.Function{Name: name, Arguments: json.RawMessage(args)}}}}}, nil
+	}
+	byID := func(tool, list, field, name, key string) (ollama.Response, error) {
+		id := firstID(q, tool, list, field)
+		if id == "" {
+			return ollama.Response{}, errors.New("scripted seeded id")
+		}
+		return call(name, fmt.Sprintf(`{%q:%q}`, key, id))
+	}
+	switch m.turn {
+	case 1:
+		return call("billing_list_customers", "{}")
+	case 2:
+		return call("billing_list_items", "{}")
+	case 3:
+		return call("billing_list_projects", "{}")
+	case 4:
+		return call("billing_list_timesheets", "{}")
+	case 5:
+		return call("billing_list_invoices", "{}")
+	case 6:
+		return byID("billing_list_customers", "customers", "customer_id", "billing_get_customer", "customer_id")
+	case 7:
+		return byID("billing_list_projects", "projects", "project_id", "billing_get_project", "project_id")
+	case 8:
+		return byID("billing_list_timesheets", "timesheets", "timesheet_id", "billing_get_timesheet", "timesheet_id")
+	case 9:
+		return call(agent.CreateTool, `{"customer_id":"CUST-001","invoice_date":"2026-11-07","due_date":"2026-11-21","lines":[{"item_id":"SVC-CONSULT","quantity":2}]}`)
+	case 10:
+		for i := len(q.Messages) - 1; i >= 0; i-- {
+			if msg := q.Messages[i]; msg.Role == "tool" && msg.ToolName == agent.CreateTool {
+				var out struct {
+					Invoice struct {
+						ID string `json:"invoice_id"`
+					} `json:"invoice"`
+				}
+				if json.Unmarshal([]byte(msg.Content), &out) != nil || out.Invoice.ID == "" {
+					return ollama.Response{}, errors.New("scripted result")
+				}
+				m.created = out.Invoice.ID
+				return call("billing_get_invoice", fmt.Sprintf(`{"invoice_id":%q}`, m.created))
+			}
+		}
+		return ollama.Response{}, errors.New("scripted history")
+	default:
+		if m.created == "" {
+			return ollama.Response{}, errors.New("scripted history")
+		}
+		return ollama.Response{Done: true, Message: ollama.Message{Role: "assistant", Content: "Created draft " + m.created + "."}}, nil
+	}
+}
+
 // lostReply exercises a real committed server reply discarded at the client
 // boundary. The loop retries unchanged arguments/key once; no fake invoice is
 // supplied. It is a response-loss fault, never a claimed real network outage.
@@ -133,7 +217,13 @@ func executeWithConnector(args []string, connect func(context.Context, agent.Aut
 		if scenario == "lost-reply" {
 			tools = &lostReply{Tools: connection}
 		}
-		result, e := (agent.Runner{Model: &scriptedModel{}, Tools: tools, Events: writer}).Run(ctx, request, auth)
+		var result agent.AgentResult
+		var e error
+		if scenario == "reads10" {
+			result, e = (agent.Runner{Model: &readsModel{}, Tools: tools, Events: writer}).RunWith(ctx, request, auth, agent.FullContextTen())
+		} else {
+			result, e = (agent.Runner{Model: &scriptedModel{}, Tools: tools, Events: writer}).Run(ctx, request, auth)
+		}
 		if e != nil {
 			return errors.New("scripted loop")
 		}

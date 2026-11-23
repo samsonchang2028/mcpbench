@@ -47,7 +47,7 @@ def main(argv=None):
         if set(config)!={'schema_version','images','service_passfile','control_source','artifacts_parent','scenario'} or config['schema_version']!=1:
             raise ValueError('launch_config')
         scenario=config['scenario']
-        if scenario not in {'smoke','wrong-write','lost-reply'}:raise ValueError('scripted_scenario')
+        if scenario not in {'smoke','wrong-write','lost-reply','reads10'}:raise ValueError('scripted_scenario')
         for key in ('service_passfile','control_source','artifacts_parent'):
             if type(config[key]) is not str or not Path(config[key]).is_absolute():raise ValueError('fixed_paths')
         # Validate the service-only credential's file boundary without reading or
@@ -56,7 +56,8 @@ def main(argv=None):
         info=service.lstat()
         if not stat.S_ISREG(info.st_mode) or stat.S_IMODE(info.st_mode)!=0o600 or info.st_uid!=os.getuid():raise ValueError('service_credential')
         control={name:private_bytes(Path(config['control_source'])/name) for name in ('database.json','controller.pgpass','grader.pgpass')}
-        task=load_file(ROOT/'eval/fixtures/v1/tasks/smoke-invoice.json')
+        # reads10 (T024): every one of the ten tools on the ten-tool invoice task.
+        task=load_file(ROOT/'eval/fixtures/v1/tasks'/('baseline-invoice.json' if scenario=='reads10' else 'smoke-invoice.json'))
         fixture=load_file(ROOT/'eval/fixtures/v1/fixture.json')
         run_id='run-'+secrets.token_hex(12);attempt='attempt-'+secrets.token_hex(12)
         mapping=dict(schema_version=1,run_id=run_id,attempt_id=attempt,tenant_id=fixture['tenant_id'],
