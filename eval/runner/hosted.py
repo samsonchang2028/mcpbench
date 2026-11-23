@@ -225,6 +225,25 @@ def hosted_metrics(bundle):
     return result
 
 
+# Request catalog identity per served size (T033). The ten-tool contract catalog
+# is canonical_hash(CATALOG); scaled catalogs are the hash-pinned served
+# manifests (internal/catalog/served), which the agent compares exactly.
+SCALED_REQUEST_CATALOGS = {
+    100: ('billing-scaled-100', '5a8fadd425cb66c75785cc179d51f72bf48e9bf13b9dbc64b2b632c95ba3ee53'),
+    1000: ('billing-scaled-1000', '434f2f926c197680ffc5632d16291ec579c1a3b80ede184dcea38eae2ad6ca66'),
+}
+
+
+def request_catalog(size=10):
+    """(catalog_id, catalog_hash) an agent request for this served size must carry."""
+    if size == 10:
+        from contracts.validate import CATALOG
+        return 'billing-baseline', canonical_hash(CATALOG)
+    if size not in SCALED_REQUEST_CATALOGS:
+        raise ValueError('hosted_catalog_size')
+    return SCALED_REQUEST_CATALOGS[size]
+
+
 def join_evaluation(evaluation, bundle, streams, *, settlement_verified=False):
     """Preserve database/answer/task outcome; hosted validity is only a conjunct.
 

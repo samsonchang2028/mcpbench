@@ -242,8 +242,12 @@ class Evaluator:
             invocation = self.config['invocation']
             public = invocation['request']
             if invocation['schema_version'] == 2:
-                # Pinned hosted v2: only the version, strategy label and pin differ.
-                agent.update(schema_version=2, strategy=public['retrieval']['exposure'])
+                # Pinned hosted v2: only the version, strategy label, pin and the
+                # served catalog identity of the pinned size differ.
+                from .hosted import request_catalog
+                catalog_id, catalog_hash = request_catalog(public['retrieval']['catalog_size'])
+                agent.update(schema_version=2, strategy=public['retrieval']['exposure'],
+                             catalog_id=catalog_id, catalog_hash=catalog_hash)
             require(all(public[k] == v for k, v in agent.items()), 'hosted_public_request')
             ref = self.files.write_bytes('agent/request.json', canonical_bytes(invocation))
         else:
@@ -529,8 +533,9 @@ class Evaluator:
         # harnesses without a separate verifier JSONL. Costs use JSONL when present.
         metrics.update(unauthorized_executions=self.state.get('unauthorized', 0), verifier_calls=calls)
         row = {k: self.request[k] for k in ('schema_version', 'run_id', 'attempt_id', 'task_id', 'task_hash', 'config_hash', 'workflow_kind')}
+        hosted_request = (self.config.get('invocation') or {}).get('request') if self.config.get('kind') == 'mcpbench.hosted-evaluator-config' else None
         row.update(fixture_hash=canonical_hash(self.fixture),
-                   catalog_hash=canonical_hash(CATALOG),
+                   catalog_hash=hosted_request['catalog_hash'] if hosted_request else canonical_hash(CATALOG),
                    setup_pass=True, agent_status=status, agent_budget_pass=self.state.get('budget_pass', False),
                    **flags, null_reasons=reasons, artifact_complete=artifacts, comparison_valid=comparison,
                    task_success=original, overall_status='passed' if original and comparison else

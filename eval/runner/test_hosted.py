@@ -85,3 +85,18 @@ class HostedArtifactTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class RequestCatalogTest(unittest.TestCase):
+    def test_scaled_identities_match_served_manifests(self):
+        import json
+        from pathlib import Path
+        from eval.runner.hosted import SCALED_REQUEST_CATALOGS, request_catalog
+        root = Path(__file__).resolve().parents[2]
+        for size, (cid, chash) in SCALED_REQUEST_CATALOGS.items():
+            served = json.loads((root / f'internal/catalog/served/{size}.manifest.json').read_text())
+            self.assertEqual((served['catalog_id'], served['catalog_sha256']), (cid, chash))
+            self.assertEqual(request_catalog(size), (cid, chash))
+        self.assertEqual(request_catalog(10)[0], 'billing-baseline')
+        with self.assertRaises(ValueError):
+            request_catalog(50)

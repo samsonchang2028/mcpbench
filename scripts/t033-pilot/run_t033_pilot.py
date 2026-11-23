@@ -28,9 +28,11 @@ sys.path.insert(0, str(ROOT / 'scripts/t044-probe'))
 from contracts.validate import canonical_bytes, canonical_hash, load_bytes  # noqa: E402
 from hosted_runner import SHARED_LEDGER, HostedRunConfig, run  # noqa: E402
 
-MANIFEST = ROOT / 'docs/benchmark/pilot/t033-pilot-v1.json'
+# v1 (one attempt) is retained as a wiring-failure record: BUG-065 follow-ups
+# (runtime index pattern, request catalog identity) were found by its attempt 1.
+MANIFEST = ROOT / 'docs/benchmark/pilot/t033-pilot-v2.json'
 RUNS = ROOT / 'artifacts/private/t033-runs/attempts'
-SUMMARY = ROOT / 'artifacts/exports/t033-pilot-v1'
+SUMMARY = ROOT / 'artifacts/exports/t033-pilot-v2'
 STRATEGIES = ('full_context', 'semantic_top_k', 'hybrid', 'hierarchical')
 SIZES = (10, 100, 1000)
 TASKS = ('baseline-invoice', 'baseline-project', 'baseline-time')
@@ -63,10 +65,10 @@ def freeze():
         assert json.loads((ROOT / f'eval/fixtures/v1/tasks/{task}.json').read_text())['split'] == 'development'
     cells = [(s, n, t, r) for s in STRATEGIES for n in SIZES for t in TASKS for r in range(1, REPETITIONS + 1)]
     random.Random(SEED).shuffle(cells)
-    attempts = [dict(order_index=i, run_id=f'run-t033-pilot-{i:03d}', attempt_id=f'attempt-t033-pilot-{i:03d}',
+    attempts = [dict(order_index=i, run_id=f'run-t033-pilot2-{i:03d}', attempt_id=f'attempt-t033-pilot2-{i:03d}',
                      strategy=s, catalog_size=n, task_id=t, repetition=r, selection=selection(s, n))
                 for i, (s, n, t, r) in enumerate(cells, start=1)]
-    doc = dict(schema_version=1, kind='mcpbench.pilot-manifest', pilot_id='t033-pilot-v1',
+    doc = dict(schema_version=1, kind='mcpbench.pilot-manifest', pilot_id='t033-pilot-v2',
                frozen_at=datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'), purpose='pilot', held_out=False,
                seed=SEED, model_id='openai/gpt-oss-20b', provider_slug='amazon-bedrock/eu-west-1', k=K,
                strategies=list(STRATEGIES), catalog_sizes=list(SIZES), tasks=list(TASKS), repetitions=REPETITIONS,

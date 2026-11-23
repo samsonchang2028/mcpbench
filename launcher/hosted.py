@@ -266,9 +266,11 @@ class HostedLauncher(Launcher):
         self.hosted_admission=admission
         self.before,self.reserved,grant=self.ledger.plan_reservation(hosted,admission)
         runtime=runtime_task(task,hosted)
+        from eval.runner.hosted import request_catalog
+        catalog_id,catalog_hash=request_catalog(10 if self.selection is None else self.selection.catalog_size)
         request=dict(schema_version=1,run_id=config['mapping']['run_id'],attempt_id=config['mapping']['attempt_id'],task_id=task['task_id'],
-                     prompt=task['prompt'],strategy='full_context',catalog_id='billing-baseline',principal_id=task['principal_id'],
-                     catalog_hash=canonical_hash(__import__('contracts.validate',fromlist=['CATALOG']).CATALOG),budgets=runtime['budgets'],
+                     prompt=task['prompt'],strategy='full_context',catalog_id=catalog_id,principal_id=task['principal_id'],
+                     catalog_hash=catalog_hash,budgets=runtime['budgets'],
                      config_hash=canonical_hash(hosted),grant_id=grant['grant_id'],admission_hash=canonical_hash(admission))
         version=1
         if self.selection is not None:
