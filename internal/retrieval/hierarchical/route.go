@@ -320,7 +320,19 @@ func ArgumentShape(raw json.RawMessage) string {
 			}
 			return "array[" + shape(x[0], depth+1) + "]"
 		case string:
-			return "string"
+			// Value-free class of the string: a JSON-encoded array, a single
+			// identifier-like token, a delimited list, or other text.
+			t := strings.TrimSpace(x)
+			var inner []any
+			switch {
+			case json.Unmarshal([]byte(t), &inner) == nil:
+				return "string(json_array)"
+			case t != "" && !strings.ContainsAny(t, " ,;|\n"):
+				return "string(single_token)"
+			case strings.ContainsAny(t, ",;|"):
+				return "string(delimited_list)"
+			}
+			return "string(text)"
 		case float64:
 			return "number"
 		case bool:
