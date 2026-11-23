@@ -41,10 +41,15 @@ def main(argv):
     run_root = Path(argv[0]).resolve()
     adopt = '--adopt-shared' in argv[1:]
     plan = load_plan(run_root / 'live-plan.json')
-    attempts = sorted((run_root / 'attempts').glob('run-*'))
-    if len(attempts) != 1:
-        raise SystemExit('expected exactly one attempt')
-    attempt = attempts[0]
+    if 'planned_run' in plan:  # T045: shared artifacts parent, attempt named by the frozen plan
+        attempt = Path(plan['artifacts_parent']) / plan['planned_run']['run_id']
+        if not attempt.is_dir():
+            raise SystemExit('planned attempt directory missing')
+    else:
+        attempts = sorted((run_root / 'attempts').glob('run-*'))
+        if len(attempts) != 1:
+            raise SystemExit('expected exactly one attempt')
+        attempt = attempts[0]
     ledger_root = Path(plan['ledger_root'])
     with HostedLedger.open(ledger_root, key_ref=plan['key_ref']) as ledger:
         rows = ledger.db.execute('SELECT body FROM snapshots ORDER BY sequence').fetchall()
