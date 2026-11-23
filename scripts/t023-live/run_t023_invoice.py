@@ -15,8 +15,8 @@ CFG = HostedRunConfig(
     admit_scope='T023 live smoke-invoice; draft 25000 cents',
     private_dir_prefix='t023-live',
     budgets=dict(context_tokens=8192, completion_tokens=1024, reasoning_effort='low', temperature=0,
-                 model_requests=12, tool_calls=16, transient_retries=1, model_timeout_ms=180000,
-                 task_timeout_ms=360000),
+                 model_requests=8, tool_calls=12, transient_retries=1, model_timeout_ms=120000,
+                 task_timeout_ms=300000),  # frozen HostedConfig consts (contracts/hosted/v1)
 )
 
 

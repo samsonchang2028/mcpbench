@@ -180,7 +180,7 @@ Details and exact candidate/test revisions remain in the linked reports.
 
 ## T046 candidate finding
 
-- **BUG-055 — Open P1 / candidate only:** security harness cleanup at candidate
+- **BUG-055 — Resolved (reviewed `6d7b7a5`, integrated `2ac7d13`; actual PG proof state/reviews/T046-runtime.md — cleanup reachable only after all five settled snapshots are captured and compared):** was open P1 / candidate only: security harness cleanup at candidate
   `6c8ea27` checks diagnostic before/after snapshots, then seals and resets without
   comparing settled state. A late write committed after the diagnostic capture
   could be erased and falsely pass the no-write test. Independent review requires
@@ -190,7 +190,7 @@ Details and exact candidate/test revisions remain in the linked reports.
   independent late-on-seal/misbound-final-snapshot regressions are in progress.
   [Review](../state/reviews/T046-review.md).
 
-- **BUG-056 — P1 candidate compatibility fix:** initial peer fixture version
+- **BUG-056 — Resolved (`6d7b7a5`; actual peer PG proof PASS, state/reviews/T046-runtime.md):** was P1 candidate compatibility fix: initial peer fixture version
   security-peer-1 violated the unchanged control-table CHECK fixture_version='1'.
   Offline fakes and baseline-only PG tests missed peer insertion compatibility.
   First real PG trial prepared/activated baseline then failed peer preparation;
