@@ -122,7 +122,7 @@ func GenerationIdentityCollector(key string, secrets []string, transport http.Ro
 	}
 }
 
-var identityRetries, identityDelay = 5, time.Second
+var identityRetries, identityDelay = 20, 1500 * time.Millisecond
 
 // finalEndpoint returns the endpoint_id of the last provider response when it
 // succeeded, was not BYOK, and is a well-formed UUID; otherwise "".
