@@ -341,7 +341,7 @@ func selectTools(ctx context.Context, x Exposure, q AgentRequest, listed []Tool,
 		// on stderr, e.g. text_answer / no_call (T033 hierarchical finding).
 		var rejected *hierarchical.SelectionError
 		if errors.As(e, &rejected) {
-			fmt.Fprintln(os.Stderr, "mcpbench: hierarchical routing rejected reason="+rejected.Reason)
+			fmt.Fprintln(os.Stderr, "mcpbench: hierarchical routing rejected reason="+rejected.Reason+" shape="+rejected.Shape)
 		}
 		// The trace is kept so that a dispatched routing call is still charged.
 		return selected{code: retrieval.FailureCode(e), stage: "retrieval", trace: s.Trace}

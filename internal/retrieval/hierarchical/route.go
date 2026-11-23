@@ -131,7 +131,12 @@ const (
 )
 
 // SelectionError carries the rejection reason; it Is ErrDomainSelectionInvalid.
-type SelectionError struct{ Reason string }
+type SelectionError struct {
+	Reason string
+	// Shape is a value-free description of malformed arguments (keys and JSON
+	// types only), for operator triage; it never contains argument values.
+	Shape string
+}
 
 func (e *SelectionError) Error() string {
 	return ErrDomainSelectionInvalid.Error() + ": " + e.Reason
@@ -212,7 +217,7 @@ func ParseRoute(resp RouteResponse, offered []Domain, known []string) ([]string,
 	}
 	ids, ok := decodeArguments(call.Arguments)
 	if !ok {
-		return nil, reject(ReasonMalformedArguments)
+		return nil, &SelectionError{Reason: ReasonMalformedArguments, Shape: ArgumentShape(call.Arguments)}
 	}
 	switch {
 	case len(ids) == 0:
@@ -279,4 +284,51 @@ func decodeArguments(raw json.RawMessage) ([]string, bool) {
 		return nil, false
 	}
 	return ids, true
+}
+
+// ArgumentShape describes raw JSON arguments by structure only, e.g.
+// object{domain_ids:string} or string; values are never included.
+func ArgumentShape(raw json.RawMessage) string {
+	var v any
+	if json.Unmarshal(raw, &v) != nil {
+		return "invalid_json"
+	}
+	var shape func(any, int) string
+	shape = func(v any, depth int) string {
+		switch x := v.(type) {
+		case map[string]any:
+			if depth > 1 {
+				return "object"
+			}
+			keys := make([]string, 0, len(x))
+			for k := range x {
+				keys = append(keys, k)
+			}
+			sort.Strings(keys)
+			parts := []string{}
+			for _, k := range keys {
+				name := k
+				if len(name) > 32 {
+					name = name[:32]
+				}
+				parts = append(parts, name+":"+shape(x[k], depth+1))
+			}
+			return "object{" + strings.Join(parts, ",") + "}"
+		case []any:
+			if len(x) == 0 {
+				return "array[]"
+			}
+			return "array[" + shape(x[0], depth+1) + "]"
+		case string:
+			return "string"
+		case float64:
+			return "number"
+		case bool:
+			return "bool"
+		case nil:
+			return "null"
+		}
+		return "unknown"
+	}
+	return shape(v, 0)
 }
