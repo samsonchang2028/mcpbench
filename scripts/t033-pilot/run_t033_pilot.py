@@ -102,11 +102,14 @@ def reconcile(run_id, *, wait_s=1500, every_s=60):
         return False
     deadline = time.monotonic() + wait_s
     while time.monotonic() < deadline:
-        r = subprocess.run([str(ROOT / '.venv/bin/python'), str(ROOT / 'scripts/t044-probe/reconcile_attempt.py'), str(root)],
-                           cwd=ROOT, capture_output=True, text=True, env={'PATH': '/usr/bin:/bin', 'PYTHONPATH': str(ROOT)})
-        if r.returncode == 0 and not ledger_blocked():
-            print(json.dumps(dict(run_id=run_id, reconciled=True)), flush=True)
-            return True
+        # Generation-record proof first; a lost response (no generation id) can
+        # only be proven from stable key usage (reconcile_lost.py waits for lag).
+        for tool in ('reconcile_attempt.py', 'reconcile_lost.py'):
+            r = subprocess.run([str(ROOT / '.venv/bin/python'), str(ROOT / 'scripts/t044-probe' / tool), str(root)],
+                               cwd=ROOT, capture_output=True, text=True, env={'PATH': '/usr/bin:/bin', 'PYTHONPATH': str(ROOT)})
+            if r.returncode == 0 and not ledger_blocked():
+                print(json.dumps(dict(run_id=run_id, reconciled=True, via=tool)), flush=True)
+                return True
         time.sleep(every_s)
     return False
 

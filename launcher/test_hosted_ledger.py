@@ -87,6 +87,22 @@ class LedgerTests(unittest.TestCase):
         with HostedLedger.open(self.root,key_ref=self.key) as ledger:
             self.assertEqual(ledger.snapshot()['grants'][-1]['state'],'settled')
 
+    def test_lost_response_reconciles_within_grant_only(self):
+        from launcher.hosted_ledger import held_snapshot
+        with HostedLedger.create(self.root,key_ref=self.key) as ledger:
+            _,reserved,_=ledger.reserve(self.config,self.admission)
+            proposed=deepcopy(reserved);proposed['grants'][-1].update(request_ids=['request-lost'],generation_ids=[])
+            held=held_snapshot(reserved,proposed);ledger._commit(held)  # a lost response: no generation id
+            grant=held['grants'][-1]
+            for args in ((grant['grant_id'],-1,'a'*64),(grant['grant_id'],grant['granted_nano_usd']+1,'a'*64),
+                         ('other-grant',0,'a'*64),(grant['grant_id'],0,'short')):
+                with self.subTest(args=args),self.assertRaises(LedgerError):ledger.reconcile_lost(*args)
+            after=ledger.reconcile_lost(grant['grant_id'],0,'a'*64)
+            self.assertEqual((after['grants'][-1]['state'],after['grants'][-1]['settled_nano_usd'],after['grants'][-1]['outstanding_nano_usd']),('settled',0,0))
+            with self.assertRaises(LedgerError):ledger.reconcile_lost(grant['grant_id'],0,'a'*64)
+        with HostedLedger.open(self.root,key_ref=self.key) as ledger:
+            self.assertEqual(ledger.snapshot()['grants'][-1]['state'],'settled')
+
     def test_plan_reservation_commits_nothing_until_commit(self):
         with HostedLedger.create(self.root,key_ref=self.key) as ledger:
             before,reserved,grant=ledger.plan_reservation(self.config,self.admission)

@@ -287,6 +287,26 @@ class HostedLedger:
         self._commit(after)
         return deepcopy(after)
 
+    def reconcile_lost(self, grant_id, settled_nano_usd, proof_sha256):
+        """Settle a held grant whose response was lost (no generation ids).
+
+        Only for the last grant, held 'unknown' with no generation ids; the caller
+        (reconcile_lost.py) must have host-proven the amount from the dedicated
+        key's stable provider-side usage minus the prior settled total. Never
+        automatic; the amount must lie within the original grant.
+        """
+        current = self.snapshot()
+        grant = current['grants'][-1]
+        _require(grant['state'] == 'unknown' and grant['grant_id'] == grant_id and not grant['generation_ids'])
+        _require(type(settled_nano_usd) is int and 0 <= settled_nano_usd <= grant['granted_nano_usd'])
+        _require(isinstance(proof_sha256, str) and len(proof_sha256) == 64)
+        settled = dict(deepcopy(grant), state='settled', settled_nano_usd=settled_nano_usd, outstanding_nano_usd=0)
+        after = dict(deepcopy(current), sequence=current['sequence']+1, previous_hash=canonical_hash(current),
+                     grants=deepcopy(current['grants'][:-1]) + [settled])
+        validate('HostedLedger', after)
+        self._commit(after)
+        return deepcopy(after)
+
     def close(self):
         if self.db is not None:
             self.db.close(); self.db = None
