@@ -27,7 +27,7 @@ var errCall = errors.New("hosted request failed")
 
 // Identity must originate from authenticated generation/endpoint metadata tied
 // to this generation and model. A display name is never a provider slug.
-type Identity struct{ GenerationID, ModelID, ProviderSlug, Version, EvidenceHash string }
+type Identity struct{ GenerationID, ModelID, ProviderSlug, Version, EvidenceHash, EndpointID string }
 type IdentityCollector func(context.Context, string) (Identity, error)
 
 // Options are code-level dependency seams. No endpoint or key path override is

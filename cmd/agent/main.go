@@ -161,7 +161,7 @@ func executeWithConnector(args []string, connect func(context.Context, agent.Aut
 	defer w.Close()
 	var client *openrouter.Client
 	if invocation != nil {
-		client, e = openrouter.New(invocation, key, args[6], w.StreamID(), secrets, openrouter.Options{StartedAt: entered, Identity: openrouter.GenerationIdentityCollector(key, secrets, nil)})
+		client, e = openrouter.New(invocation, key, args[6], w.StreamID(), secrets, openrouter.Options{StartedAt: entered, Identity: openrouter.GenerationIdentityCollector(key, secrets, nil, openrouter.Pin{Slug: hosted.Str(hosted.Obj(invocation, "config"), "provider_slug"), ProviderName: hosted.Str(hosted.Obj(invocation, "config"), "provider_display_name")})})
 		if e != nil {
 			return e
 		}

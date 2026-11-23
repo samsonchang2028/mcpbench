@@ -16,6 +16,7 @@ from launcher.hosted_ledger import HostedLedger, VerifiedSettlement, verified_ma
 
 NOW = datetime(2026, 11, 21, 12, 0, 0, tzinfo=timezone.utc)
 SLUG = he.PROVIDER_SLUG
+ENDPOINT = '00000000-0000-4000-8000-0000000000aa'
 MODEL = 'openai/gpt-oss-20b'
 
 
@@ -236,7 +237,26 @@ class SettlementTest(Base):
         return he.GenerationSettlement(self.root, fetch, provider_name='DeepInfra', model_id=MODEL, sleep=lambda _: None, **kwargs)
 
     def records(self, costs):
-        return {'gen-%d' % i: dict(id='gen-%d' % i, model=MODEL, provider_name='DeepInfra', is_byok=False, total_cost=c) for i, c in enumerate(costs)}
+        return {'gen-%d' % i: dict(id='gen-%d' % i, model=MODEL, provider_name='DeepInfra', is_byok=False, total_cost=c,
+                                   provider_responses=[dict(endpoint_id=ENDPOINT, provider_name='DeepInfra', is_byok=False, status=200)])
+                for i, c in enumerate(costs)}
+
+    def test_endpoint_pin_written_then_enforced(self):
+        pin = self.root / 'endpoint-pin.json'
+        fetch = FakeFetch(generations=self.records([0.000001234]), key_usage=[0.000001234])
+        self.assertIsInstance(self.settlement(fetch, endpoint_pin=pin)(bundle([1234])), VerifiedSettlement)
+        self.assertEqual(load_bytes(pin.read_bytes())['endpoint_id'], ENDPOINT)
+        other = self.records([0.000001234])
+        other['gen-0']['provider_responses'][0]['endpoint_id'] = ENDPOINT.replace('a', 'b')
+        with self.assertRaisesRegex(ValueError, '^hosted_settlement_endpoint$'):
+            self.settlement(FakeFetch(generations=other, key_usage=[0.000001234]), endpoint_pin=pin)(bundle([1234]))
+
+    def test_endpoint_must_be_successful_final_response(self):
+        for change in (dict(status=500), dict(is_byok=True), dict(provider_name='Other'), dict(endpoint_id='x')):
+            records = self.records([0.000001234])
+            records['gen-0']['provider_responses'][0].update(change)
+            with self.subTest(change), self.assertRaisesRegex(ValueError, '^hosted_settlement_endpoint$'):
+                self.settlement(FakeFetch(generations=records, key_usage=[0.000001234]))(bundle([1234]))
 
     def test_exact_provider_charges_verify(self):
         value = bundle([1234, 57])

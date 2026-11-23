@@ -13,6 +13,9 @@ ROOT = Path(__file__).resolve().parents[2]
 KEY = Path.home() / '.config/mcpbench-secrets/openrouter-api-key'
 CONTROL = ROOT / 'artifacts/private/t019-20261109-01/control-template'
 PASSFILE = ROOT / 'artifacts/private/t018-20261108-01/service.pgpass'
+# One ledger for every paid run: admission requires key usage <= committed
+# settlement, so per-run ledgers would reject every run after the first charge.
+SHARED_LEDGER = ROOT / 'artifacts/private/openrouter-ledger'
 DECL = dict(account_zdr_enforced=True, data_collection='deny', optional_logging=False, byok=False,
             dedicated_key=True, other_consumers=False)
 
@@ -118,7 +121,7 @@ def owned_oom():
 
 def write_plan(cfg: HostedRunConfig, images, run_root):
     run_root = private_dir(run_root)
-    ledger = private_dir(run_root / 'ledger')
+    ledger = private_dir(SHARED_LEDGER)
     evidence = private_dir(run_root / 'evidence')
     artifacts = private_dir(run_root / 'attempts')
     plan = dict(

@@ -92,8 +92,12 @@ def join_core(bundle, streams):
     """Core UUIDs retain their own clocks. Hosted requests are counted only once."""
     validate('HostedBundle',bundle)
     seen, rows = set(), []
-    for events in streams.values():
-        if not events: raise ValueError('hosted_core_missing')
+    for name, events in streams.items():
+        # MCP records only tool activity, so a run that ends before its first
+        # tool call has an empty MCP stream; the agent stream is always required.
+        if not events:
+            if name == 'mcp' and streams.get('agent'): continue
+            raise ValueError('hosted_core_missing')
         validate_event_stream(events)
         ids = {row.get('stream_id') for row in events}
         if None in ids or seen & ids: raise ValueError('hosted_core_duplicate')

@@ -332,6 +332,20 @@ class AttestationVerifier:
         require(derive(kind, docs, self.plan, record['context']) == receipt['claims'], 'hosted_attestation_claims')
 
 
+ENDPOINT_ID = re.compile(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}')
+
+
+def final_endpoint(data, provider_name):
+    """endpoint_id of the successful, non-BYOK final provider response."""
+    rows = data.get('provider_responses')
+    require(isinstance(rows, list) and 0 < len(rows) <= 16, 'hosted_settlement_endpoint')
+    last = rows[-1]
+    require(isinstance(last, dict) and last.get('status') == 200 and last.get('is_byok') is False
+            and last.get('provider_name') == provider_name
+            and isinstance(last.get('endpoint_id'), str) and ENDPOINT_ID.fullmatch(last['endpoint_id']), 'hosted_settlement_endpoint')
+    return last['endpoint_id']
+
+
 class GenerationSettlement:
     """Settle only from host-fetched provider charge records.
 
@@ -342,9 +356,12 @@ class GenerationSettlement:
     but not necessarily the endpoint variant; the endpoint pin rests on the
     request's provider.only and the agent's route checks, not on settlement.
     """
-    def __init__(self, root, fetch, *, provider_name, model_id, attempts=10, delay=3.0, sleep=time.sleep):
+    def __init__(self, root, fetch, *, provider_name, model_id, endpoint_pin=None, attempts=10, delay=3.0, sleep=time.sleep):
         self.store, self.fetch = EvidenceStore(root), fetch
         self.provider_name, self.model_id = provider_name, model_id
+        # One endpoint_id across every settled run (operator rule, 2026-11-22):
+        # the first verified settlement records it; later ones must match.
+        self.endpoint_pin = None if endpoint_pin is None else Path(endpoint_pin)
         self.attempts, self.delay, self.sleep = attempts, delay, sleep
 
     def _get(self, path, retry):
@@ -371,7 +388,7 @@ class GenerationSettlement:
         # A charged call without a generation id cannot be looked up.
         require(all(row['generation_id'] is not None or row['cost_nano_usd'] == 0 for row in usage), 'hosted_settlement_generation')
         directory = self.store.collection('settlement-' + secrets.token_hex(12))
-        lookups, total = [], 0
+        lookups, total, endpoints = [], 0, set()
         for row in usage:
             if row['generation_id'] is None:
                 continue
@@ -383,18 +400,35 @@ class GenerationSettlement:
             require(data.get('id') == row['generation_id'], 'hosted_settlement_identity')
             require(data.get('model') == row['model_id'] == self.model_id, 'hosted_settlement_identity')
             require(data.get('provider_name') == self.provider_name and data.get('is_byok') is False, 'hosted_settlement_identity')
+            endpoints.add(final_endpoint(data, self.provider_name))
             charged = nano_ceil(data['total_cost'])
             require(charged == row['cost_nano_usd'], 'hosted_settlement_charge')
             total += charged
             lookups.append(dict(generation_id=row['generation_id'], path=path, file=name,
                                 sha256=hashlib.sha256(body).hexdigest(), tls_peer_sha256=peer, charged_nano_usd=charged))
         require(total == grant['settled_nano_usd'], 'hosted_settlement_charge')
+        require(len(endpoints) <= 1, 'hosted_settlement_endpoint')
+        pinned = self._pinned_endpoint()
+        require(pinned is None or endpoints <= {pinned}, 'hosted_settlement_endpoint')
         key = self._key_usage(directory, prior, total, len(lookups))
         record = dict(schema_version=1, kind='mcpbench.hosted-settlement-proof', grant_id=grant['grant_id'],
                       settled_nano_usd=total, request_ids=grant['request_ids'], lookups=lookups, key_usage=key)
         _write_new(directory / 'proof.json', canonical_bytes(record))
+        if self.endpoint_pin is not None and pinned is None and endpoints:
+            _write_new(self.endpoint_pin, canonical_bytes(dict(schema_version=1, kind='mcpbench.hosted-endpoint-pin',
+                       endpoint_id=next(iter(endpoints)), provider_name=self.provider_name, model_id=self.model_id,
+                       first_grant_id=grant['grant_id'])) + b'\n')
         return VerifiedSettlement(grant_id=grant['grant_id'], settled_nano_usd=total, request_ids=grant['request_ids'],
                                   generation_ids=grant['generation_ids'], proof_sha256=canonical_hash(record))
+
+    def _pinned_endpoint(self):
+        if self.endpoint_pin is None or not self.endpoint_pin.exists():
+            return None
+        doc = load_bytes(private_bytes(self.endpoint_pin))
+        require(isinstance(doc, dict) and doc.get('kind') == 'mcpbench.hosted-endpoint-pin'
+                and doc.get('provider_name') == self.provider_name and doc.get('model_id') == self.model_id
+                and ENDPOINT_ID.fullmatch(str(doc.get('endpoint_id', ''))), 'hosted_settlement_endpoint_pin')
+        return doc['endpoint_id']
 
     def _key_usage(self, directory, prior, total, calls):
         """Key usage must reach prior + this run and never exceed it (no unreported calls).
@@ -470,5 +504,6 @@ def live_operator(plan, ledger, fetch, *, wall=lambda: datetime.now(timezone.utc
     operator = load_operator(path)
     proofs = PinnedEvidenceStore(plan['evidence_root'], pins,
                                  attestation_verifier=AttestationVerifier(plan['evidence_root'], plan, ledger_committed_nano_usd=committed))
-    settlement = GenerationSettlement(plan['evidence_root'], fetch, provider_name=provider_name, model_id=plan['model_id'])
+    settlement = GenerationSettlement(plan['evidence_root'], fetch, provider_name=provider_name, model_id=plan['model_id'],
+                                      endpoint_pin=Path(plan['ledger_root']) / 'endpoint-pin.json')
     return operator, proofs, settlement
