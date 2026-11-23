@@ -107,6 +107,29 @@ class DockerTransport:
         with os.fdopen(fd,'wb') as out:
             out.write(json.dumps({'container_id':cid}).encode());out.flush();os.fsync(out.fileno())
 
+    def abandon(self,paths):
+        """Quarantine path: best-effort stop of exactly the receipted services.
+
+        Keeps their logs when readable, then kills and removes only those exact
+        CIDs (never volumes), so a quarantined attempt cannot keep loopback
+        :18081 bound for the next launch. Errors are swallowed; quarantine stands.
+        """
+        for service in ('gateway','mcp'):
+            cid=self.service_ids.get(service)
+            if cid is None or not re.fullmatch(r'[0-9a-f]{64}',cid):continue
+            env={'PATH':os.environ['PATH']}
+            try:
+                target=paths['control']/f'{service}.stderr'
+                if not target.exists():
+                    raw=subprocess.run(['docker','logs',cid],capture_output=True,timeout=10,env=env)
+                    fd=os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+                    with os.fdopen(fd,'wb') as out:out.write((raw.stdout+raw.stderr)[:1024**2])
+            except Exception:pass
+            for args in (['docker','kill','--signal','KILL',cid],['docker','rm','-f',cid]):
+                try:subprocess.run(args,capture_output=True,timeout=10,env=env)
+                except Exception:pass
+            self.service_ids.pop(service,None)
+
     def close(self,paths,timeout):
         deadline=time.monotonic()+timeout
         def call(args):

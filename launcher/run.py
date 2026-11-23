@@ -385,4 +385,7 @@ class Launcher:
                 self.host.write('journal/quarantine.json',{'schema_version':1,'reason':'launcher_incomplete','reset_or_reuse':False},private=True)
             except Exception:
                 pass  # durable entered.json already forbids retry/reset/reuse
+            if hasattr(self.transport,'abandon'):
+                try:self.transport.abandon(self.paths)
+                except Exception:pass  # quarantine stands regardless
             raise ValueError('launcher quarantined') from None

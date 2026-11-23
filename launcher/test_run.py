@@ -264,6 +264,31 @@ class LauncherTests(unittest.TestCase):
                 finally:
                     fixture.doCleanups()
 
+    def test_quarantine_abandons_receipted_services(self):
+        self.backend.reset_ok = False
+        abandoned = []
+        self.transport.abandon = lambda paths: abandoned.append(sorted(paths))
+        with self.assertRaisesRegex(ValueError, 'quarantined'):
+            self.run_attempt()
+        self.assertEqual(len(abandoned), 1)
+
+    def test_abandon_kills_only_receipted_service_cids(self):
+        import subprocess, unittest.mock
+        driver = DockerTransport({'agent': 'sha256:' + 'a' * 64, 'evaluator': 'sha256:' + 'b' * 64,
+                                  'mcp': 'sha256:' + 'c' * 64, 'gateway': 'sha256:' + 'd' * 64}, '/nonexistent/p')
+        driver.service_ids = {'mcp': 'e' * 64, 'gateway': 'not-a-cid'}
+        calls = []
+        def fake(args, **kw):
+            calls.append(args)
+            return subprocess.CompletedProcess(args, 0, b'log', b'')
+        control = Path(self.tmp.name) / 'abandon-control'; control.mkdir(mode=0o700)
+        with unittest.mock.patch('launcher.transport.subprocess.run', fake):
+            driver.abandon({'control': control})
+        self.assertEqual([a[:2] for a in calls], [['docker', 'logs'], ['docker', 'kill'], ['docker', 'rm']])
+        self.assertTrue(all('e' * 64 in a for a in calls))
+        self.assertEqual((control / 'mcp.stderr').read_bytes(), b'log')
+        self.assertNotIn('mcp', driver.service_ids)
+
     def test_blocked_prepare_exit_one_retains_typed_result(self):
         self.backend.reset_ok = False
         with self.assertRaisesRegex(ValueError, 'quarantined'):
