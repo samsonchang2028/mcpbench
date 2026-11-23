@@ -124,6 +124,8 @@ def hosted_main(path, *, live=False, retrieval=None):
             task=load_file(ROOT/'eval/fixtures/v1/tasks'/(operator['task_id']+'.json'))
             fixture=load_file(ROOT/'eval/fixtures/v1/fixture.json')
             run_id='run-'+secrets.token_hex(12);attempt='attempt-'+secrets.token_hex(12)
+            if live and 'planned_run' in plan:
+                run_id,attempt=plan['planned_run']['run_id'],plan['planned_run']['attempt_id']
             mapping=dict(schema_version=1,run_id=run_id,attempt_id=attempt,tenant_id=fixture['tenant_id'],
                 principal_id=task['principal_id'],allowed_tools=task['permitted_tools'],
                 schema_name='r_'+hashlib.sha256(run_id.encode()).hexdigest()[:32],phase='prepared',generation=0,

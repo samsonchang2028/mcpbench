@@ -18,6 +18,7 @@ from pathlib import Path
 from contracts.validate import ContractError, canonical_hash, validate
 from eval.runner.artifacts import Artifacts, ArtifactError
 from eval.runner.hosted import contains_key_material, hosted_metrics
+from eval.export.plan import frozen_config_hash
 
 EXPORT_SCHEMA_VERSION = 1
 EXPORT_KIND = 'mcpbench.attempt-export'
@@ -423,7 +424,7 @@ def build_row(plan, plan_hash, attempt, evidence):
         else:
             for column in ('observed_model_id', 'observed_provider_slug', 'routing_verified'):
                 reasons[column] = 'no_model_calls'
-        row['plan_config_match'] = (bundle['admission']['config_hash'] == plan['hosted_config_hash']
+        row['plan_config_match'] = (frozen_config_hash(config) == plan['hosted_config_hash']
                                     and config['model_id'] == plan['model_id']
                                     and config['provider_slug'] == plan['provider_slug'])
 

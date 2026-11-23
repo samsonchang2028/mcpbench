@@ -31,6 +31,10 @@ class HostedRunConfig:
     # Trusted operator retrieval selection (launcher --retrieval). None keeps the
     # legacy smoke3 exposure, which only admits the three smoke tools.
     retrieval: dict | None = None
+    # T045: one artifacts parent for every planned attempt, and the frozen
+    # run-plan IDs for this attempt (launcher live-plan `planned_run`).
+    artifacts_parent: Path | None = None
+    planned_run: dict | None = None
 
 
 def require(ok, code):
@@ -123,7 +127,7 @@ def write_plan(cfg: HostedRunConfig, images, run_root):
     run_root = private_dir(run_root)
     ledger = private_dir(SHARED_LEDGER)
     evidence = private_dir(run_root / 'evidence')
-    artifacts = private_dir(run_root / 'attempts')
+    artifacts = private_dir(cfg.artifacts_parent or run_root / 'attempts')
     plan = dict(
         schema_version=1, kind='mcpbench.hosted-live-plan', images=images,
         service_passfile=str(PASSFILE), control_source=str(CONTROL),
@@ -132,6 +136,8 @@ def write_plan(cfg: HostedRunConfig, images, run_root):
         key_file=KEY.name, evidence_root=str(evidence),
         task_id=cfg.task_id, model_id='openai/gpt-oss-20b',
         provider_slug='amazon-bedrock/eu-west-1', budgets=cfg.budgets, declarations=DECL)
+    if cfg.planned_run is not None:
+        plan['planned_run'] = dict(cfg.planned_run)
     plan_path = run_root / 'live-plan.json'
     fd = os.open(plan_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
     with os.fdopen(fd, 'w') as stream:

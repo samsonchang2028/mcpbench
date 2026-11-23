@@ -23,6 +23,17 @@ PLAN_FIELDS = frozenset({
 ATTEMPT_FIELDS = frozenset({'order_index', 'run_id', 'attempt_id'})
 
 
+# Per-run provider evidence hashes (live endpoint listings carry latency stats)
+# change on every admission; the frozen plan pins the settings without them.
+EVIDENCE_HASH_FIELDS = ('endpoint_evidence_hash', 'privacy_evidence_hash', 'compatibility_evidence_hash')
+
+
+def frozen_config_hash(config):
+    """Canonical hash of a HostedConfig excluding per-run evidence hashes."""
+    validate('HostedConfig', config)
+    return canonical_hash({k: v for k, v in config.items() if k not in EVIDENCE_HASH_FIELDS})
+
+
 class PlanError(ValueError):
     """Sanitized plan rejection; the message is a fixed code."""
 

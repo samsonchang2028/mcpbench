@@ -16,7 +16,7 @@ import unittest
 from contracts.validate import canonical_bytes, canonical_hash, load_file, validate
 from eval.export import export as ex
 from eval.export.__main__ import main as cli_main
-from eval.export.plan import PlanError, check_plan_against_ledger, validate_plan
+from eval.export.plan import PlanError, check_plan_against_ledger, validate_plan, frozen_config_hash
 from eval.runner.artifacts import Artifacts
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -111,7 +111,7 @@ class ExportTests(unittest.TestCase):
             kind='mcpbench.run-plan', schema_version=1, plan_id='t045-dev-fictional', frozen_at='2026-11-16T00:00:00Z',
             purpose='development', held_out=False, strategy='full_context', task_id='draft-invoice-001',
             model_id='openai/gpt-oss-20b', provider_slug=BUNDLE['config']['provider_slug'],
-            hosted_config_hash=BUNDLE['admission']['config_hash'], tranche_id='mcpbench-hosted-initial-10usd',
+            hosted_config_hash=frozen_config_hash(BUNDLE['config']), tranche_id='mcpbench-hosted-initial-10usd',
             remaining_tranche_nano_usd=9_000_000_000, spend_upper_bound_nano_usd=1_000_000_000,
             per_attempt_grant_upper_bound_nano_usd=100_000_000, attempt_count=5,
             attempts=[dict(order_index=i + 1, run_id=r, attempt_id=a) for i, (r, a) in enumerate(self.ids)])
@@ -356,3 +356,17 @@ class MoneyTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class FrozenConfigHashTest(unittest.TestCase):
+    def test_evidence_hashes_do_not_change_frozen_hash(self):
+        config = deepcopy(BUNDLE['config'])
+        base = frozen_config_hash(config)
+        for field in ('endpoint_evidence_hash', 'privacy_evidence_hash', 'compatibility_evidence_hash'):
+            config[field] = 'f' * 64
+        self.assertEqual(frozen_config_hash(config), base)
+        config['temperature'] = 1
+        with self.assertRaises(Exception):
+            frozen_config_hash(config)
+        config = deepcopy(BUNDLE['config']); config['provider_slug'] = 'other-provider/x'
+        self.assertNotEqual(frozen_config_hash(config), base)

@@ -456,7 +456,13 @@ class GenerationSettlement:
 
 def load_plan(path):
     plan = load_bytes(private_bytes(path))
-    require(isinstance(plan, dict) and set(plan) == PLAN_FIELDS, 'hosted_plan_fields')
+    # planned_run (optional): operator-frozen run/attempt IDs from a T045 run plan.
+    require(isinstance(plan, dict) and set(plan) in (PLAN_FIELDS, PLAN_FIELDS | {'planned_run'}), 'hosted_plan_fields')
+    if 'planned_run' in plan:
+        ids = plan['planned_run']
+        require(isinstance(ids, dict) and set(ids) == {'run_id', 'attempt_id'}
+                and all(isinstance(ids[k], str) and re.fullmatch(prefix + r'[a-z0-9-]{1,56}', ids[k])
+                        for k, prefix in (('run_id', 'run-'), ('attempt_id', 'attempt-'))), 'hosted_plan_planned_run')
     require(plan['schema_version'] == 1 and plan['kind'] == 'mcpbench.hosted-live-plan', 'hosted_plan_kind')
     require(plan['model_id'] == 'openai/gpt-oss-20b', 'hosted_plan_model')
     require(plan['provider_slug'] == PROVIDER_SLUG, 'hosted_plan_provider')

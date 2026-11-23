@@ -347,6 +347,14 @@ class PlanTest(Base):
                 with self.assertRaises(ValueError):
                     he.load_plan(self.write(changed))
 
+    def test_plan_optional_planned_run_ids(self):
+        good = dict(self.plan, planned_run=dict(run_id='run-t045-dev-001', attempt_id='attempt-t045-dev-001'))
+        self.assertEqual(he.load_plan(self.write(good))['planned_run']['run_id'], 'run-t045-dev-001')
+        for bad in (dict(run_id='t045', attempt_id='attempt-x'), dict(run_id='run-x'), dict(run_id='run-X', attempt_id='attempt-x'),
+                    dict(run_id='run-x', attempt_id='attempt-x', extra=1), 'run-x'):
+            with self.subTest(bad), self.assertRaisesRegex(ValueError, '^hosted_plan_(planned_run|fields)$'):
+                he.load_plan(self.write(dict(self.plan, planned_run=bad)))
+
     def test_unreconciled_ledger_blocks(self):
         self.assertEqual(he.ledger_committed(dict(grants=[dict(state='settled', settled_nano_usd=5, outstanding_nano_usd=0)])), 5)
         for state in ('unknown', 'reserved'):
