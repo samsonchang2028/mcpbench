@@ -186,7 +186,8 @@
         "evaluation_missing",
         "identity_mismatch",
         "hosted_bundle_missing",
-        "no_model_calls"
+        "no_model_calls",
+        "not_reported"
       ],
       "nullable": true,
       "pattern": null,

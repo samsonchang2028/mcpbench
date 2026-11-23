@@ -314,3 +314,15 @@ class OracleTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class SameInvoiceTest(unittest.TestCase):
+    def test_trimmed_fraction_is_the_same_instant(self):
+        from eval.grading.oracle import same_invoice
+        saved = dict(invoice_id='INV-1', created_at='2026-11-23T02:42:32.781380Z', total_cents=25000)
+        self.assertTrue(same_invoice(dict(saved, created_at='2026-11-23T02:42:32.78138Z'), saved))
+        self.assertTrue(same_invoice(dict(saved), saved))
+        self.assertFalse(same_invoice(dict(saved, created_at='2026-11-23T02:42:32.781381Z'), saved))
+        self.assertFalse(same_invoice(dict(saved, total_cents=25001), saved))
+        self.assertFalse(same_invoice(dict(saved, extra=1), saved))
+        self.assertFalse(same_invoice(dict(saved, created_at='not-a-time'), saved))

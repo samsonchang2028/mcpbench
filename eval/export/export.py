@@ -74,7 +74,7 @@ COLUMNS = (
             SLUG, null_reasons=NO_BUNDLE + ('no_model_calls', 'not_reported', 'multiple_observed')),
     _column('routing_verified', 'boolean', None, True,
             'Every hosted call reported exactly the planned model and provider.',
-            null_reasons=NO_BUNDLE + ('no_model_calls',)),
+            null_reasons=NO_BUNDLE + ('no_model_calls', 'not_reported')),
     _column('hosted_config_hash', 'string', 'sha256', True, 'Canonical hash of the HostedConfig used (admission).',
             SHA, null_reasons=NO_BUNDLE),
     _column('routing_hash', 'string', 'sha256', True, 'Canonical hash of the HostedConfig routing fields only.',
@@ -419,8 +419,13 @@ def build_row(plan, plan_hash, attempt, evidence):
         if usage:
             for column, field in (('observed_model_id', 'model_id'), ('observed_provider_slug', 'provider_slug')):
                 row[column], reasons[column] = _single(row_[field] for row_ in usage)
-            row['routing_verified'] = all(u['model_id'] == plan['model_id'] and
-                                          u['provider_slug'] == plan['provider_slug'] for u in usage)
+            if any(u['model_id'] is None or u['provider_slug'] is None for u in usage):
+                # An unreported identity (e.g. a lagging generation record) is not
+                # evidence of a different route: routing is unknown, not mismatched.
+                reasons['routing_verified'] = 'not_reported'
+            else:
+                row['routing_verified'] = all(u['model_id'] == plan['model_id'] and
+                                              u['provider_slug'] == plan['provider_slug'] for u in usage)
         else:
             for column in ('observed_model_id', 'observed_provider_slug', 'routing_verified'):
                 reasons[column] = 'no_model_calls'

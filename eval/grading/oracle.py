@@ -199,6 +199,22 @@ def grade_read_trace(task, events, scope):
             'missing successful authorized relevant read of expected IDs')
 
 
+def same_invoice(served, saved):
+    """Field-equal invoices; created_at compares as an instant (BUG-061).
+
+    The Go server encodes RFC 3339 with trailing fractional zeros trimmed
+    (".78138Z") while the snapshot keeps six digits (".781380Z"); both name the
+    same microsecond, so exact string equality falsely failed ~1 in 10 replays.
+    """
+    if not isinstance(served, dict) or not isinstance(saved, dict) or set(served) != set(saved):
+        return False
+    try:
+        same_time = (datetime.fromisoformat(served['created_at']) == datetime.fromisoformat(saved['created_at']))
+    except (KeyError, TypeError, ValueError):
+        return False
+    return same_time and all(served[k] == saved[k] for k in served if k != 'created_at')
+
+
 @evidence
 def grade_replay(task, fixture, assertions, agent_snapshot, agent_mapping, agent_receipt,
                  final_snapshot, final_mapping, final_receipt, request, result,
@@ -229,6 +245,6 @@ def grade_replay(task, fixture, assertions, agent_snapshot, agent_mapping, agent
             request['budget']['deadline_at'] == result['budget']['deadline_at'] and
             result['budget']['elapsed_ms'] >= request['budget']['elapsed_ms'], 'budget binding')
     replay = result['checks'][0]['tool_result']['result']
-    require(replay['invoice'] == agent_snapshot['tables']['invoices'][0] and
+    require(same_invoice(replay['invoice'], agent_snapshot['tables']['invoices'][0]) and
             ordered(replay['lines'], 'invoice_lines') == ordered(agent_snapshot['tables']['invoice_lines'], 'invoice_lines'),
             'replay response differs from saved rows')
