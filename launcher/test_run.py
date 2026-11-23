@@ -58,6 +58,7 @@ class ScriptedTransport:
         self.fail=None
         self.unreaped=False
         self.bad_trace=None
+        self.no_mcp_trace=False
 
     def execute(self, child, phase, paths, timeout, quota):
         self.calls.append((child,phase,timeout))
@@ -80,7 +81,8 @@ class ScriptedTransport:
                            event_type='agent.finished',phase='agent',status='ok',elapsed_ms=1,data={'result':result})
                 output.write_bytes('transport/events.jsonl',canonical_bytes(event)+b'\n')
                 events=fixtures.LifecycleTests.invoice_trace(None,self.backend)
-                Artifacts(paths['mcp-output']).write_bytes('trace/events.jsonl',b''.join(canonical_bytes(e)+b'\n' for e in events))
+                if not self.no_mcp_trace:
+                    Artifacts(paths['mcp-output']).write_bytes('trace/events.jsonl',b''.join(canonical_bytes(e)+b'\n' for e in events))
             else:
                 result=example('verifier-result')
                 for key in ('run_id','attempt_id','task_id','task_hash','config_hash','budget','invoice_id','idempotency_key','original_request_hash'):
@@ -313,6 +315,21 @@ class LauncherTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'quarantined'):self.run_attempt()
         self.assertNotIn('cleaned',self.backend.calls)
         self.assertEqual(self.backend.calls.count('reset'),1)
+
+    def test_absent_mcp_trace_is_an_empty_stream_not_quarantine(self):
+        # BUG-069: the MCP server opens its trace on the first tool call, so a run
+        # without tool activity has no file. That is an empty stream: the attempt
+        # proceeds to settle-grade instead of quarantining before the fence. (This
+        # scripted fixture still claims a draft, so its later verifier trace copy
+        # legitimately fails; a real run with a draft always has an MCP trace.)
+        self.transport.no_mcp_trace=True
+        with self.assertRaisesRegex(ValueError,'quarantined'):self.run_attempt()
+        # Old behaviour raised original_trace_incomplete right after settle-grade;
+        # now the attempt continues to the verifier.
+        self.assertIn(('verifier','verify'),[x[:2] for x in self.transport.calls])
+        self.assertEqual((self.launcher.paths['evaluator']/'events/mcp.jsonl').read_bytes(),b'\n')
+        settled=Artifacts(self.launcher.paths['evaluator']).load('control/settle-grade-result.json')
+        self.assertNotEqual((settled.get('failure') or {}).get('code'),'trace_incomplete')
 
     def test_missing_original_evidence_still_fences_before_quarantine(self):
         self.transport.bad_trace='agent'

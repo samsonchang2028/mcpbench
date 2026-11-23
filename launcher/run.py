@@ -329,6 +329,12 @@ class Launcher:
                             if len(raw)>1024**2:raise ValueError('trace_limit')
                     finally:os.close(directory)
                     if not raw:raw=b'\n'
+                except FileNotFoundError:
+                    # The MCP server opens its trace on the first tool call (BUG-069):
+                    # no file means no tool activity, an empty stream. A missing
+                    # agent trace remains incomplete evidence.
+                    raw=b'\n'
+                    if source is agent_output:trace_error=True
                 except Exception:
                     raw=b'\n';trace_error=True
                 self.files.write_bytes(target,raw)
