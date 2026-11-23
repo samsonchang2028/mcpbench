@@ -560,3 +560,28 @@ func TestHTTPErrorDiagnosticIsRedactedAndBounded(t *testing.T) {
 		t.Fatalf("diagnostic %q", line)
 	}
 }
+
+func TestLaggingIdentityIsPendingNotFailure(t *testing.T) {
+	lagging := IdentityCollector(func(context.Context, string) (Identity, error) { return Identity{}, errCall })
+	c, e := New(invocation(t), "fictional-test-key", t.TempDir(), "00000000-0000-4000-8000-000000000002", nil, Options{Identity: lagging, Transport: roundTrip(func(r *http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(response("g-1", hosted.Object{"role": "assistant", "content": "ok"}))), Header: http.Header{}}, nil
+	})})
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer c.Close()
+	if _, e = c.Complete(context.Background(), agent.Call{CallID: "model-1", Messages: []agent.Message{{Role: "user", Content: "synthetic"}}, Tools: []agent.ModelTool{}}); e != nil {
+		t.Fatalf("pending identity rejected: %v", e)
+	}
+	u := c.usage[0]
+	if u["status"] != "success" || u["identity_missing_reason"] != "identity_pending" || u["provider_missing_reason"] != "identity_pending" || u["provider_slug"] != nil || u["identity_evidence_hash"] != nil || u["cost_nano_usd"] == nil {
+		t.Fatalf("%v", u)
+	}
+	r := c.Result(agent.AgentResult{SchemaVersion: 1, RunID: "run-1", AttemptID: "attempt-1", Status: "completed", FinalAnswer: agent.FinalAnswer{RecordIDs: []string{}}})
+	if r["comparison_valid"] != true {
+		t.Fatal("pending identity alone must not invalidate the agent result")
+	}
+	if e := hosted.Shape("HostedUsage", u); e != nil {
+		t.Fatalf("pending usage violates contract shape: %v", e)
+	}
+}

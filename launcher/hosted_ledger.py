@@ -161,7 +161,11 @@ class HostedLedger:
                 if len(new) > len(old):
                     _require(new[:-1] == old and all(g['state']=='settled' for g in old) and new[-1]['state']=='reserved')
                 else:
-                    _require(bool(old) and old[-1]['state']=='reserved' and new[-1]['state'] in {'settled','unknown'})
+                    # reserved -> settled|unknown at settlement; unknown -> settled only by
+                    # reviewed reconciliation with host provider proof (BUG-063).
+                    _require(bool(old) and ((old[-1]['state']=='reserved' and new[-1]['state'] in {'settled','unknown'})
+                             or (old[-1]['state']=='unknown' and new[-1]['state']=='settled'
+                                 and new[-1]['grant_id']==old[-1]['grant_id'])))
             previous = latest = value
         _require(latest is not None and tip['sequence'] == latest['sequence'] and tip['hash'] == canonical_hash(latest))
         return deepcopy(latest)
@@ -262,6 +266,24 @@ class HostedLedger:
             after = deepcopy(proposed)
         else:
             after = held_snapshot(current, proposed)
+        self._commit(after)
+        return deepcopy(after)
+
+    def reconcile_held(self, bundle, proof):
+        """Settle a grant held 'unknown' only with exact host provider proof.
+
+        The current snapshot must be exactly the held snapshot settle() committed
+        for this bundle, and the proof must match the bundle's proposed settlement
+        (the same check settle() applies). Used when generation records were
+        published after the post-agent window (BUG-063); never automatic.
+        """
+        validate('HostedBundle', bundle)
+        current = self.snapshot()
+        _require(current == held_snapshot(bundle['ledger_reserved'], bundle['ledger_after']))
+        _require(verified_matches(proof, bundle['ledger_after']))
+        after = dict(deepcopy(current), sequence=current['sequence']+1, previous_hash=canonical_hash(current),
+                     grants=deepcopy(current['grants'][:-1]) + [deepcopy(bundle['ledger_after']['grants'][-1])])
+        validate('HostedLedger', after)
         self._commit(after)
         return deepcopy(after)
 

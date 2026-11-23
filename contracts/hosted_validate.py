@@ -86,6 +86,12 @@ def _decimal_nano(text, upward):
     return (numerator + (denominator - 1 if upward else 0)) // denominator
 
 
+def identity_pending(usage):
+    """Identity not yet published (BUG-063): both fields null with reason identity_pending."""
+    return (usage['provider_slug'] is None and usage['identity_evidence_hash'] is None
+            and usage['provider_missing_reason'] == 'identity_pending' and usage['identity_missing_reason'] == 'identity_pending')
+
+
 def _usage(value):
     for field, reason in [('generation_id', 'generation_missing_reason'), ('model_id', 'model_missing_reason'),
                           ('provider_slug', 'provider_missing_reason'), ('upstream_version', 'version_missing_reason'),
@@ -123,8 +129,17 @@ def _usage(value):
             require(value[field] <= parent, 'hosted token subset overflow')
     if value['cache_read_tokens'] is not None and value['cache_write_tokens'] is not None and p is not None:
         require(value['cache_read_tokens'] + value['cache_write_tokens'] <= p, 'hosted cache subset overlap')
+    pending = identity_pending(value)
+    require(pending or 'identity_pending' not in (value['identity_missing_reason'], value['provider_missing_reason']),
+            'hosted partial identity_pending')
+    if pending:
+        # BUG-063: a lagging generation record; host settlement must verify it.
+        require(value['status'] == 'success' and value['generation_id'] is not None, 'hosted identity_pending outside success')
     if value['status'] == 'success':
-        require(all(value[k] is not None for k in ('generation_id', 'model_id', 'provider_slug', 'identity_evidence_hash', 'usage_evidence_hash', 'cost_nano_usd', 'prompt_tokens', 'completion_tokens', 'total_tokens')), 'hosted success lacks measured evidence')
+        required = ('generation_id', 'model_id', 'usage_evidence_hash', 'cost_nano_usd', 'prompt_tokens', 'completion_tokens', 'total_tokens')
+        if not pending:
+            required += ('provider_slug', 'identity_evidence_hash')
+        require(all(value[k] is not None for k in required), 'hosted success lacks measured evidence')
     if value['status'] == 'unknown':
         require(value['cost_nano_usd'] is None, 'hosted unknown charge claims settled cost')
 
@@ -406,7 +421,10 @@ def _bundle(b, pinned=False):
         previous_end = terminal['elapsed_ms'] if terminal else dispatch['elapsed_ms']
         if result['comparison_valid']:
             require(terminal is not None and previous_end - dispatch['elapsed_ms'] <= 120000, 'hosted valid result exceeds model deadline')
-            require(all(usage[k] is not None for k in ('model_id','provider_slug','identity_evidence_hash','generation_id','prompt_tokens','completion_tokens','total_tokens')), 'hosted comparison lacks identity or usage')
+            required = ('model_id','generation_id','prompt_tokens','completion_tokens','total_tokens')
+            if not identity_pending(usage):
+                required += ('provider_slug','identity_evidence_hash')
+            require(all(usage[k] is not None for k in required), 'hosted comparison lacks identity or usage')
         require(not uncertain or index == len(calls), 'hosted spending continued after unknown charge')
     if not result['trace_complete']:
         uncertain = True

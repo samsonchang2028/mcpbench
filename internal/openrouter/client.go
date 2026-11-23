@@ -442,7 +442,7 @@ func (c *Client) Result(result agent.AgentResult) hosted.Object {
 	// valid comparison (for example the MCP-connect-failure path).
 	valid := !c.broken && !c.stopped && len(c.usage) > 0
 	for i, u := range c.usage {
-		if u["cost_nano_usd"] == nil || u["identity_evidence_hash"] == nil || u["status"] == "invalid_response" || u["status"] == "unknown" {
+		if u["cost_nano_usd"] == nil || (u["identity_evidence_hash"] == nil && u["identity_missing_reason"] != "identity_pending") || u["status"] == "invalid_response" || u["status"] == "unknown" {
 			valid = false
 		}
 		if u["status"] == "failure" {

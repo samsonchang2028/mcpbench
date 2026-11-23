@@ -170,6 +170,26 @@ class ExportTests(unittest.TestCase):
         self.assertEqual(row['null_reasons']['failure_code'], 'no_failure_recorded')
         self.assertEqual(row['planned_order_index'], 1)
 
+    def test_late_settlement_proof_verifies_held_attempt(self):
+        # BUG-063: evaluation no longer bakes settlement; the export enforces it.
+        self.attempt(0, settled=False)
+        row = self.rows()['attempt-t045-001']
+        self.assertEqual((row['settlement_verified'], row['comparison_valid'], row['comparison_invalid_reason']),
+                         (False, False, 'settlement_unverified'))
+        run_id, _ = self.ids[0]
+        files = Artifacts(self.root / run_id / 'evaluator')
+        grant = files.load('evidence/hosted-bundle.json', 'HostedBundle')['ledger_after']['grants'][-1]
+        late = dict(schema_version=1, kind='mcpbench.hosted-late-settlement', grant_id=grant['grant_id'],
+                    ledger_hash='b' * 64, proposed_grant_hash=canonical_hash(grant), proof_sha256='c' * 64,
+                    settlement_verified=True)
+        files.write('evidence/hosted-settled-late.json', dict(late, proposed_grant_hash='d' * 64))
+        self.assertIs(self.rows()['attempt-t045-001']['settlement_verified'], False)
+        (self.root / run_id / 'evaluator/evidence/hosted-settled-late.json').unlink()
+        files.write('evidence/hosted-settled-late.json', late)
+        row = self.rows()['attempt-t045-001']
+        self.assertEqual((row['settlement_verified'], row['comparison_valid'], row['cost_basis']),
+                         (True, True, 'host_verified'))
+
     def test_failed_db_outcome_is_retained(self):
         self.attempt(1, 'db_failed')
         row = self.rows()['attempt-t045-002']

@@ -250,6 +250,24 @@ def _settlement(files, bundle):
               and (settled['ledger_hash'] == proposed) == settled['settlement_verified'])
     except (KeyError, TypeError, ContractError):
         ok = False
+    if ok and settled['settlement_verified']:
+        return True
+    # BUG-063: a held settlement later proven by reviewed reconciliation through
+    # the live host verifier (scripts/t044-probe/reconcile_attempt.py).
+    late, late_state = _load(files, 'evidence/hosted-settled-late.json')
+    if ok and late_state is None:
+        try:
+            grant = bundle['ledger_after']['grants'][-1]
+            if (isinstance(late, dict) and set(late) == {'schema_version', 'kind', 'grant_id', 'ledger_hash',
+                    'proposed_grant_hash', 'proof_sha256', 'settlement_verified'} and late['schema_version'] == 1
+                    and late['kind'] == 'mcpbench.hosted-late-settlement' and late['settlement_verified'] is True
+                    and late['grant_id'] == grant['grant_id'] and grant['state'] == 'settled'
+                    and late['proposed_grant_hash'] == canonical_hash(grant)
+                    and all(isinstance(late[k], str) and re.fullmatch(r'[0-9a-f]{64}', late[k])
+                            for k in ('ledger_hash', 'proof_sha256'))):
+                return True
+        except (KeyError, TypeError, ContractError):
+            pass
     return settled['settlement_verified'] if ok else False
 
 

@@ -14,6 +14,7 @@ usage: reconcile_attempt.py <run_root> [--adopt-shared]
                   ledger root (only if none exists yet).
 """
 import json
+import os
 import shutil
 import sys
 from pathlib import Path
@@ -22,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from contracts.validate import canonical_hash, load_bytes  # noqa: E402
+from contracts.validate import canonical_bytes, canonical_hash, load_bytes  # noqa: E402
 from eval.runner.artifacts import Artifacts  # noqa: E402
 from eval.runner.hosted import collect_hosted_bundle  # noqa: E402
 from launcher.hosted_evidence import GenerationSettlement, OpenRouterFetch, load_plan  # noqa: E402
@@ -55,13 +56,22 @@ def main(argv):
         rows = ledger.db.execute('SELECT body FROM snapshots ORDER BY sequence').fetchall()
         snaps = [load_bytes(r[0]) for r in rows]
         current = ledger.snapshot()
-        if current['grants'][-1]['state'] != 'reserved':
-            raise SystemExit('last grant is %s, not reserved; nothing to reconcile' % current['grants'][-1]['state'])
+        state = current['grants'][-1]['state']
+        if state not in ('reserved', 'unknown'):
+            raise SystemExit('last grant is %s; nothing to reconcile' % state)
         invocation = json.loads((attempt / 'agent-input/transport/request.json').read_text())
-        launch = json.loads((attempt / 'journal/hosted-launch.json').read_text())
-        core = {'agent': jsonl(attempt / 'evaluator/events/agent.jsonl'), 'mcp': jsonl(attempt / 'evaluator/events/mcp.jsonl')}
-        bundle = collect_hosted_bundle(Artifacts(attempt / 'agent-output/transport'), invocation=invocation, launch=launch,
-                                       ledger_before=snaps[-2], ledger_reserved=snaps[-1], core_streams=core)
+        published = attempt / 'evaluator/evidence/hosted-bundle.json'
+        if state == 'unknown':
+            # Held at settlement (identity/settlement records lagged, BUG-063): use
+            # the bundle the launcher already published as immutable evidence.
+            bundle = load_bytes(published.read_bytes())
+        else:
+            launch = json.loads((attempt / 'journal/hosted-launch.json').read_text())
+            core = {'agent': jsonl(attempt / 'evaluator/events/agent.jsonl'), 'mcp': jsonl(attempt / 'evaluator/events/mcp.jsonl')}
+            bundle = collect_hosted_bundle(Artifacts(attempt / 'agent-output/transport'), invocation=invocation, launch=launch,
+                                           ledger_before=snaps[-2], ledger_reserved=snaps[-1], core_streams=core)
+        if bundle['ledger_after']['grants'][-1]['grant_id'] != current['grants'][-1]['grant_id']:
+            raise SystemExit('attempt does not own the outstanding grant')
         config = invocation['config']
         fetch = OpenRouterFetch(Path(plan['key_source_root']) / plan['key_file'])
         verifier = GenerationSettlement(plan['evidence_root'], fetch, provider_name=config['provider_display_name'],
@@ -75,10 +85,20 @@ def main(argv):
         proof = verifier(json.loads(json.dumps(bundle)))
         if not verified_matches(proof, bundle['ledger_after']):
             raise SystemExit('provider proof does not match the proposed settlement; ledger untouched')
-        after = ledger.settle(bundle, verifier=lambda _b: proof)
+        if state == 'unknown':
+            after = ledger.reconcile_held(bundle, proof)
+        else:
+            after = ledger.settle(bundle, verifier=lambda _b: proof)
         grant = after['grants'][-1]
-        print(json.dumps(dict(state=grant['state'], settled_nano_usd=grant['settled_nano_usd'],
+        print(json.dumps(dict(state=grant['state'], settled_nano_usd=grant['settled_nano_usd'], reconciled_from=state,
                               ledger_hash=canonical_hash(after), proof_sha256=proof.proof_sha256), indent=1))
+        if grant['state'] == 'settled' and state == 'unknown':
+            late = dict(schema_version=1, kind='mcpbench.hosted-late-settlement', grant_id=grant['grant_id'],
+                        ledger_hash=canonical_hash(after), proposed_grant_hash=canonical_hash(bundle['ledger_after']['grants'][-1]),
+                        proof_sha256=proof.proof_sha256, settlement_verified=True)
+            fd = os.open(attempt / 'evaluator/evidence/hosted-settled-late.json', os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+            with os.fdopen(fd, 'wb') as stream:
+                stream.write(canonical_bytes(late))
         if grant['state'] != 'settled':
             raise SystemExit('settlement not committed')
     if adopt:

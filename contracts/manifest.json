@@ -167,7 +167,7 @@
   "hosted_v1": {
     "schema_file": "hosted/v1/schema.json",
     "schema_id": "https://mcpbench.local/contracts/hosted/v1/schema.json",
-    "schema_sha256": "636f84c266837696332ee7cdd7e33046f57b58a8d0d4dbaddd719b65f1735f10",
+    "schema_sha256": "82223b09b95d9d32e5f41c4749115f65b09dea66b97825b744597eadb2d66c5d",
     "entrypoints": [
       "HostedConfig",
       "HostedAdmission",

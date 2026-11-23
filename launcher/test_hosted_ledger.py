@@ -68,6 +68,25 @@ class LedgerTests(unittest.TestCase):
                     admission=deepcopy(self.admission);admission.update(ledger_hash=canonical_hash(after),grant_id='next-grant',attempt_id='next-attempt')
                     with self.assertRaises(LedgerError):ledger.reserve(self.config,admission)
 
+    def test_held_grant_reconciles_only_with_matching_proof(self):
+        bundle=load_file(ROOT/'bundle.example.json')
+        with HostedLedger.create(self.root,key_ref=self.key) as ledger:
+            ledger.reserve(self.config,self.admission)
+            held=ledger.settle(bundle)  # no host proof inside the window
+            self.assertEqual(held['grants'][-1]['state'],'unknown')
+            grant=bundle['ledger_after']['grants'][-1]
+            wrong=VerifiedSettlement(grant_id=grant['grant_id'],settled_nano_usd=grant['settled_nano_usd']+1,
+                                     request_ids=grant['request_ids'],generation_ids=grant['generation_ids'],proof_sha256='0'*64)
+            for proof in (None,True,wrong):
+                with self.subTest(proof=proof),self.assertRaises(LedgerError):ledger.reconcile_held(bundle,proof)
+            self.assertEqual(ledger.snapshot(),held)
+            after=ledger.reconcile_held(bundle,fictional_verifier(bundle))
+            self.assertEqual(after['grants'][-1],grant)
+            self.assertEqual(after['sequence'],held['sequence']+1)
+            with self.assertRaises(LedgerError):ledger.reconcile_held(bundle,fictional_verifier(bundle))
+        with HostedLedger.open(self.root,key_ref=self.key) as ledger:
+            self.assertEqual(ledger.snapshot()['grants'][-1]['state'],'settled')
+
     def test_plan_reservation_commits_nothing_until_commit(self):
         with HostedLedger.create(self.root,key_ref=self.key) as ledger:
             before,reserved,grant=ledger.plan_reservation(self.config,self.admission)

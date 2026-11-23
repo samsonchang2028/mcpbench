@@ -200,8 +200,16 @@ func (c *Client) decode(ctx context.Context, body []byte, status int, id, call s
 		}
 	}
 	if u["identity_evidence_hash"] == nil {
-		u["identity_missing_reason"] = "identity_unavailable"
-		u["provider_missing_reason"] = "identity_unavailable"
+		reason := "identity_unavailable"
+		// Generation records can be published minutes after the completion
+		// (BUG-063). With a collector, a generation ID and the pinned model, the
+		// identity is pending: host settlement must verify provider, endpoint pin
+		// and exact charge before the attempt can be comparison-valid.
+		if c.identity != nil && u["generation_id"] != nil && model == "openai/gpt-oss-20b" {
+			reason = "identity_pending"
+		}
+		u["identity_missing_reason"] = reason
+		u["provider_missing_reason"] = reason
 	}
 	if model != "" && model != "openai/gpt-oss-20b" || u["provider_slug"] != nil && u["provider_slug"] != c.config["provider_slug"] {
 		issues = append(issues, "route_drift")
@@ -238,7 +246,7 @@ func (c *Client) decode(ctx context.Context, body []byte, status int, id, call s
 		}
 		return out, u, nil
 	}
-	if u["identity_evidence_hash"] == nil || !pok || !ook || !tok {
+	if (u["identity_evidence_hash"] == nil && u["identity_missing_reason"] != "identity_pending") || !pok || !ook || !tok {
 		return out, u, nil
 	}
 	if status != 200 {

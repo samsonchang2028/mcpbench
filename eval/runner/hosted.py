@@ -228,14 +228,17 @@ def hosted_metrics(bundle):
 def join_evaluation(evaluation, bundle, streams, *, settlement_verified=False):
     """Preserve database/answer/task outcome; hosted validity is only a conjunct.
 
-    Agent-reported costs are unverified observations. Comparison eligibility
-    additionally requires host-verified settlement (T044 provider proof).
+    Agent-reported costs are unverified observations (cost basis says so until
+    host proof). Host-verified settlement (T044 provider proof, live or late
+    via reconciliation) is enforced by the export, the single comparison
+    authority, so a settlement delayed by a lagging generation record (BUG-063)
+    can still be proven after the attempt without rewriting this evaluation.
     """
     result = deepcopy(evaluation)
     eligible, metrics = False, None
     try:
         join_core(bundle,streams)
-        eligible = settlement_verified is True and bundle['result']['comparison_valid'] and bundle['result']['trace_complete']
+        eligible = bool(bundle['result']['comparison_valid'] and bundle['result']['trace_complete'])
         metrics = hosted_metrics(bundle)
     except (ValueError,KeyError,TypeError):
         pass

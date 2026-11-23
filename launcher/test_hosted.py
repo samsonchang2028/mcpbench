@@ -159,7 +159,10 @@ class HostedTests(unittest.TestCase):
                 final=launcher.run(backend.task,backend.fixture,dict(mapping=deepcopy(backend.mapping),idempotency_key=backend.scope.idempotency_key),{'database.json':b'{}','controller.pgpass':b'fictional-controller','grader.pgpass':b'fictional-grader'})
                 evaluation=Artifacts(launcher.paths['evaluator']).read(final['outputs']['evaluation'],'EvaluationResult')
                 self.assertTrue(final['original_pass'])
-                self.assertFalse(evaluation['comparison_valid'])
+                # BUG-063: settlement is enforced by the export, not the evaluation;
+                # the cost basis and the ledger hold still say unverified.
+                self.assertTrue(evaluation['comparison_valid'])
+                self.assertTrue(evaluation['metrics']['cost_basis'].startswith('agent-reported unverified'))
                 grant=ledger.snapshot()['grants'][0]
                 self.assertEqual((grant['state'],grant['settled_nano_usd'],grant['outstanding_nano_usd']),('unknown',0,grant['granted_nano_usd']))
                 settled=launcher.files.load('evidence/hosted-settled.json')

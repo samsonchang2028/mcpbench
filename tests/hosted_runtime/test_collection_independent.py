@@ -127,8 +127,11 @@ class CollectionIndependent(unittest.TestCase):
         evaluation = example('evaluation-result')
         evaluation.update(task_success=False,db_oracle_pass=False,answer_pass=False,overall_status='failed')
         before = deepcopy(evaluation)
+        # BUG-063: settlement is enforced by the export, not baked into the evaluation;
+        # the unverified cost basis is still labelled.
         unverified, _ = join_evaluation(deepcopy(evaluation),self.bundle,self.streams)
-        self.assertFalse(unverified['comparison_valid'])
+        self.assertTrue(unverified['comparison_valid'])
+        self.assertTrue(unverified['metrics']['cost_basis'].startswith('agent-reported unverified'))
         result, metrics = join_evaluation(evaluation,self.bundle,self.streams,settlement_verified=True)
         self.assertTrue(result['comparison_valid'])
         self.assertFalse(result['task_success'])
