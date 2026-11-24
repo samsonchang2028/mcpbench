@@ -29,12 +29,12 @@
   },
   "embedder_config_sha256": "bfefeccb7abaadf81c859321491b344c269e3739f62abfe400481a2fc5afaba5",
   "embedder_use": "production_precomputed_lookup",
-  "held_out_queries": "not included: held-out query vectors are added only after T039 publishes docs/benchmark/PREREGISTRATION.md, producing a new index hash",
-  "index_bytes": 62594,
+  "held_out_queries": "included: held-out query vectors added after T039 published docs/benchmark/PREREGISTRATION.md, for held-out task files registered there by sha256",
+  "index_bytes": 75170,
   "index_file": "catalog/v1/ten-tool.prod-index.json",
   "index_format": "mcpbench-index-v1-query-vectors",
-  "index_sha256": "838223be20f3af547b181a7e3811f09f4ca37874b9f4c46aec0bd54190f56fe7",
-  "inputs_sha256": "85c4538aeebb593608326b4ae985095254f98b06702171f94dbf4e26df1ddf18",
+  "index_sha256": "f16230605887b1726595b3728fd29234522d8200a3df10d81b1b78ac6697e453",
+  "inputs_sha256": "c5af134559ee086ebd3d62ae51a99ac67ff65de706d07362e9d7fb0e25e1e553",
   "kind": "mcpbench.index-manifest",
   "memory_measurement": "UNRUN: T028 requires index memory measured after fresh T007 admission",
   "notice": "Built with the pinned production embedder sentence-transformers/all-MiniLM-L6-v2 (revision and file hashes in internal/retrieval/embed/production.json). Tool and query vectors were precomputed offline by tools/embedder; the Go agent only looks query vectors up by SHA-256 and any unseen query fails as index_stale with no fallback.",
@@ -47,6 +47,12 @@
         "baseline-invoice",
         "draft-invoice-001",
         "smoke-invoice"
+      ]
+    },
+    {
+      "query_sha256": "1e24c04fe30b457dab1778c8e0d693d65a15696ad799fc57bfdb71696e10d731",
+      "task_ids": [
+        "draft-workshop-invoice"
       ]
     },
     {
@@ -65,6 +71,18 @@
       "query_sha256": "d58887ac1a4fc9ded30f479a9893b4f595432479bb98d2a2ce200834cae08d21",
       "task_ids": [
         "baseline-project"
+      ]
+    },
+    {
+      "query_sha256": "e7a0711dcb6b05c1192bd280c6e209eaa3e9c02d20cf3ca228e2facd3f40edb5",
+      "task_ids": [
+        "find-advisory-timesheet"
+      ]
+    },
+    {
+      "query_sha256": "eb16039ba3ddbe62549bf6bb796c80531bacc6f69f6b25337e210adde4f70ef9",
+      "task_ids": [
+        "customer-project-id"
       ]
     }
   ],
@@ -119,5 +137,5 @@
   "tools_sha256": "673775f6af63b4e7c1b76edbd8449523c524bd2303d935c304178d366944b3b9",
   "vector_storage": "in_process",
   "vectors_file": "catalog/v1/ten-tool.prod-vectors.json",
-  "vectors_sha256": "589d820fb076040479ceb3ede1bbabbf3c6664b5ce559f4a1cb319d7f97fa1fd"
+  "vectors_sha256": "30fdeadb21927d4af2d98f6d5da2e1ffb00dcd554875144bb3df285e52c2c3c2"
 }

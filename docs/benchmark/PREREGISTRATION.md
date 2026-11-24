@@ -94,3 +94,26 @@ tasks, not billing work in general.
 ## 7. Deviations
 
 None at publication.
+
+
+## Addendum A — campaign index hashes (2026-11-23, after publication, before any held-out attempt)
+
+Built after this file was committed (`8b191ea`) with the `--held-out-after
+docs/benchmark/PREREGISTRATION.md` gate in `catalog-build` and `tools/embedder`, which admit a
+held-out task only when its file SHA-256 above is registered here. Pinned packages from
+`uv.lock` (group `embed`) after a fresh resource admission; the build ran with sockets refused.
+Every tool vector and every development query vector is byte-identical to the pilot indexes;
+exactly three held-out query vectors were added per index. No held-out task has been run.
+
+| Index | index_sha256 | bytes | vectors_sha256 | queries |
+|---|---|---|---|---|
+| `catalog/v1/ten-tool.prod-index.json` | `f16230605887b1726595b3728fd29234522d8200a3df10d81b1b78ac6697e453` | 75170 | `30fdeadb21927d4af2d98f6d5da2e1ffb00dcd554875144bb3df285e52c2c3c2` | 7 |
+| `catalog/scaled/100.prod-index.json` | `33297aa8a5367081dd06e80ba931505e4f0e7c34f901eda86b85e1f09deb3d9b` | 481070 | `db7538f45f33bc846d5a69ac4828d9b45bf0f569227f6f00a1318cbf74804fde` | 7 |
+| `catalog/scaled/1000.prod-index.json` | `88836dbf3ce925e90c83c3c66ff8849171538a531a1946c32dcdb496e4a1991d` | 4534630 | `f087f4581b4761ee621f0fe2aee7e3d13ba78f5b8fd194c8bbce481b02270904` | 7 |
+
+The campaign runner (`scripts/t034-campaign/run_t034.py`) refuses to start unless these exact
+hashes match the committed indexes:
+
+<!-- campaign-indexes
+{"catalog/scaled/100.prod-index.json": "33297aa8a5367081dd06e80ba931505e4f0e7c34f901eda86b85e1f09deb3d9b", "catalog/scaled/1000.prod-index.json": "88836dbf3ce925e90c83c3c66ff8849171538a531a1946c32dcdb496e4a1991d", "catalog/v1/ten-tool.prod-index.json": "f16230605887b1726595b3728fd29234522d8200a3df10d81b1b78ac6697e453"}
+-->

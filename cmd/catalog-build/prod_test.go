@@ -9,6 +9,8 @@ import (
 	"testing"
 )
 
+const campaignTasks = "eval/fixtures/v1/tasks/*.json,contracts/v1/*task*.example.json,eval/fixtures/heldout-v1/tasks/*.json"
+
 var prodSpecs = []string{"catalog/v1/ten-tool", "catalog/scaled/10", "catalog/scaled/100", "catalog/scaled/1000"}
 
 // Every committed production index rebuilds byte-for-byte from its committed
@@ -17,13 +19,27 @@ func TestCommittedProdArtifactsReproduce(t *testing.T) {
 	t.Chdir(root) // task globs and manifest paths are repo-relative
 	dir := t.TempDir()
 	for _, p := range prodSpecs {
-		if code, out := runCLI(t, "verify", "--index", p+".prod-index.json", "--catalog", p+".snapshot.json", "--embedder", "prod",
-			"--vectors", p+".prod-vectors.json", "--manifest", p+".prod-index.manifest.json"); code != 0 {
+		// Campaign indexes (T039 Addendum A) were built with the registered held-out
+		// prompts; they reproduce only through the same preregistration gate.
+		var mf manifest
+		mraw, _ := os.ReadFile(p + ".prod-index.manifest.json")
+		if err := json.Unmarshal(mraw, &mf); err != nil {
+			t.Fatal(err)
+		}
+		gate := []string{}
+		queries := 4
+		if strings.HasPrefix(mf.HeldOutQueries, "included:") {
+			gate = []string{"--tasks", campaignTasks, "--held-out-after", "docs/benchmark/PREREGISTRATION.md"}
+			queries = 7
+		}
+		with := func(args ...string) []string { return append(args, gate...) }
+		if code, out := runCLI(t, with("verify", "--index", p+".prod-index.json", "--catalog", p+".snapshot.json", "--embedder", "prod",
+			"--vectors", p+".prod-vectors.json", "--manifest", p+".prod-index.manifest.json")...); code != 0 {
 			t.Fatalf("verify %s: %d %s", p, code, out)
 		}
 		out := filepath.Join(dir, filepath.Base(p)+".json")
-		if code, msg := runCLI(t, "build", "--catalog", p+".snapshot.json", "--embedder", "prod", "--vectors", p+".prod-vectors.json",
-			"--out", out); code != 0 {
+		if code, msg := runCLI(t, with("build", "--catalog", p+".snapshot.json", "--embedder", "prod", "--vectors", p+".prod-vectors.json",
+			"--out", out)...); code != 0 {
 			t.Fatal(msg)
 		}
 		a, _ := os.ReadFile(out)
@@ -37,12 +53,13 @@ func TestCommittedProdArtifactsReproduce(t *testing.T) {
 			t.Fatal(err)
 		}
 		in := filepath.Join(dir, filepath.Base(p)+".inputs.json")
-		if code, msg := runCLI(t, "embed-inputs", "--catalog", p+".snapshot.json", "--out", in); code != 0 {
+		if code, msg := runCLI(t, with("embed-inputs", "--catalog", p+".snapshot.json", "--out", in)...); code != 0 {
 			t.Fatal(msg)
 		}
 		ib, _ := os.ReadFile(in)
 		if sum(ib) != m.InputsSHA256 || m.EmbedderUse != "production_precomputed_lookup" || !m.SemanticFindings ||
-			m.IndexFormat != "mcpbench-index-v1-query-vectors" || len(m.Queries) != 4 || !strings.Contains(m.HeldOutQueries, "T039") ||
+			m.IndexFormat != "mcpbench-index-v1-query-vectors" || len(m.Queries) != queries ||
+			(queries == 4 && !strings.Contains(m.HeldOutQueries, "T039")) || (queries == 7 && !strings.Contains(m.HeldOutQueries, "PREREGISTRATION.md")) ||
 			m.IndexBytes > 5<<20 {
 			t.Fatalf("%s manifest: %+v", p, m)
 		}

@@ -7,7 +7,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -112,8 +111,10 @@ func heldOutNoticeText() string {
 	if !heldOutIncluded() {
 		return heldOutNotice
 	}
-	raw, _ := os.ReadFile(heldOutAfter)
-	return "included: held-out query vectors added after publication of " + filepath.ToSlash(heldOutAfter) + " (sha256 " + sum(raw) + ")"
+	// A fixed statement: the gate already binds each held-out task by file hash, and
+	// the preregistration legitimately grows (addenda) after the indexes are built.
+	return "included: held-out query vectors added after T039 published docs/benchmark/PREREGISTRATION.md, " +
+		"for held-out task files registered there by sha256"
 }
 
 // developmentQueries reads task files matching the comma-separated globs. Only

@@ -194,3 +194,11 @@ Registration and agent use (2026-11-20): the pin is registered byte-identically 
 non-development embedder label only if it equals this identity. `agent.LoadIndex`
 loads a production index with its lookup-only query embedder, or a development
 index. A query with no stored vector fails as `index_stale` before any routing call.
+
+Campaign rebuild (T039 Addendum A, 2026-11-23): `catalog/v1/ten-tool`, `catalog/scaled/100` and
+`catalog/scaled/1000` production indexes were rebuilt with `--held-out-after
+docs/benchmark/PREREGISTRATION.md` (both `catalog-build` and `tools/embedder` gate held-out
+tasks on their registered file SHA-256). Tool vectors and the four development query vectors
+are byte-identical; three held-out query vectors were added. New index hashes are registered
+in `docs/benchmark/PREREGISTRATION.md` Addendum A (`f1623060…`, `33297aa8…`, `88836dbf…`);
+the pilot used the earlier hashes in the table above. `catalog/scaled/10` is unchanged and unused.
