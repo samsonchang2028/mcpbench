@@ -1,0 +1,96 @@
+# MCPBench campaign preregistration (T039)
+
+Published 2026-11-23 at commit `1d3b3e3170afc56644124b08b54b38e250cea3c7`, before any held-out
+task was run, debugged, embedded into an index or used for any choice. Committing this file is
+the publication. Anything not fixed here is decided by the frozen protocol
+(`docs/benchmark/RETRIEVAL_PROTOCOL.md`, protocol v1 plus amendment v1.1) or reported as a
+deviation. Addendum A (index hashes) is appended after publication and before the first
+held-out attempt, as the protocol requires.
+
+## 1. Question
+
+How do four MCP tool-exposure strategies (full context, semantic top-k, hybrid BM25 + vector,
+hierarchical domain routing) compare on task success, tokens, latency and cost as the tool
+catalog grows from 10 to 100 to 1000 tools, with equal permissions, fixtures, model, settings
+and budgets? No winner is assumed.
+
+## 2. Frozen identities
+
+| Item | Value |
+|---|---|
+| Model / route | `openai/gpt-oss-20b` via OpenRouter, `provider.only=[amazon-bedrock/eu-west-1]`, `allow_fallbacks=false`, `require_parameters=true`, ZDR, `data_collection=deny` |
+| Provenance rule | generation `provider_name` = pinned endpoint's listed provider, successful final `endpoint_id` pinned (`9dd64d3e-4b3f-4cf0-b045-35a2c5e1c821`), host-verified settlement (BUG-059/063). The region is request-pinned and cannot be proven (records report `data_region: global`). |
+| Hosted settings | `HostedConfig` frozen-settings hash `b823f5a5c361a8ea4b99099692af7d75165753fffa26308b6899c6a9b0d1f911` (context 8192, completion 1024, reasoning low, temperature 0, 8 model requests, 12 tool calls, 1 transient retry, 120 s per call, 300 s per task) |
+| Protocol | `contracts/retrieval/v1/protocol.json` sha256 `b103edbf88fbf587ff23365969ea9be2d48089f36de3bb309c807b78c69e2445` + amendment v1.1 (single-string `domain_ids`, commit `0c3a013`) |
+| Embedder | production `sentence-transformers/all-MiniLM-L6-v2` pin, config sha256 `bfefeccb7abaadf81c859321491b344c269e3739f62abfe400481a2fc5afaba5`; query vectors precomputed, lookup-only in the agent |
+| Catalogs | 10: `contracts/v1/catalog.json` sha256 `64e6b0ec54b2242747373ef1a567d9ec8c59f033f47c02afbe715d184a31ae36`; 100: served catalog `5a8fadd425cb66c75785cc179d51f72bf48e9bf13b9dbc64b2b632c95ba3ee53`; 1000: served catalog `434f2f926c197680ffc5632d16291ec579c1a3b80ede184dcea38eae2ad6ca66` (scaled catalogs nest 10 ⊂ 100 ⊂ 1000; extra tools are typed safe mocks) |
+| Fixture | `eval/fixtures/v1/fixture.json` sha256 `d44eb33a0fbdb08b735af1b159bd67a1bbbd262ff31e0bddcc9c175ede8b5c15` (synthetic; seed hash `8303fb14…`) |
+| Held-out corpus | `eval/fixtures/heldout-v1/manifest.json` sha256 `e274aa29727ebaf7b0c2ac96adf537687f45cafa030929002d2b17a346b977f0` |
+| Campaign manifest | `docs/benchmark/campaign/t034-v1.json` sha256 `1c2bc6780d5e2147ce9ae8ba778e8f35a5e6fec907c9d873bb648042f842e351` (canonical hash `b3e73cd3bf98489393e91d074ebd88dbda978585e2e5cb9088a34725ec6beebc`) |
+
+## 3. Tasks (held-out, hash-assigned)
+
+Three new families, split `held_out` by `split_for` (salted SHA-256 rule), on the frozen fixture,
+with the same principals, permitted tools and budgets as their development counterparts. Every
+expected answer is re-derived from the seed by independent predicates (`eval/fixtures/heldout.py`).
+
+| task_id | kind | file sha256 |
+|---|---|---|
+| `draft-workshop-invoice` | draft invoice, drafter, 10 tools | `9d9f37fb7d0c76ea35d3079ce35b226eccdaacb98d5e826ed5b3d25a80a998be` |
+| `customer-project-id` | read project ID, reader, 9 tools | `43ff48e7cff02d1362822ca7863a1cbd7eeacf1e340dbee3942c2b0873cc08ad` |
+| `find-advisory-timesheet` | read timesheet IDs, reader, 9 tools | `fcacd2fc3a26eacf46a649ee576374c90c3193a81c44bfa4641bfeb29ffcd5d7` |
+
+Limitation registered now: three tasks on one small synthetic fixture. Results describe these
+tasks, not billing work in general.
+
+## 4. Design and counts (T026 attempt-count rule)
+
+- Cells per task and catalog size: `full_context` (no k) + `semantic_top_k`, `hybrid`,
+  `hierarchical` at k ∈ {3, 5, 10} = 10 configurations; × 3 sizes × 3 tasks = **90 cells**.
+- Rule inputs from the T033 pilot (development only): per-attempt wall-clock p90 = 137 s
+  (median 106 s, 70 start-to-start gaps); per-cell spend p90 ≤ $0.000196 (hierarchical's pilot
+  cost covered only its failing routing call, so the largest p90 of any strategy at the same
+  size is used for it). Safety factor 1.25 → 171 s and ≤ $0.000245 per attempt.
+- Window: 24 h wall-clock (user, 2026-11-23); spend bound: key remaining $4.9933437.
+- r = largest value in [3, 10] that fits both: 24 h / 171 s = 505 attempts → **r = 5**
+  (450 attempts, est. 21.4 h, est. spend ≤ $0.11). Secondary k values are therefore kept.
+- **Order:** 5 blocks (one per repetition); each block contains every cell exactly once,
+  shuffled with `random.Random(20261124 + block)`; serial execution in manifest order; run IDs
+  `run-t034-001…450`. Every attempt gets a fresh 60 s resource admission and its own reset,
+  isolated database schema and fenced lifecycle.
+
+## 5. Execution rules and exclusions
+
+- Every planned attempt is a row. No attempt is re-run, replaced or dropped. Quarantined,
+  timed-out, overflowed or interrupted attempts are retained with their reasons.
+- A held grant is reconciled only through the host verifiers (`reconcile_attempt.py`,
+  `reconcile_lost.py`) before the next attempt; nothing is spent around a blocked ledger.
+- **Analysis set:** rows with `comparison_valid = true` (evaluator verdict, host-verified
+  settlement live or late, frozen-config match, verified routing, complete trace).
+- **Stop rule:** the campaign stops and is documented (never silently patched) if (a) remaining
+  key budget falls below the remaining estimate, (b) an infrastructure defect invalidates
+  more than 10 % of a block, or (c) a provider or route change makes the pin unverifiable.
+  Resuming after a fix requires a dated, versioned amendment here; completed rows stay.
+- No held-out prompt, answer or trace is used for any implementation, prompt, k or index
+  choice. A leaked held-out task is retired and reported, never replaced.
+
+## 6. Analysis plan (T037)
+
+- **Primary:** task success per strategy × catalog size at k = 5, with Wilson 95 % intervals
+  over comparison-valid attempts, and paired differences against `full_context` on shared
+  (task, repetition) pairs with percentile bootstrap 95 % intervals (seed 20261124,
+  10 000 resamples, per-cell seeds `sha256(seed:key)[:16]` as implemented in `analysis/`).
+- **Secondary:** k sensitivity (3/5/10) per ranked strategy; prompt/completion/reasoning
+  tokens, model calls, wall-clock latency and host-verified cost (medians, paired median
+  differences); context-overflow and failure-code rates by cell; routing outcomes for
+  hierarchical.
+- **Sensitivity:** the primary table recomputed counting every non-comparison-valid attempt
+  as a failure.
+- **Interpretation:** descriptive. No strategy is called better unless its paired 95 %
+  interval excludes zero, and even then only for that task set, catalog size and model.
+  Many comparisons are made; no multiplicity-adjusted claims are offered. Energy is not
+  metered; region is request-pinned, not proven.
+
+## 7. Deviations
+
+None at publication.
