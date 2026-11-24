@@ -58,10 +58,13 @@ def registration(mapping, scope, fixture, task=None):
     require(mapping['tenant_id'] == fixture['tenant_id'], 'wrong tenant')
     if task is not None:
         validate_task_fixture(task, fixture)
-        require(task['task_id'] in {'smoke-invoice', 'baseline-invoice', 'baseline-project', 'baseline-time'},
-                'unregistered task')
-        require(canonical_hash(task) == canonical_hash(load_file(
-            FIXTURE_ROOT / 'tasks' / (task['task_id'] + '.json'))), 'task differs from frozen corpus')
+        # One registry: frozen development v1 + held-out v1 (T039), each validated.
+        from eval.fixtures.heldout import HELDOUT_TASKS, registered_tasks, task_path, validate_heldout_corpus
+        require(task['task_id'] in registered_tasks(), 'unregistered task')
+        if task['task_id'] in HELDOUT_TASKS:
+            validate_heldout_corpus()
+        require(canonical_hash(task) == canonical_hash(load_file(task_path(task['task_id']))),
+                'task differs from frozen corpus')
         require(mapping['principal_id'] == task['principal_id'] and
                 set(mapping['allowed_tools']) == set(task['permitted_tools']) and
                 mapping['workflow_kind'] == task['expected_state']['kind'], 'wrong permissions')

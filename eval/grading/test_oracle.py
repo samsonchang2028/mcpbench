@@ -326,3 +326,14 @@ class SameInvoiceTest(unittest.TestCase):
         self.assertFalse(same_invoice(dict(saved, total_cents=25001), saved))
         self.assertFalse(same_invoice(dict(saved, extra=1), saved))
         self.assertFalse(same_invoice(dict(saved, created_at='not-a-time'), saved))
+
+
+class HeldoutCorpusTest(unittest.TestCase):
+    def test_heldout_corpus_and_registry(self):
+        from eval.fixtures.heldout import HELDOUT_TASKS, registered_tasks, task_path, validate_heldout_corpus
+        self.assertEqual(validate_heldout_corpus()['tasks'], 3)
+        self.assertTrue(set(HELDOUT_TASKS) <= registered_tasks())
+        for task_id in HELDOUT_TASKS:
+            self.assertTrue(task_path(task_id).is_file())
+        with self.assertRaises(Exception):
+            task_path('not-a-task')

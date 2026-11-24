@@ -120,9 +120,10 @@ def hosted_main(path, *, live=False, retrieval=None):
                 verifiers=dict(proofs=proofs,settlement_verifier=settlement)
             else:
                 operator=load_operator(path)
-            if operator['task_id'] not in {'smoke-invoice','baseline-invoice','baseline-project','baseline-time'}:
+            from eval.fixtures.heldout import registered_tasks, task_path
+            if operator['task_id'] not in registered_tasks():
                 raise ValueError('unregistered_task')
-            task=load_file(ROOT/'eval/fixtures/v1/tasks'/(operator['task_id']+'.json'))
+            task=load_file(task_path(operator['task_id']))
             fixture=load_file(ROOT/'eval/fixtures/v1/fixture.json')
             run_id='run-'+secrets.token_hex(12);attempt='attempt-'+secrets.token_hex(12)
             if live and 'planned_run' in plan:

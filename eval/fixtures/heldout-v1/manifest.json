@@ -1,0 +1,18 @@
+{
+  "dataset_id": "fictional-billing-heldout",
+  "dataset_version": "1",
+  "files": {
+    "tasks/customer-project-id.json": "43ff48e7cff02d1362822ca7863a1cbd7eeacf1e340dbee3942c2b0873cc08ad",
+    "tasks/draft-workshop-invoice.json": "9d9f37fb7d0c76ea35d3079ce35b226eccdaacb98d5e826ed5b3d25a80a998be",
+    "tasks/find-advisory-timesheet.json": "fcacd2fc3a26eacf46a649ee576374c90c3193a81c44bfa4641bfeb29ffcd5d7"
+  },
+  "fixture_sha256": "d44eb33a0fbdb08b735af1b159bd67a1bbbd262ff31e0bddcc9c175ede8b5c15",
+  "schema_version": 1,
+  "seed_hash": "8303fb14daf4ae93b75a9df9b2faa56ff9f28ab2d0c489689e9159ad848f9c78",
+  "split": "held_out",
+  "tasks": {
+    "customer-project-id": "baseline9-reader",
+    "draft-workshop-invoice": "baseline10",
+    "find-advisory-timesheet": "baseline9-reader"
+  }
+}
