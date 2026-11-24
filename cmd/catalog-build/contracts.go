@@ -184,7 +184,7 @@ func manifestFor(s index.Snapshot, snapRaw []byte, snapFile, indexFile string, i
 	if info != nil && id == embed.Production() {
 		m.AdmissionArtifact = admissionArtifact
 		m.EmbedderUse = "production_precomputed_lookup"
-		m.HeldOutQueries = heldOutNotice
+		m.HeldOutQueries = heldOutNoticeText()
 		m.InputsSHA256, m.VectorsFile, m.VectorsSHA256 = info.inputsSHA, info.vectorsFile, info.vectorsSHA
 		m.Queries = info.queries
 		m.SemanticFindings = true

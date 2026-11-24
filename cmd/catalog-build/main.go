@@ -106,6 +106,7 @@ func parse(fs *flag.FlagSet, args []string, required ...string) error {
 type prodFlags struct{ vectors, tasks *string }
 
 func addProd(fs *flag.FlagSet) prodFlags {
+	heldOutFlag(fs)
 	return prodFlags{fs.String("vectors", "", "precomputed vectors file (required with --embedder prod)"),
 		fs.String("tasks", defaultTasks, "comma-separated task file globs for --embedder prod (development split only)")}
 }
@@ -247,8 +248,8 @@ func cmdBuild(args []string, stdout, stderr io.Writer) error {
 	fmt.Fprintf(stdout, "index %s sha256=%s bytes=%d tools=%d embedder=%s config_sha256=%s\n", *out, idx.SHA256(),
 		len(idx.Bytes()), len(idx.ToolIDs()), id.ModelID, id.ConfigSHA256)
 	if info != nil {
-		fmt.Fprintf(stdout, "format=%s queries=%d vectors_sha256=%s inputs_sha256=%s held_out_included=false\n",
-			idx.Format(), len(info.queries), info.vectorsSHA, info.inputsSHA)
+		fmt.Fprintf(stdout, "format=%s queries=%d vectors_sha256=%s inputs_sha256=%s held_out_included=%t\n",
+			idx.Format(), len(info.queries), info.vectorsSHA, info.inputsSHA, heldOutIncluded())
 	}
 	return nil
 }

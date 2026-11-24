@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -95,6 +96,26 @@ type inputs struct {
 	TaskFiles       []taskFile      `json:"task_files"`
 }
 
+// heldOutAfter is the published docs/benchmark/PREREGISTRATION.md path. Empty
+// (default): only development prompts are read. Set (T039 Addendum A): a held-out
+// task is included only if that file exists and lists the task file's exact
+// SHA-256, so no held-out prompt can enter an index before publication.
+var heldOutAfter string
+
+func heldOutFlag(fs *flag.FlagSet) {
+	fs.StringVar(&heldOutAfter, "held-out-after", "", "published PREREGISTRATION.md; include held-out tasks it registers by file sha256")
+}
+
+func heldOutIncluded() bool { return heldOutAfter != "" }
+
+func heldOutNoticeText() string {
+	if !heldOutIncluded() {
+		return heldOutNotice
+	}
+	raw, _ := os.ReadFile(heldOutAfter)
+	return "included: held-out query vectors added after publication of " + filepath.ToSlash(heldOutAfter) + " (sha256 " + sum(raw) + ")"
+}
+
 // developmentQueries reads task files matching the comma-separated globs. Only
 // split and task_id are decoded first; a prompt is decoded only for a
 // development task, so a held-out prompt is never read into the build.
@@ -116,6 +137,14 @@ func developmentQueries(globs string, warn io.Writer) ([]inputQuery, []excludedT
 	sort.Strings(files)
 	byText := map[string]*inputQuery{}
 	excluded, used := []excludedTask{}, []taskFile{}
+	var prereg string
+	if heldOutIncluded() {
+		b, err := readLimited(heldOutAfter, 1<<20)
+		if err != nil {
+			return nil, nil, nil, fmt.Errorf("%w: held-out gate: %v", errUsage, err)
+		}
+		prereg = string(b)
+	}
 	for _, f := range files {
 		raw, err := readLimited(f, 1<<20)
 		if err != nil {
@@ -129,7 +158,8 @@ func developmentQueries(globs string, warn io.Writer) ([]inputQuery, []excludedT
 		if err := json.Unmarshal(raw, &head); err != nil || head.SchemaVersion != 1 || head.TaskID == "" || head.Split == "" {
 			return nil, nil, nil, fmt.Errorf("%w: task file %s lacks schema_version 1, task_id or split", index.ErrInvalid, f)
 		}
-		if head.Split != developmentSplit {
+		registered := head.Split == "held_out" && prereg != "" && strings.Contains(prereg, sum(raw))
+		if head.Split != developmentSplit && !registered {
 			excluded = append(excluded, excludedTask{File: filepath.ToSlash(f), Split: head.Split, TaskID: head.TaskID})
 			fmt.Fprintf(warn, "embed-inputs: excluded task %s (%s): split %q is not development; its prompt was not read\n",
 				head.TaskID, f, head.Split)
@@ -173,7 +203,7 @@ func buildInputs(snapRaw []byte, c retrieval.Catalog, globs string, warn io.Writ
 		DocumentRule: "retrieval.ToolDocument exactly, UTF-8, no prefix", Embedder: toSorted(embed.Production()),
 		ExcludedTasks: excluded, Format: inputsFormat, Queries: qs,
 		QueryRule:      "AgentRequest.prompt (task prompt) exactly, UTF-8, no prefix; development split only",
-		SplitsIncluded: []string{developmentSplit}, TaskFiles: used,
+		SplitsIncluded: splitsIncluded(), HeldOutIncluded: heldOutIncluded(), TaskFiles: used,
 	}
 	for _, t := range c.Tools {
 		doc, err := retrieval.ToolDocument(t)
@@ -196,6 +226,7 @@ func cmdEmbedInputs(args []string, stdout, stderr io.Writer) error {
 	fs := flag.NewFlagSet("embed-inputs", flag.ContinueOnError)
 	cat := fs.String("catalog", "", "catalog snapshot path")
 	tasks := fs.String("tasks", defaultTasks, "comma-separated task file globs (development split only is used)")
+	heldOutFlag(fs)
 	out := fs.String("out", "", "embedding inputs output path")
 	if err := parse(fs, args, "catalog", "out"); err != nil {
 		return err
@@ -211,8 +242,8 @@ func cmdEmbedInputs(args []string, stdout, stderr io.Writer) error {
 	if err := writeAtomic(*out, raw); err != nil {
 		return err
 	}
-	fmt.Fprintf(stdout, "inputs %s sha256=%s documents=%d queries=%d excluded_tasks=%d held_out_included=false\n",
-		*out, sum(raw), len(in.Documents), len(in.Queries), len(in.ExcludedTasks))
+	fmt.Fprintf(stdout, "inputs %s sha256=%s documents=%d queries=%d excluded_tasks=%d held_out_included=%t\n",
+		*out, sum(raw), len(in.Documents), len(in.Queries), len(in.ExcludedTasks), heldOutIncluded())
 	return nil
 }
 
@@ -273,4 +304,11 @@ func buildProd(snapRaw []byte, c retrieval.Catalog, vectorsPath, globs string, l
 		return nil, nil, err
 	}
 	return idx, info, nil
+}
+
+func splitsIncluded() []string {
+	if heldOutIncluded() {
+		return []string{developmentSplit, "held_out"}
+	}
+	return []string{developmentSplit}
 }
