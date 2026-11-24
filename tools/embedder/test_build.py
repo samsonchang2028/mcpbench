@@ -186,3 +186,32 @@ class ModelTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HeldOutGateTest(unittest.TestCase):
+    def test_gate(self):
+        import hashlib, json, tempfile
+        from pathlib import Path
+        from tools.embedder import build as b
+        with tempfile.TemporaryDirectory() as d:
+            task = Path(d) / 'held.json'
+            task.write_bytes(json.dumps({'split': 'held_out'}).encode())
+            sha = hashlib.sha256(task.read_bytes()).hexdigest()
+            doc = {'held_out_included': True, 'splits_included': ['development', 'held_out'],
+                   'task_files': [{'file': str(task), 'sha256': sha}]}
+            prereg = Path(d) / 'prereg.md'
+            try:
+                b.HELD_OUT_AFTER = None
+                with self.assertRaises(b.EmbedderError):
+                    b._check_held_out_gate(doc)
+                prereg.write_text('nothing registered')
+                b.HELD_OUT_AFTER = prereg
+                with self.assertRaises(b.EmbedderError):
+                    b._check_held_out_gate(doc)
+                prereg.write_text(f'| held | `{sha}` |')
+                b._check_held_out_gate(doc)
+                task.write_bytes(b'{"split":"held_out","x":1}')
+                with self.assertRaises(b.EmbedderError):
+                    b._check_held_out_gate(doc)
+            finally:
+                b.HELD_OUT_AFTER = None

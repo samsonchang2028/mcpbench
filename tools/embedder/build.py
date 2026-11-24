@@ -94,6 +94,30 @@ def read_model_files(model_dir: Path, config: dict) -> dict[str, bytes]:
     return out
 
 
+# Published docs/benchmark/PREREGISTRATION.md (T039 Addendum A) or None: held-out
+# queries are embedded only when every held-out task file is registered there.
+HELD_OUT_AFTER: Path | None = None
+
+
+def _check_held_out_gate(doc: dict) -> None:
+    if HELD_OUT_AFTER is None:
+        raise EmbedderError("held-out queries need --held-out-after PREREGISTRATION.md")
+    if doc.get("splits_included") != ["development", "held_out"]:
+        raise EmbedderError("held-out inputs must declare splits development + held_out")
+    prereg = HELD_OUT_AFTER.read_text(encoding="utf-8")
+    held = 0
+    for entry in doc.get("task_files") or []:
+        raw = Path(entry["file"]).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != entry["sha256"]:
+            raise EmbedderError("task file changed since inputs were generated")
+        if json.loads(raw).get("split") == "held_out":
+            held += 1
+            if entry["sha256"] not in prereg:
+                raise EmbedderError("held-out task file not registered in the preregistration")
+    if held == 0:
+        raise EmbedderError("held_out_included without any held-out task file")
+
+
 def read_inputs(path: Path, identity: dict) -> tuple[bytes, list[dict], list[dict]]:
     raw = path.read_bytes()
     if len(raw) > MAX_INPUTS_BYTES:
@@ -101,7 +125,9 @@ def read_inputs(path: Path, identity: dict) -> tuple[bytes, list[dict], list[dic
     doc = json.loads(raw)
     if doc.get("format") != INPUTS_FORMAT:
         raise EmbedderError(f"inputs format {doc.get('format')!r} != {INPUTS_FORMAT}")
-    if doc.get("held_out_included") is not False or doc.get("splits_included") != ["development"]:
+    if doc.get("held_out_included") is True:
+        _check_held_out_gate(doc)
+    elif doc.get("held_out_included") is not False or doc.get("splits_included") != ["development"]:
         raise EmbedderError("inputs must contain development-split queries only (held_out_included false)")
     if doc.get("embedder") != identity:
         raise EmbedderError("inputs were generated for another embedder identity")
@@ -236,7 +262,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--inputs", required=True, type=Path)
     ap.add_argument("--out", required=True, type=Path)
     ap.add_argument("--model-dir", type=Path, default=None)
+    ap.add_argument("--held-out-after", type=Path, default=None,
+                    help="published PREREGISTRATION.md; admits held-out queries it registers by task file sha256")
     args = ap.parse_args(argv)
+    global HELD_OUT_AFTER
+    HELD_OUT_AFTER = args.held_out_after
     try:
         with _NoNetwork():
             data, summary = build(args.inputs, args.model_dir or default_model_dir())
