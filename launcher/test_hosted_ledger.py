@@ -103,6 +103,17 @@ class LedgerTests(unittest.TestCase):
         with HostedLedger.open(self.root,key_ref=self.key) as ledger:
             self.assertEqual(ledger.snapshot()['grants'][-1]['state'],'settled')
 
+    def test_mixed_lost_response_requires_verified_generations(self):
+        from launcher.hosted_ledger import held_snapshot
+        with HostedLedger.create(self.root,key_ref=self.key) as ledger:
+            _,reserved,_=ledger.reserve(self.config,self.admission)
+            proposed=deepcopy(reserved);proposed['grants'][-1].update(request_ids=['request-1','request-lost'],generation_ids=['gen-1'])
+            held=held_snapshot(reserved,proposed);ledger._commit(held)
+            grant=held['grants'][-1]
+            with self.assertRaises(LedgerError):ledger.reconcile_lost(grant['grant_id'],10,'a'*64)
+            after=ledger.reconcile_lost(grant['grant_id'],10,'a'*64,verified_generations=True)
+            self.assertEqual((after['grants'][-1]['state'],after['grants'][-1]['settled_nano_usd'],after['grants'][-1]['generation_ids']),('settled',10,['gen-1']))
+
     def test_plan_reservation_commits_nothing_until_commit(self):
         with HostedLedger.create(self.root,key_ref=self.key) as ledger:
             before,reserved,grant=ledger.plan_reservation(self.config,self.admission)

@@ -287,7 +287,7 @@ class HostedLedger:
         self._commit(after)
         return deepcopy(after)
 
-    def reconcile_lost(self, grant_id, settled_nano_usd, proof_sha256):
+    def reconcile_lost(self, grant_id, settled_nano_usd, proof_sha256, *, verified_generations=False):
         """Settle a held grant whose response was lost (no generation ids).
 
         Only for the last grant, held 'unknown' with no generation ids; the caller
@@ -297,7 +297,10 @@ class HostedLedger:
         """
         current = self.snapshot()
         grant = current['grants'][-1]
-        _require(grant['state'] == 'unknown' and grant['grant_id'] == grant_id and not grant['generation_ids'])
+        # Mixed attempts (some replies lost, others with generation ids) are allowed
+        # only when the caller host-verified every generation id's record (BUG-073).
+        _require(grant['state'] == 'unknown' and grant['grant_id'] == grant_id
+                 and (not grant['generation_ids'] or verified_generations is True))
         _require(type(settled_nano_usd) is int and 0 <= settled_nano_usd <= grant['granted_nano_usd'])
         _require(isinstance(proof_sha256, str) and len(proof_sha256) == 64)
         settled = dict(deepcopy(grant), state='settled', settled_nano_usd=settled_nano_usd, outstanding_nano_usd=0)

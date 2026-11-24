@@ -40,8 +40,9 @@ def main(argv):
         next((run_root / 'attempts').glob('run-*'))
     result = attempt / 'agent-output/transport/hosted-result.json'
     usage = json.loads(result.read_text())['usage']
-    if not usage or any(u['generation_id'] is not None for u in usage) or not any(u['status'] == 'unknown' for u in usage):
+    if not usage or not any(u['status'] == 'unknown' and u['generation_id'] is None for u in usage):
         raise SystemExit('not a lost-response attempt; use reconcile_attempt.py')
+    known = [u for u in usage if u['generation_id'] is not None]
     age = time.time() - result.stat().st_mtime
     if age < MIN_AGE_S:
         raise SystemExit(f'attempt ended {int(age)} s ago; wait at least {MIN_AGE_S} s for provider usage')
@@ -50,9 +51,37 @@ def main(argv):
     with HostedLedger.open(Path(plan['ledger_root']), key_ref=plan['key_ref']) as ledger:
         current = ledger.snapshot()
         grant = current['grants'][-1]
-        if grant['state'] != 'unknown' or grant['generation_ids'] or grant['run_id'] != plan.get('planned_run', {}).get('run_id', grant['run_id']):
+        if grant['state'] != 'unknown' or grant['run_id'] != plan.get('planned_run', {}).get('run_id', grant['run_id']):
             raise SystemExit('last grant is not this attempt\'s held lost-response grant')
         prior = sum(g['settled_nano_usd'] for g in current['grants'][:-1])
+        # Mixed attempt (BUG-073): verify every reply that has a generation record
+        # exactly as GenerationSettlement does (identity, BYOK, endpoint pin, charge).
+        from launcher.hosted_evidence import ENDPOINT_ID, final_endpoint
+        config = json.loads((attempt / 'agent-input/transport/request.json').read_text())['config']
+        pin = Path(plan['ledger_root']) / 'endpoint-pin.json'
+        pinned = json.loads(pin.read_text())['endpoint_id'] if pin.exists() else None
+        verified, lookups = 0, []
+        for u in known:
+            status, body, peer = fetch('/api/v1/generation?id=' + u['generation_id'])
+            if status != 200:
+                raise SystemExit('generation record unavailable; ledger untouched')
+            data = _parse(body)
+            name = 'generation-' + hashlib.sha256(u['generation_id'].encode()).hexdigest()[:32] + '.body'
+            _write_new(directory / name, body)
+            if (data.get('id') != u['generation_id'] or data.get('model') != plan['model_id'] or data.get('is_byok') is not False
+                    or data.get('provider_name') != config['provider_display_name']):
+                raise SystemExit('generation identity mismatch; ledger untouched')
+            endpoint = final_endpoint(data, config['provider_display_name'])
+            if pinned is not None and endpoint != pinned:
+                raise SystemExit('endpoint pin mismatch; ledger untouched')
+            charged = nano_ceil(data['total_cost'])
+            if charged != u['cost_nano_usd']:
+                raise SystemExit('generation charge mismatch; ledger untouched')
+            verified += charged
+            lookups.append(dict(generation_id=u['generation_id'], file=name, sha256=hashlib.sha256(body).hexdigest(),
+                                tls_peer_sha256=peer, charged_nano_usd=charged))
+        if sorted(u['generation_id'] for u in known) != sorted(grant['generation_ids']):
+            raise SystemExit('grant generation ids differ from the attempt; ledger untouched')
         readings = []
         for i in range(READINGS):
             if i:
@@ -67,13 +96,14 @@ def main(argv):
         if len(values) != 1:
             raise SystemExit('key usage still changing; ledger untouched')
         delta = values.pop() - prior
-        if not 0 <= delta <= grant['granted_nano_usd']:
-            raise SystemExit('key usage outside [prior, prior + grant]; ledger untouched')
+        if not verified <= delta <= grant['granted_nano_usd']:
+            raise SystemExit('key usage outside [prior + verified charges, prior + grant]; ledger untouched')
         record = dict(schema_version=1, kind='mcpbench.hosted-lost-response-proof', grant_id=grant['grant_id'],
                       request_ids=grant['request_ids'], prior_settled_nano_usd=prior, settled_nano_usd=delta,
-                      attempt_age_s=int(age), readings=readings)
+                      attempt_age_s=int(age), readings=readings, verified_generation_charges_nano_usd=verified,
+                      lost_response_charge_nano_usd=delta - verified, lookups=lookups)
         _write_new(directory / 'proof.json', canonical_bytes(record))
-        after = ledger.reconcile_lost(grant['grant_id'], delta, canonical_hash(record))
+        after = ledger.reconcile_lost(grant['grant_id'], delta, canonical_hash(record), verified_generations=bool(known))
         print(json.dumps(dict(state=after['grants'][-1]['state'], settled_nano_usd=delta, ledger_hash=canonical_hash(after),
                               proof_sha256=canonical_hash(record)), indent=1))
     return 0
