@@ -95,6 +95,14 @@ tasks, not billing work in general.
 
 None at publication.
 
+- **Deviation 1 (2026-11-23, before any held-out attempt; BUG-072).** A development-only
+  check after Addendum A showed the agent never filled `final_answer.record_ids`, so every
+  read task was graded a wrong answer regardless of the reply. Fixed in the agent (identical
+  for every strategy): with no saved draft, `record_ids` are the business IDs in the final
+  answer text that the agent received as a `*_id` value in a successful tool result during the
+  run. The grader, tasks, budgets and analysis plan are unchanged. Found and verified on
+  development tasks only; no held-out prompt, trace or result was used.
+
 
 ## Addendum A — campaign index hashes (2026-11-23, after publication, before any held-out attempt)
 
