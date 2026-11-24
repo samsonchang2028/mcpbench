@@ -114,6 +114,52 @@ class LedgerTests(unittest.TestCase):
             after=ledger.reconcile_lost(grant['grant_id'],10,'a'*64,verified_generations=True)
             self.assertEqual((after['grants'][-1]['state'],after['grants'][-1]['settled_nano_usd'],after['grants'][-1]['generation_ids']),('settled',10,['gen-1']))
 
+    def test_verified_prefix_cache_skips_only_byte_identical_rows(self):
+        # BUG-076: reopening re-validated every historical snapshot (quadratic).
+        import launcher.hosted_ledger as module
+        bundle=load_file(ROOT/'bundle.example.json')
+        with HostedLedger.create(self.root,key_ref=self.key) as ledger:
+            ledger.reserve(self.config,self.admission)
+            after=ledger.settle(bundle,verifier=fictional_verifier)
+        self.assertEqual((self.root/'verified.json').stat().st_mode&0o777,0o600)
+        calls=[]
+        original=module.validate
+        module.validate=lambda name,value:(calls.append(name),original(name,value))[1]
+        try:
+            with HostedLedger.open(self.root,key_ref=self.key) as ledger:
+                self.assertEqual(ledger.snapshot(),after)
+        finally:
+            module.validate=original
+        self.assertEqual(calls,['HostedLedger'])  # only the row committed after the last snapshot
+        db=sqlite3.connect(self.root/'ledger.sqlite')
+        raw=db.execute('SELECT body FROM snapshots WHERE sequence=1').fetchone()[0]
+        db.execute('UPDATE snapshots SET body=? WHERE sequence=1',(raw.replace(b'"sequence":1',b'"sequence": 1'),));db.commit();db.close()
+        with self.assertRaises(LedgerError):HostedLedger.open(self.root,key_ref=self.key)
+
+    def test_cache_removal_reverifies_and_corrupt_cache_fails_closed(self):
+        with HostedLedger.create(self.root,key_ref=self.key) as ledger:
+            _,reserved,_=ledger.reserve(self.config,self.admission)
+        (self.root/'verified.json').unlink()
+        with HostedLedger.open(self.root,key_ref=self.key) as ledger:
+            self.assertEqual(ledger.snapshot(),reserved)
+        self.assertTrue((self.root/'verified.json').exists())
+        (self.root/'verified.json').write_bytes(b'{broken')
+        with self.assertRaises(LedgerError):HostedLedger.open(self.root,key_ref=self.key)
+
+    def test_unstarted_reservation_settles_at_zero_only_when_reserved(self):
+        bundle=load_file(ROOT/'bundle.example.json')
+        with HostedLedger.create(self.root,key_ref=self.key) as ledger:
+            _,reserved,grant=ledger.reserve(self.config,self.admission)
+            with self.assertRaises(LedgerError):ledger.reconcile_unstarted('other-grant','0'*64)
+            after=ledger.reconcile_unstarted(grant['grant_id'],'0'*64)
+            self.assertEqual((after['grants'][-1]['state'],after['grants'][-1]['settled_nano_usd']),('settled',0))
+            with self.assertRaises(LedgerError):ledger.reconcile_unstarted(grant['grant_id'],'0'*64)
+        root=Path(self.temp.name)/'settled-first'
+        with HostedLedger.create(root,key_ref=self.key) as ledger:
+            ledger.reserve(self.config,self.admission)
+            ledger.settle(bundle)  # held unknown: unstarted path must refuse
+            with self.assertRaises(LedgerError):ledger.reconcile_unstarted(grant['grant_id'],'0'*64)
+
     def test_plan_reservation_commits_nothing_until_commit(self):
         with HostedLedger.create(self.root,key_ref=self.key) as ledger:
             before,reserved,grant=ledger.plan_reservation(self.config,self.admission)

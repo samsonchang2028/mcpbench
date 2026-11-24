@@ -146,9 +146,34 @@ hashes match the committed indexes:
   runner exited on a transient DNS failure (`gaierror`) in its pre-launch credit check,
   before attempt 28 was admitted or reserved; that check now retries transport errors (10 ×
   30 s) and still fails closed on any other error. Attempts 1-27 keep their recorded
-  outcomes (11, 12, 27 stay quarantined; 15 stays interrupted by a non-MCPBench swap event);
+  outcomes (11, 12, 27 stay quarantined; for 15 see the correction below);
   nothing is re-run, dropped or reordered. Agent, evaluator and grader code and the frozen
   settings are unchanged; the evaluator image digest changes only because it copies
   `contracts/`, whose ControlChain rule runs on the host launcher alone (per-attempt
   digests are in each `journal/transport.json`). Analysis reports the analysis set and the all-attempt sensitivity
   set; rows before and after this fix are distinguishable by order (≤ 27 / ≥ 28).
+  *Correction (2026-11-24):* attempt 15's first try (plan `t034-20261124-0159`) was killed by
+  the swap supervisor during pre-launch evidence collection (02:00:06Z): no run directory, no
+  ledger reservation, no model call. The runner resumes by skipping only attempts that have a
+  run directory, so at the 02:39Z resume it executed attempt 15 for the first time (plan
+  `t034-20261124-0241`, settled $0.0000694), after attempt 27 and before 28. No attempt ran
+  twice. Rule made explicit: a pre-launch abort with no run directory and no grant is *not
+  started* and runs on resume; its order index is unchanged, its execution position is noted.
+- **Deviation 4 (2026-11-24, campaign stopped after attempt 167; BUG-076, BUG-077).** Opening the
+  shared ledger re-validated every historical snapshot (each holds all grants), so cost grew
+  quadratically: about 14 s per open at 260 grants, several opens per launch. The delay between
+  the admission key check and agent start grew from about 10 s (attempt 1) to more than 60 s, the
+  agent's frozen key-freshness bound, so `run-t034-167`'s agent rejected its invocation before
+  creating a model client (exit 2, no output) and the runner stopped on the held reservation at
+  09:50Z. Fixes: (1) the ledger keeps a verified-prefix cache of per-row (sequence, hash,
+  SHA-256 of the stored bytes); rows byte-identical to fully verified rows skip re-validation,
+  any changed or removed cached row fails closed, and new rows are fully verified (open:
+  13.9 s → 0.13 s); (2) `reconcile_unstarted.py` settles at exactly $0 a still-reserved grant
+  whose agent exited non-zero with an empty output directory, when three stable key readings
+  equal the prior settled total. Attempt 167 is retained as a failed, comparison-invalid row
+  and settled at $0 (key usage = prior settled total = 22 036 770 nano-USD). The agent's
+  freshness bound, the frozen settings and agent/evaluator/grader code are unchanged. The
+  campaign was down for about 7 h; the remaining 283 attempts take about 11 h, so it
+  finishes past the 24 h window (§ r rule). The window was the planning input for r, not a
+  stop rule; r = 5 and all 450 attempts are kept. Before/after rows are distinguishable by
+  order (≤ 167 / ≥ 168).

@@ -104,7 +104,8 @@ def reconcile(run_id, *, wait_s=1500, every_s=60):
     while time.monotonic() < deadline:
         # Generation-record proof first; a lost response (no generation id) can
         # only be proven from stable key usage (reconcile_lost.py waits for lag).
-        for tool in ('reconcile_attempt.py', 'reconcile_lost.py'):
+        # An agent that never created a model client settles at zero (BUG-077).
+        for tool in ('reconcile_attempt.py', 'reconcile_lost.py', 'reconcile_unstarted.py'):
             r = subprocess.run([str(ROOT / '.venv/bin/python'), str(ROOT / 'scripts/t044-probe' / tool), str(root)],
                                cwd=ROOT, capture_output=True, text=True, env={'PATH': '/usr/bin:/bin', 'PYTHONPATH': str(ROOT)})
             if r.returncode == 0 and not ledger_blocked():

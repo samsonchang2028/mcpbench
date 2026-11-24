@@ -7,6 +7,8 @@ provider lifetime key limit is an independent required safeguard.
 """
 from copy import deepcopy
 import fcntl
+import hashlib
+import json
 import os
 from pathlib import Path
 import sqlite3
@@ -18,6 +20,10 @@ from eval.runner.artifacts import Artifacts
 
 LIMIT = 10_000_000_000
 TRANCHE = 'mcpbench-hosted-initial-10usd'
+# Verified-prefix cache (BUG-076): per-row (sequence, hash, sha256(raw body)) of
+# rows this verifier already fully checked. Unchanged bytes skip re-validation;
+# any difference in, or removal of, a cached row fails closed.
+CACHE, CACHE_NEXT = 'verified.json', '.verified-next'
 
 
 class LedgerError(ValueError):
@@ -141,14 +147,55 @@ class HostedLedger:
         self.db.execute('PRAGMA busy_timeout=0')
         _require(self.db.execute('PRAGMA integrity_check').fetchone() == ('ok',))
 
+    def _load_cache(self):
+        path = self.root/CACHE
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            return []
+        _require(stat.S_ISREG(info.st_mode) and info.st_uid == os.getuid() and
+                 stat.S_IMODE(info.st_mode) == 0o600 and info.st_nlink == 1)
+        try:
+            doc = json.loads(path.read_bytes())
+        except ValueError:
+            raise LedgerError('hosted_ledger_unavailable') from None
+        _require(isinstance(doc, dict) and set(doc) == {'schema_version','key_ref','tranche_id','rows'}
+                 and doc['schema_version'] == 1 and doc['key_ref'] == self.key_ref and doc['tranche_id'] == TRANCHE
+                 and isinstance(doc['rows'], list))
+        return doc['rows']
+
+    def _store_cache(self, rows):
+        raw = json.dumps(dict(schema_version=1, key_ref=self.key_ref, tranche_id=TRANCHE, rows=rows),
+                         separators=(',', ':')).encode()
+        temporary = self.root/CACHE_NEXT
+        try:
+            temporary.unlink()  # stale from a crash; the exclusive ledger lock is held
+        except FileNotFoundError:
+            pass
+        fd = os.open(temporary, os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW, 0o600)
+        with os.fdopen(fd, 'wb') as stream:
+            stream.write(raw); stream.flush(); os.fsync(stream.fileno())
+        os.replace(temporary, self.root/CACHE)
+
     def snapshot(self):
-        _require(self.db is not None)
+        _require(self.db is not None and self.lock is not None)
         tip = load_bytes((self.root/'tip.json').read_bytes())
         _require(set(tip) == {'key_ref','tranche_id','sequence','hash'} and tip['key_ref'] == self.key_ref and tip['tranche_id'] == TRANCHE)
-        previous = None
+        cached = self._load_cache()
+        previous = previous_raw = None
+        seen = []
         rows = self.db.execute('SELECT sequence,hash,body FROM snapshots ORDER BY sequence')
-        latest = None
-        for sequence, digest, raw in rows:
+        for index, (sequence, digest, raw) in enumerate(rows):
+            raw = bytes(raw)
+            entry = [sequence, digest, hashlib.sha256(raw).hexdigest()]
+            if index < len(cached):
+                # Byte-identical to a row this verifier fully checked before.
+                _require(cached[index] == entry and sequence == index)
+                previous, previous_raw = None, raw
+                seen.append(entry)
+                continue
+            if previous is None and previous_raw is not None:
+                previous = load_bytes(previous_raw)
             value = load_bytes(raw)
             validate('HostedLedger', value)
             _require(sequence == value['sequence'] == (0 if previous is None else previous['sequence']+1))
@@ -166,8 +213,13 @@ class HostedLedger:
                     _require(bool(old) and ((old[-1]['state']=='reserved' and new[-1]['state'] in {'settled','unknown'})
                              or (old[-1]['state']=='unknown' and new[-1]['state']=='settled'
                                  and new[-1]['grant_id']==old[-1]['grant_id'])))
-            previous = latest = value
-        _require(latest is not None and tip['sequence'] == latest['sequence'] and tip['hash'] == canonical_hash(latest))
+            previous, previous_raw = value, raw
+            seen.append(entry)
+        _require(seen and len(seen) >= len(cached))
+        latest = previous if previous is not None else load_bytes(previous_raw)
+        _require(tip['sequence'] == latest['sequence'] and tip['hash'] == canonical_hash(latest))
+        if len(seen) > len(cached):
+            self._store_cache(seen)
         return deepcopy(latest)
 
     def _commit(self, value):
@@ -304,6 +356,26 @@ class HostedLedger:
         _require(type(settled_nano_usd) is int and 0 <= settled_nano_usd <= grant['granted_nano_usd'])
         _require(isinstance(proof_sha256, str) and len(proof_sha256) == 64)
         settled = dict(deepcopy(grant), state='settled', settled_nano_usd=settled_nano_usd, outstanding_nano_usd=0)
+        after = dict(deepcopy(current), sequence=current['sequence']+1, previous_hash=canonical_hash(current),
+                     grants=deepcopy(current['grants'][:-1]) + [settled])
+        validate('HostedLedger', after)
+        self._commit(after)
+        return deepcopy(after)
+
+    def reconcile_unstarted(self, grant_id, proof_sha256):
+        """Settle at zero a reservation whose agent never created a model client.
+
+        Only for the last grant, still 'reserved' (settlement never ran) with no
+        request or generation ids; the caller (reconcile_unstarted.py) must have
+        host-proven that the agent wrote no events or calls and that the dedicated
+        key's stable usage equals the prior settled total (BUG-077). Never automatic.
+        """
+        current = self.snapshot()
+        grant = current['grants'][-1] if current['grants'] else None
+        _require(grant is not None and grant['state'] == 'reserved' and grant['grant_id'] == grant_id
+                 and not grant['generation_ids'] and not grant['request_ids'])
+        _require(isinstance(proof_sha256, str) and len(proof_sha256) == 64)
+        settled = dict(deepcopy(grant), state='settled', settled_nano_usd=0, outstanding_nano_usd=0)
         after = dict(deepcopy(current), sequence=current['sequence']+1, previous_hash=canonical_hash(current),
                      grants=deepcopy(current['grants'][:-1]) + [settled])
         validate('HostedLedger', after)
