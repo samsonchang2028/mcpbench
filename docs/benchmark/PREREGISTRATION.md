@@ -125,3 +125,12 @@ hashes match the committed indexes:
 <!-- campaign-indexes
 {"catalog/scaled/100.prod-index.json": "33297aa8a5367081dd06e80ba931505e4f0e7c34f901eda86b85e1f09deb3d9b", "catalog/scaled/1000.prod-index.json": "88836dbf3ce925e90c83c3c66ff8849171538a531a1946c32dcdb496e4a1991d", "catalog/v1/ten-tool.prod-index.json": "f16230605887b1726595b3728fd29234522d8200a3df10d81b1b78ac6697e453"}
 -->
+
+- **Deviation 2 (2026-11-24, campaign stopped after attempt 5; BUG-073).** Attempt
+  `run-t034-005` mixed two settled replies with one lost reply; no reconciliation path
+  accepted that mix, so the runner stopped on a blocked ledger as designed. The host-side
+  reconciler was extended (each generation verified exactly as in settlement; the stable
+  key-usage delta must lie in [verified charges, grant]) and attempt 5 settled at exactly its
+  two verified charges ($0.00007897; the lost reply was not billed). No attempt was re-run,
+  dropped or reordered; agent, evaluator, grader and images are unchanged; the campaign
+  resumed at attempt 6. Stop rule (b) was not triggered (one attempt affected, retained).
