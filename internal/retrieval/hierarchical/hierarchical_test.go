@@ -267,7 +267,9 @@ func TestInvalidRouting(t *testing.T) {
 		{"empty_args", ReasonMalformedArguments, raw(``)},
 		{"array_args", ReasonMalformedArguments, raw(`["invoices"]`)},
 		{"null_ids", ReasonMalformedArguments, raw(`{"domain_ids":null}`)},
-		{"string_ids", ReasonMalformedArguments, raw(`{"domain_ids":"invoices"}`)},
+		{"empty_string_ids", ReasonMalformedArguments, raw(`{"domain_ids":""}`)},
+		{"padded_string_ids", ReasonMalformedArguments, raw(`{"domain_ids":" invoices"}`)},
+		{"string_unknown_domain", ReasonUnknownDomain, raw(`{"domain_ids":"invoices,items"}`)},
 		{"number_items", ReasonMalformedArguments, raw(`{"domain_ids":[1]}`)},
 		{"extra_key", ReasonMalformedArguments, raw(`{"domain_ids":["invoices"],"reason":"x"}`)},
 		{"key_case", ReasonMalformedArguments, raw(`{"Domain_IDs":["invoices"]}`)},
@@ -491,5 +493,20 @@ func TestDeterminism(t *testing.T) {
 	y, ry, _ := mustNew(t, idx, &scripted{resp: call("customers", "invoices")}, PrimaryK).SelectRouted(context.Background(), retrievaltest.Request(retrievaltest.Drafter()))
 	if !reflect.DeepEqual(x.Trace.ExposedIDs, y.Trace.ExposedIDs) || !reflect.DeepEqual(rx.ChosenDomains, ry.ChosenDomains) {
 		t.Fatal("selection depends on routed domain order")
+	}
+}
+
+// Protocol v1.1 amendment: a single domain sent as a bare string routes exactly
+// like the one-element array form.
+func TestSingleStringDomainAmendment(t *testing.T) {
+	idx := buildIndex(t)
+	for _, args := range []string{`{"domain_ids":"invoices"}`, `{"domain_ids":["invoices"]}`} {
+		t.Run(args, func(t *testing.T) {
+			r := &scripted{resp: RouteResponse{Calls: []ToolCall{{Name: RoutingTool, Arguments: json.RawMessage(args)}}, Usage: testUsage}}
+			_, rt, err := mustNew(t, idx, r, PrimaryK).SelectRouted(context.Background(), retrievaltest.Request(retrievaltest.Drafter()))
+			if err != nil || len(rt.ChosenDomains) != 1 || rt.ChosenDomains[0] != "invoices" {
+				t.Fatalf("err=%v routing=%+v", err, rt)
+			}
+		})
 	}
 }

@@ -276,7 +276,21 @@ func decodeArguments(raw json.RawMessage) ([]string, bool) {
 		return nil, false
 	}
 	v, found := obj[RoutingArgument]
-	if !found || len(obj) != 1 || !bytes.HasPrefix(bytes.TrimSpace(v), []byte("[")) {
+	if !found || len(obj) != 1 {
+		return nil, false
+	}
+	// Protocol v1.1 amendment (2026-11-23, development pilot evidence): the live
+	// model sends a single domain as a bare string; it is read as a one-element
+	// list. Every other non-array form stays malformed; the ID is still checked
+	// against offered/authorized domains by the caller.
+	if trimmed := bytes.TrimSpace(v); bytes.HasPrefix(trimmed, []byte(`"`)) {
+		var one string
+		if json.Unmarshal(trimmed, &one) != nil || one == "" || strings.TrimSpace(one) != one {
+			return nil, false
+		}
+		return []string{one}, true
+	}
+	if !bytes.HasPrefix(bytes.TrimSpace(v), []byte("[")) {
 		return nil, false
 	}
 	var ids []string

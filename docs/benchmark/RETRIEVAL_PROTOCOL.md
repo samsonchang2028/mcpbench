@@ -323,3 +323,22 @@ Recorded where protocol v1 is silent; protocol.json is unchanged.
   indexes still report `false`. Only development prompts have stored query
   vectors, so a held-out prompt fails as `index_stale` until the T039 index is
   built.
+
+## Amendment v1.1 — hierarchical routing argument form (2026-11-23, user approved)
+
+Evidence (development split only, before T039 and before any held-out access): all 18
+hierarchical attempts of the T033 pilot failed routing, and three development diagnostics
+(`artifacts/private/t039-diag-*`) classified the rejection value-free as
+`malformed_arguments`, shape `object{domain_ids:string(single_token)}`: the live
+`openai/gpt-oss-20b` (Amazon Bedrock) sends one domain as a bare string instead of a
+one-element array. This is an argument-format mismatch, not a routing decision.
+
+Amendment: `{"domain_ids": "<id>"}` is read exactly as `{"domain_ids": ["<id>"]}`. The string
+must be non-empty with no surrounding whitespace; the ID is then checked as before (offered,
+authorized, known), so e.g. `"invoices,items"` is `unknown_domain`. Every other rule is
+unchanged: exactly one `select_domains` call, no text beside it, exactly one key, arrays of
+1–2 unique IDs, no retry, no fallback. `protocol_id` stays `mcpbench-retrieval-v1` because no
+index-, scoring- or catalog-relevant parameter changed; the amendment is identified by this
+section and the code change (`internal/retrieval/hierarchical/route.go`, test
+`TestSingleStringDomainAmendment`). Pilot results before the amendment are not reported as a
+comparison (as for all pilot results).
