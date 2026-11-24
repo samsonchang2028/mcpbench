@@ -134,3 +134,21 @@ hashes match the committed indexes:
   two verified charges ($0.00007897; the lost reply was not billed). No attempt was re-run,
   dropped or reordered; agent, evaluator, grader and images are unchanged; the campaign
   resumed at attempt 6. Stop rule (b) was not triggered (one attempt affected, retained).
+- **Deviation 3 (2026-11-24, campaign stopped after attempt 27; BUG-074, BUG-075).** The
+  launcher and the ControlChain contract held each post-agent evaluator container's host wall
+  clock (including container start and teardown) to the 5 s per-operation timeout. At catalog
+  size 1000, 3 of 8 finalize steps took 5.24-6.02 s (sizes 10/100: at most 4.0 s), so
+  `run-t034-011`, `-012` and `-027` were quarantined *after* grading and host-verified
+  settlement. That defect is catalog-size-correlated and on course to invalidate more than
+  10 % of block 1, so stop rule (b) applies. Fix: the host wall-clock check uses the same
+  10 s step allowance the transport already gave settle-grade/finalize (BUG-070);
+  `operation_timeout_ms` still bounds each operation inside the evaluator. Separately the
+  runner exited on a transient DNS failure (`gaierror`) in its pre-launch credit check,
+  before attempt 28 was admitted or reserved; that check now retries transport errors (10 ×
+  30 s) and still fails closed on any other error. Attempts 1-27 keep their recorded
+  outcomes (11, 12, 27 stay quarantined; 15 stays interrupted by a non-MCPBench swap event);
+  nothing is re-run, dropped or reordered. Agent, evaluator and grader code and the frozen
+  settings are unchanged; the evaluator image digest changes only because it copies
+  `contracts/`, whose ControlChain rule runs on the host launcher alone (per-attempt
+  digests are in each `journal/transport.json`). Analysis reports the analysis set and the all-attempt sensitivity
+  set; rows before and after this fix are distinguishable by order (≤ 27 / ≥ 28).

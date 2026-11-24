@@ -42,9 +42,18 @@ def require(ok, code):
         raise SystemExit(code)
 
 
-def credits_ok():
-    from budget import spend_allowed
-    return spend_allowed(KEY)
+def credits_ok(attempts=10, wait_s=30):
+    # Runs before admission, reservation or any attempt artifact, so a transient
+    # transport failure (e.g. DNS gaierror, BUG-075) is retried, never assumed.
+    from budget import BudgetUnavailable, spend_allowed
+    for i in range(attempts):
+        try:
+            return spend_allowed(KEY)
+        except BudgetUnavailable as exc:
+            if 'transport error' not in str(exc) or i == attempts - 1:
+                raise
+            print(json.dumps(dict(credits_check_retry=i + 1, error=str(exc))), file=sys.stderr, flush=True)
+            time.sleep(wait_s)
 
 
 def db_ready():

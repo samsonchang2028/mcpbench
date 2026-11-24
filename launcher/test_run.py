@@ -179,7 +179,7 @@ class LauncherTests(unittest.TestCase):
                         elif scenario == 'expired':
                             fixture.clock.now += 31
                         elif scenario == 'overdue':
-                            fixture.clock.now += 6
+                            fixture.clock.now += 11
                             return Outcome(0, True, 'exited', None, fixture.clock.now)
                         elif scenario == 'quota':
                             fixture.launcher.quota = lambda: (_ for _ in ()).throw(ValueError('artifact_limit'))
@@ -207,6 +207,24 @@ class LauncherTests(unittest.TestCase):
                     self.assertFalse((root/'journal/control-chain.json').exists())
                 finally:
                     fixture.doCleanups()
+
+    def test_slow_finalize_within_step_allowance_completes(self):
+        # BUG-074: a 1000-tool finalize container took 5.2-6.0 s wall clock.
+        execute, seen = self.transport.execute, []
+        def slow(child, phase, paths, timeout, quota):
+            observed = execute(child, phase, paths, timeout, quota)
+            if child == 'evaluator' and phase == 'finalize':
+                seen.append(timeout)
+                self.clock.now += 6
+                return Outcome(observed.returncode, True, 'exited', None, self.clock.now)
+            return observed
+        self.transport.execute = slow
+        result = self.run_attempt()
+        self.assertEqual(result['action'], 'complete')
+        record = Artifacts(self.launcher.root).load('journal/finalize-exit.json', 'ProcessExit')
+        self.assertGreater(record['duration_ms'], 5000)
+        self.assertEqual(len(seen), 1)
+        self.assertLessEqual(seen[0], 10)
 
     def test_real_artifact_capacity_preserves_reserved_failure_evidence(self):
         from eval.runner.artifacts import ArtifactError

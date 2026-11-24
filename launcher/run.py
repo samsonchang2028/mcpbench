@@ -114,8 +114,9 @@ class Launcher:
         self.quota()
         start=self.mono()
         # settle-grade/finalize scale with catalog evidence (a 1000-tool finalize
-        # takes ~4.4-5 s, BUG-070); both stay within the 30 s post-agent window.
-        outcome = self.transport.execute('evaluator', phase, self.paths, self.remaining(30 if phase=='prepare' else 10), self.quota)
+        # takes ~4.4-6 s, BUG-070/BUG-074); both stay within the 30 s post-agent window.
+        allowance = 30 if phase == 'prepare' else 10
+        outcome = self.transport.execute('evaluator', phase, self.paths, self.remaining(allowance), self.quota)
         quota_failed = False
         try:
             self.quota()
@@ -170,7 +171,10 @@ class Launcher:
         if current is not None:
             self.floor = max(self.floor, result['budget']['elapsed_ms'])
             self.remaining(30)
-            if record['duration_ms'] > request['budget']['operation_timeout_ms']:
+            # The child's wall clock includes container start and teardown, so it
+            # is held to the same step allowance as the transport (BUG-074);
+            # operation_timeout_ms still bounds each evaluator operation inside.
+            if record['duration_ms'] > allowance * 1000:
                 raise ValueError('evaluator_deadline')
         if result['action'] in {'quarantine','blocked'}:
             raise ValueError('evaluator_quarantine')

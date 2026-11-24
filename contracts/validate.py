@@ -19,6 +19,8 @@ from jsonschema import Draft202012Validator, FormatChecker, validators
 from referencing import Registry, Resource
 from referencing.exceptions import NoSuchResource
 
+POST_AGENT_STEP_MS = 10000  # settle-grade/finalize host step allowance (launcher/run.py)
+
 ROOT = Path(__file__).resolve().parent
 MAX_DOCUMENT_BYTES = 1_048_576
 MAX_INTEGER = 9_007_199_254_740_991
@@ -658,7 +660,10 @@ def validate_control_chain(requests: list[dict[str, Any]], results: list[dict[st
         used_exits.add(i)
         bind(host_exit, "ProcessExit")
         _require(host_exit["termination"] == "exited" and host_exit["exit_code"] == 0 and host_exit["result_delivery"] == "complete" and host_exit["result_message_id"] == result["message_id"], "untrusted or undelivered control phase result")
-        if index and host_exit["duration_ms"] > request["budget"]["operation_timeout_ms"]:
+        # Host wall clock includes container start/teardown; it is held to the
+        # launcher's post-agent step allowance, not the per-operation timeout
+        # that bounds work inside the evaluator (BUG-074).
+        if index and host_exit["duration_ms"] > POST_AGENT_STEP_MS:
             _require(result["action"] == "quarantine", "overdue evaluator advanced")
         if index == 1 and request["workflow_kind"] == "draft_invoice" and result["original_pass"] is True:
             _require(result["action"] in {"verify", "quarantine"}, "passing invoice skipped verifier")
