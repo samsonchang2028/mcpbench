@@ -205,13 +205,17 @@ def _check_value(column, value):
     return column['pattern'] is None or re.match(column['pattern'], value) is not None
 
 
-def sanitize(row):
-    """Allowlist: exact column set, each value type/pattern-checked, no key material."""
+def sanitize(row, strategies=None):
+    """Allowlist: exact column set, each value type/pattern-checked, no key material.
+
+    strategies overrides the v1 strategy allowlist (full_context) for the v2
+    campaign export, which passes the frozen protocol's four strategies."""
     if set(row) != set(COLUMN_NAMES):
         raise ExportError('export_columns')
     clean = {}
     for name in COLUMN_NAMES:
-        if not _check_value(_BY_NAME[name], row[name]):
+        column = _BY_NAME[name] if name != 'strategy' or strategies is None else dict(_BY_NAME[name], values=tuple(strategies))
+        if not _check_value(column, row[name]):
             raise ExportError('export_value:' + name)
         clean[name] = row[name]
     nulls = {k for k in COLUMN_NAMES if clean[k] is None}
@@ -346,7 +350,7 @@ def _single(values):
     return seen.pop(), None
 
 
-def build_row(plan, plan_hash, attempt, evidence):
+def build_row(plan, plan_hash, attempt, evidence, strategies=None):
     row = _base(plan, plan_hash, attempt)
     reasons = row['_reasons'] = {}
     state = evidence['state']
@@ -356,7 +360,7 @@ def build_row(plan, plan_hash, attempt, evidence):
         row.update(record_status='missing' if state == 'missing' else 'unreadable',
                    comparison_invalid_reason=export_failure, failure_stage='export',
                    failure_code=export_failure, failure_count=1)
-        return sanitize(_fill_reasons(row, export_failure))
+        return sanitize(_fill_reasons(row, export_failure), strategies)
     evaluation = evidence.get('evaluation')
     bundle = evidence.get('bundle')
     default = 'evaluation_missing' if evaluation is None else 'hosted_bundle_missing'
@@ -481,7 +485,7 @@ def build_row(plan, plan_hash, attempt, evidence):
     complete = (evaluation is not None and bundle is not None and evaluation['artifact_complete']
                 and row['trace_complete'] and evidence.get('launcher_complete'))
     row['record_status'] = 'quarantined' if quarantined else 'complete' if complete else 'incomplete'
-    return sanitize(_fill_reasons(row, default))
+    return sanitize(_fill_reasons(row, default), strategies)
 
 
 def unplanned_directories(root, plan):
