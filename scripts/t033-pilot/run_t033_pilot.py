@@ -142,6 +142,7 @@ def summary():
     for row in doc['attempts']:
         A = RUNS / row['run_id']
         out = {k: row[k] for k in ('order_index', 'run_id', 'strategy', 'catalog_size', 'task_id', 'repetition')}
+        out['k'] = row.get('k', row.get('selection', {}).get('k'))
         out.update(record='missing')
         if A.exists():
             def load(rel):
