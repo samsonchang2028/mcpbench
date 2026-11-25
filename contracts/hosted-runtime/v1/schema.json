@@ -23,11 +23,17 @@
           "type": "object",
           "properties": {
             "context_tokens": {
-              "const": 8192,
+              "enum": [
+                8192,
+                262144
+              ],
               "type": "integer"
             },
             "output_tokens": {
-              "const": 1024,
+              "enum": [
+                1024,
+                4096
+              ],
               "type": "integer"
             },
             "model_turns": {
@@ -100,7 +106,29 @@
             "artifact_bytes",
             "document_bytes"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "anyOf": [
+            {
+              "properties": {
+                "context_tokens": {
+                  "const": 8192
+                },
+                "output_tokens": {
+                  "const": 1024
+                }
+              }
+            },
+            {
+              "properties": {
+                "context_tokens": {
+                  "const": 262144
+                },
+                "output_tokens": {
+                  "const": 4096
+                }
+              }
+            }
+          ]
         }
       },
       "required": [
@@ -200,11 +228,17 @@
           "type": "object",
           "properties": {
             "context_tokens": {
-              "const": 8192,
+              "enum": [
+                8192,
+                262144
+              ],
               "type": "integer"
             },
             "output_tokens": {
-              "const": 1024,
+              "enum": [
+                1024,
+                4096
+              ],
               "type": "integer"
             },
             "model_turns": {
@@ -277,7 +311,29 @@
             "artifact_bytes",
             "document_bytes"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "anyOf": [
+            {
+              "properties": {
+                "context_tokens": {
+                  "const": 8192
+                },
+                "output_tokens": {
+                  "const": 1024
+                }
+              }
+            },
+            {
+              "properties": {
+                "context_tokens": {
+                  "const": 262144
+                },
+                "output_tokens": {
+                  "const": 4096
+                }
+              }
+            }
+          ]
         }
       },
       "required": [

@@ -167,7 +167,7 @@
   "hosted_v1": {
     "schema_file": "hosted/v1/schema.json",
     "schema_id": "https://mcpbench.local/contracts/hosted/v1/schema.json",
-    "schema_sha256": "966c8667df5005a6bc4bca94e3afa3017a209e06665220d80478d469f0f89832",
+    "schema_sha256": "2117b9c358e9a2bd151a147055dcd260b1abe7d687438ee8f531fde2d8be41c7",
     "entrypoints": [
       "HostedConfig",
       "HostedAdmission",
@@ -231,7 +231,7 @@
   "hosted_runtime_v1": {
     "schema_file": "hosted-runtime/v1/schema.json",
     "schema_id": "https://mcpbench.local/contracts/hosted-runtime/v1/schema.json",
-    "schema_sha256": "a9b3a90335e3357ca5ee25025aa08d7ecbe07cf5fa082636d65d8b88534acd60",
+    "schema_sha256": "613958225a2eab50abbfe7a95eacf5174f5955a18db1febe7a306e14c771903f",
     "entrypoints": [
       "HostedRuntimeTask",
       "HostedEvaluatorConfig",
@@ -305,7 +305,7 @@
   "hosted_v2": {
     "schema_file": "hosted/v2/schema.json",
     "schema_id": "https://mcpbench.local/contracts/hosted/v2/schema.json",
-    "schema_sha256": "36785abe4e8ee8b67daab139ec6f024b0d418c0191f84805faa16e6db815e82c",
+    "schema_sha256": "6010c4d52f9da8972ed4c82b12a004bbf083c610267147e81a4f5ee11cc57495",
     "base": "hosted_v1",
     "entrypoints": [
       "HostedRequestV2",
@@ -344,7 +344,7 @@
   "hosted_runtime_v2": {
     "schema_file": "hosted-runtime/v2/schema.json",
     "schema_id": "https://mcpbench.local/contracts/hosted-runtime/v2/schema.json",
-    "schema_sha256": "de340616271ce788bea86e8d0b7397a9533863a86342edacfbb436a90a1cb679",
+    "schema_sha256": "ef79cdee304c0f20527c703b75e42d062bd3ac55b6aaefb2554cd72f337cb81a",
     "base": "hosted_runtime_v1",
     "entrypoints": [
       "HostedRuntimeManifestV2"

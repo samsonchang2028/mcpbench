@@ -393,6 +393,47 @@ func CallBound(c Object) (int64, error) {
 	}
 	return n.Int64(), nil
 }
+
+// Profile is one allowed hosted inference profile (contracts/HOSTED_PROTOCOL.md
+// "Inference profiles"; Python table contracts/hosted_validate.py PROFILES).
+// The schema's anyOf branches already reject a config that mixes profile fields;
+// ProfileOf selects the request parameters and preflight for a validated config.
+type Profile struct {
+	ModelID          string
+	ProviderSlug     string // pinned by the schema for P2 only; P1 is pinned by the host plan
+	ContextTokens    int64
+	CompletionTokens int64
+	InputBound       int64  // input_tokens_upper_bound limit (P1: maximum, P2: exact value)
+	InputBoundMethod string // conservative_byte_bound (P1) or provider_context_limit (P2)
+	FramingBytes     int    // P1 byte bound: len(request)+FramingBytes <= InputBound
+	MaxRequestBytes  int    // P2 wire preflight: len(request) <= MaxRequestBytes
+	EmptyTransforms  bool   // P2 sends "transforms": [] so OpenRouter never trims the prompt
+}
+
+var Profiles = []Profile{
+	{ModelID: "openai/gpt-oss-20b", ContextTokens: 8192, CompletionTokens: 1024, InputBound: 7168, InputBoundMethod: "conservative_byte_bound", FramingBytes: 512},
+	{ModelID: "google/gemma-4-31b-it", ProviderSlug: "deepinfra/fp8", ContextTokens: 262144, CompletionTokens: 4096, InputBound: 262144 - 4096, InputBoundMethod: "provider_context_limit", MaxRequestBytes: 1000000, EmptyTransforms: true},
+}
+
+// ProfileOf returns the one profile whose model, context and completion budget
+// (and pinned provider, when it has one) the config names; ok is false on a mix.
+func ProfileOf(c Object) (Profile, bool) {
+	for _, p := range Profiles {
+		if Str(c, "model_id") == p.ModelID && Int(c, "context_tokens") == p.ContextTokens && Int(c, "completion_tokens") == p.CompletionTokens {
+			if p.ProviderSlug != "" && Str(c, "provider_slug") != p.ProviderSlug {
+				return Profile{}, false
+			}
+			for _, q := range Profiles {
+				if q.ModelID != p.ModelID && q.ProviderSlug != "" && Str(c, "provider_slug") == q.ProviderSlug {
+					return Profile{}, false
+				}
+			}
+			return p, true
+		}
+	}
+	return Profile{}, false
+}
+
 func same(a, b Object, keys ...string) bool {
 	for _, k := range keys {
 		if fmt.Sprint(a[k]) != fmt.Sprint(b[k]) {
@@ -444,6 +485,9 @@ func ValidateInvocation(b []byte, now time.Time) (Object, error) {
 		return nil, ErrInvalid
 	}
 	if (c["upstream_version"] == nil) != (c["version_missing_reason"] != nil) || Int(c, "provider_completion_tokens") > Int(c, "provider_context_tokens") {
+		return nil, ErrInvalid
+	}
+	if p, ok := ProfileOf(c); !ok || Int(c, "provider_context_tokens") < p.ContextTokens || Int(c, "provider_completion_tokens") < p.CompletionTokens {
 		return nil, ErrInvalid
 	}
 	admitted, e := time.Parse(time.RFC3339Nano, Str(a, "admitted_at"))

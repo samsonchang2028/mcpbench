@@ -155,7 +155,7 @@ func (c *Client) decode(ctx context.Context, body []byte, status int, id, call s
 	p, pok := u["prompt_tokens"].(int)
 	o, ook := u["completion_tokens"].(int)
 	t, tok := u["total_tokens"].(int)
-	if pok && p > inputBound || ook && o > 1024 || pok && ook && tok && p+o != t {
+	if pok && p > inputBound || ook && int64(o) > c.profile.CompletionTokens || pok && ook && tok && p+o != t {
 		invalidTokens = true
 	}
 	for field, parent := range map[string]int{"reasoning_tokens": o, "cache_read_tokens": p, "cache_write_tokens": p} {
@@ -205,13 +205,13 @@ func (c *Client) decode(ctx context.Context, body []byte, status int, id, call s
 		// (BUG-063). With a collector, a generation ID and the pinned model, the
 		// identity is pending: host settlement must verify provider, endpoint pin
 		// and exact charge before the attempt can be comparison-valid.
-		if c.identity != nil && u["generation_id"] != nil && model == "openai/gpt-oss-20b" {
+		if c.identity != nil && u["generation_id"] != nil && model == c.profile.ModelID {
 			reason = "identity_pending"
 		}
 		u["identity_missing_reason"] = reason
 		u["provider_missing_reason"] = reason
 	}
-	if model != "" && model != "openai/gpt-oss-20b" || u["provider_slug"] != nil && u["provider_slug"] != c.config["provider_slug"] {
+	if model != "" && model != c.profile.ModelID || u["provider_slug"] != nil && u["provider_slug"] != c.config["provider_slug"] {
 		issues = append(issues, "route_drift")
 	}
 	if c.config["upstream_version"] != nil && u["upstream_version"] != c.config["upstream_version"] {

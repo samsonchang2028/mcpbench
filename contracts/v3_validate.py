@@ -120,7 +120,11 @@ def _retrieval(d):
 
 
 def _budgets(b):
-    hosted = HOSTED['$defs']['HostedRequest']['properties']['budgets']['properties']
+    budgets = HOSTED['$defs']['HostedRequest']['properties']['budgets']
+    # Context/output budgets are profile-dependent in hosted/v1 (anyOf). This
+    # comparison profile restates P1, the first branch; the Gemma P2 profile is
+    # a probe-only hosted profile and is not part of the strategy-budgets set.
+    hosted = {k: v if 'const' in v else budgets['anyOf'][0]['properties'][k] for k, v in budgets['properties'].items()}
     native = c.SCHEMA['$defs']['Budgets']['properties']
     model = c.SCHEMA['$defs']['Model']['properties']
     profiles = {p['profile']: p for p in b['profiles']}
@@ -140,7 +144,9 @@ def _budgets(b):
     four = {'full_context', 'semantic_top_k', 'hybrid', 'hierarchical'}
     # Overflow at large catalogs is an outcome, never an exclusion (protocol v1).
     c._require(h['comparison_eligible'] and four <= set(h['exposures']) and not h['excluded'], 'hosted profile must admit all four strategies')
-    c._require(h['input_tokens_upper_bound'] == 7168, 'hosted input bound')
+    from .hosted_validate import PROFILES
+    p1 = PROFILES['p1-gpt-oss-20b-8k']
+    c._require(h['model_id'] == p1['model_id'] and h['input_tokens_upper_bound'] == p1['input_tokens_upper_bound'], 'hosted input bound')
     c._require(not n['comparison_eligible'] and ('full_context', 10, None) in excluded_of(n), 'native ten-tool exclusion missing')
 
 

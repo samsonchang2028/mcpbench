@@ -41,6 +41,55 @@ BIND = ('run_id', 'attempt_id', 'config_hash', 'admission_hash', 'grant_id')
 TOKEN_FIELDS = ('prompt_tokens', 'completion_tokens', 'total_tokens', 'reasoning_tokens', 'cache_read_tokens', 'cache_write_tokens')
 require = c._require
 
+# The only two allowed hosted inference profiles (contracts/HOSTED_PROTOCOL.md
+# "Inference profiles"). Every field of a config, request budget and call must
+# come from one profile; the schemas encode the same table as anyOf branches.
+# P1 provider_slug is pinned by the host plan (launcher/hosted_evidence.py), not
+# the schema, so offline fixtures may use fictional P1 providers; it may never
+# be another profile's provider. max_request_bytes is the agent's wire preflight
+# for provider_context_limit (P1 uses len(request)+512 <= input bound instead).
+PROFILES = {
+    'p1-gpt-oss-20b-8k': dict(model_id='openai/gpt-oss-20b', provider_slug='amazon-bedrock/eu-west-1', context_tokens=8192,
+                              completion_tokens=1024, input_tokens_upper_bound=7168, input_bound_method='conservative_byte_bound',
+                              reasoning_effort='low', temperature=0, max_request_bytes=None, transforms=None),
+    'p2-gemma-4-31b-262k': dict(model_id='google/gemma-4-31b-it', provider_slug='deepinfra/fp8', context_tokens=262144,
+                                completion_tokens=4096, input_tokens_upper_bound=262144 - 4096,
+                                input_bound_method='provider_context_limit', reasoning_effort='low', temperature=0,
+                                max_request_bytes=1_000_000, transforms=[]),
+}
+SCHEMA_PINNED_PROVIDER = {'p2-gemma-4-31b-262k'}
+
+
+def profile_name(model_id, context_tokens, completion_tokens, provider_slug):
+    """Name of the one profile these fields all belong to; reject any mix."""
+    for name, p in PROFILES.items():
+        if (model_id, context_tokens, completion_tokens) == (p['model_id'], p['context_tokens'], p['completion_tokens']):
+            pinned = name in SCHEMA_PINNED_PROVIDER
+            others = {q['provider_slug'] for n, q in PROFILES.items() if n != name and n in SCHEMA_PINNED_PROVIDER}
+            require(provider_slug == p['provider_slug'] if pinned else provider_slug not in others, 'hosted profile mix')
+            return name
+    raise c.ContractError('hosted profile mix')
+
+
+def config_profile(config):
+    name = profile_name(config['model_id'], config['context_tokens'], config['completion_tokens'], config['provider_slug'])
+    p = PROFILES[name]
+    require((config['reasoning_effort'], config['temperature']) == (p['reasoning_effort'], p['temperature'])
+            and config['provider_context_tokens'] >= p['context_tokens'] and config['provider_completion_tokens'] >= p['completion_tokens'],
+            'hosted profile mix')
+    return name
+
+
+def _call_profile(call):
+    name = profile_name(call['requested_model_id'], call['requested_context_tokens'], call['requested_completion_tokens'],
+                        call['requested_provider_slug'])
+    p = PROFILES[name]
+    if p['input_bound_method'] == 'provider_context_limit':
+        require(call['input_bound_method'] == 'provider_context_limit' and call['input_tokens_upper_bound'] == p['input_tokens_upper_bound'], 'hosted profile mix')
+    else:
+        require(call['input_bound_method'] != 'provider_context_limit' and call['input_tokens_upper_bound'] <= p['input_tokens_upper_bound'], 'hosted profile mix')
+    return name
+
 
 def _same(left, right, fields):
     require(all(left[k] == right[k] for k in fields), 'hosted correlation mismatch')
@@ -200,6 +249,7 @@ def _local(name, value):
     if name == 'HostedConfig':
         _missing(value, 'upstream_version', 'version_missing_reason')
         require(value['provider_completion_tokens'] <= value['provider_context_tokens'], 'hosted endpoint token ceilings inconsistent')
+        config_profile(value)
         call_bound(value)
     elif name == 'HostedAdmission':
         now = _timestamp(value['admitted_at'])
@@ -223,6 +273,7 @@ def _local(name, value):
     elif name == 'HostedLaunchV2':
         _pinned_launch(value)
     elif name == 'HostedCall':
+        _call_profile(value)
         require(value['stream_id'] != value['agent_stream_id'], 'hosted trace reuses core writer UUID')
         require(value['transient_retry'] == (value['retry_of'] is not None), 'hosted retry identity missing')
         if value['dispatch_at_ms'] is not None:
@@ -376,6 +427,7 @@ def _bundle(b, pinned=False):
     for index, call in enumerate(calls, 1):
         require(call['index'] == index and call['reserved_at_ms'] >= previous_end, 'hosted call ordering invalid')
         require(call['requested_model_id'] == config['model_id'] and call['requested_provider_slug'] == config['provider_slug'], 'hosted requested route drift')
+        require(call['requested_context_tokens'] == config['context_tokens'] and call['requested_completion_tokens'] == config['completion_tokens'], 'hosted profile mix')
         if call['retry_of'] is not None:
             retries += 1
             require(index > 1 and call['retry_of'] == calls[index - 2]['request_id'], 'hosted retry targets wrong request')
@@ -411,7 +463,7 @@ def _bundle(b, pinned=False):
         if usage['status'] == 'invalid_response':
             require(index == len(calls) and not result['comparison_valid'] and result['agent_result']['status'] != 'completed', 'hosted invalid response continued or claims completion')
         if usage['prompt_tokens'] is not None: require(usage['prompt_tokens'] <= call['input_tokens_upper_bound'], 'hosted reported prompt exceeds total context')
-        if usage['completion_tokens'] is not None: require(usage['completion_tokens'] <= 1024, 'hosted reported completion exceeds cap')
+        if usage['completion_tokens'] is not None: require(usage['completion_tokens'] <= config['completion_tokens'], 'hosted reported completion exceeds cap')
         terminal = None
         if cursor < len(records) and records[cursor]['request_id'] == call['request_id']:
             terminal = records[cursor]; cursor += 1
