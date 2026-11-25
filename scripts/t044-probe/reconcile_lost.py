@@ -56,9 +56,9 @@ def main(argv):
         prior = sum(g['settled_nano_usd'] for g in current['grants'][:-1])
         # Mixed attempt (BUG-073): verify every reply that has a generation record
         # exactly as GenerationSettlement does (identity, BYOK, endpoint pin, charge).
-        from launcher.hosted_evidence import ENDPOINT_ID, final_endpoint
+        from launcher.hosted_evidence import ENDPOINT_ID, endpoint_pin_path, final_endpoint
         config = json.loads((attempt / 'agent-input/transport/request.json').read_text())['config']
-        pin = Path(plan['ledger_root']) / 'endpoint-pin.json'
+        pin = endpoint_pin_path(plan['ledger_root'], plan['model_id'], plan['provider_slug'])
         pinned = json.loads(pin.read_text())['endpoint_id'] if pin.exists() else None
         verified, lookups = 0, []
         for u in known:
