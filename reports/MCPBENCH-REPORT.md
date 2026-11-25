@@ -95,7 +95,8 @@ Mean host-verified cost per attempt: full_context 166 698 nano-USD; ranked strat
 95 272–177 972 nano-USD, rising with k for semantic_top_k and hybrid. Median task wall time:
 full_context 24.1 s (p90 32.6 s); ranked strategies 17.1–24.8 s. Campaign total $0.0426181 across all 450 rows, of which
 $0.0412663 is host-verified per generation; the rest belongs to the 15 `settlement_unverified`
-rows and row 374 (agent-reported, settled in the ledger from key usage).
+rows (settled from key usage) plus row 374 (generation-verified in the ledger, but its export
+record is incomplete).
 Energy and compute-per-success are reported as unavailable (`unavailable.csv`).
 
 ### 4.5 Failure modes at scale
@@ -156,7 +157,7 @@ registry row is now `cleaned` or `quarantined`.
   deviation.
 - BUG-079: 20 attempts (plus 167, unstarted, and 374, incomplete) were never graded (`evaluation_missing`,
   quarantined `launcher_incomplete`). The host's settlement wait used the whole 30 s
-  post-agent window (31.6–34.1 s elapsed in the rows checked), so the settle-grade step started with 0 ms left. Their cost settled
+  post-agent window (31.3–73.8 s elapsed; `remaining_ms` 0 in all 20), so the settle-grade step started with 0 ms left. Their cost settled
   later, but no grade exists, so they are comparison-invalid under the pre-campaign rule
   (semantic_top_k 9, hybrid 6, hierarchical 4, full_context 1). They are counted as failures in
   the all-planned sensitivity set.
