@@ -30,7 +30,12 @@ V1_COLUMNS = (
 
 # Known export schemas. v1 (T045 offline build) is single-strategy full_context
 # and has no catalog-size, k, repetition or required-tool exposure columns.
-SCHEMAS = {1: dict(columns=V1_COLUMNS, strategies=('full_context',))}
+# v2 (T034/T037 campaign export, eval/export/campaign.py): v1 columns plus the
+# catalog_size, k, repetition_index and required-tool exposure columns, all four
+# frozen-protocol strategies.
+V2_COLUMNS = V1_COLUMNS + ('catalog_size', 'k', 'repetition_index', 'required_tools_total', 'required_tools_exposed')
+SCHEMAS = {1: dict(columns=V1_COLUMNS, strategies=('full_context',)),
+           2: dict(columns=V2_COLUMNS, strategies=('full_context', 'semantic_top_k', 'hybrid', 'hierarchical'))}
 
 SHA = re.compile(r'^[0-9a-f]{64}$')
 IDENT = re.compile(r'^[a-z][a-z0-9-]{0,63}$')
