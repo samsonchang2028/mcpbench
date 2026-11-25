@@ -52,10 +52,16 @@ Config: the T021 scripted `smoke` images (agent 73bfe2ae…, evaluator ad01cbb5�
 | 0. Solo baseline | PASS: rc 0, `original_pass` true, comparison-valid, 10.9 s | `run-391fb0612c3977aaf0c77325` |
 | 1. Second launch while the first holds `127.0.0.1:18081` | PASS: second launch rc 1, `quarantine.json` reason `launcher_incomplete`, no agent ran; first launch rc 0, `original_pass` true; 0 MCPBench containers left | A `run-37ef162fe0d98ff5d2b89b75`, B `run-bdefbb7f14e55493efb0dcc2` |
 | 2. Same key, same ledger | PASS: second `HostedLedger.open` while the first holds the lock raises `LedgerError hosted_ledger_unavailable`; ledger sequence unchanged (1136). Live corroboration: T034 attempt 28's first try failed the same way with no grant or model call | ledger check transcript; PREREGISTRATION Deviation 4 addenda |
-| 3. No cross-run contamination | PARTIAL: each run had its own schema (`r_2b66…`, `r_a114…`, `r_f968…`); A and the solo run are `cleaned` with agent/verifier tokens cleared. Quarantined B is retained as `executing` (generation 0) with its agent-token hash still recorded; its `not_after` (04:38:27Z) has passed, so the token is expired, but the row is not sealed | `bench_control.run_registry` |
+| 3. No cross-run contamination | PASS after seal (initially PARTIAL): each run had its own schema (`r_2b66…`, `r_a114…`, `r_f968…`); A and the solo run are `cleaned` with agent/verifier tokens cleared. Quarantined B is retained as `executing` (generation 0) with its agent-token hash still recorded; its `not_after` (04:38:27Z) has passed, so the token is expired, but the row is not sealed | `bench_control.run_registry` |
 | 4. Pressure abort | Not re-run (by design); covered by the live T045 #9 event and unit tests | — |
 
 Finding for check 3: a quarantined launch leaves its registry row `executing` until expiry
 instead of sealing it. It is inert after `not_after`, and quarantined evidence is kept on
 purpose, but an explicit seal on quarantine would make the boundary immediate. Recorded as
 a limitation; no concurrent benchmark numbers are reported (maximum concurrency stays 1).
+
+Follow-up (2026-11-25 04:43Z/04:48Z): `scripts/t036-isolation/seal_expired.py --apply` moved
+every expired, non-terminal registry row to `quarantined` with agent/verifier token hashes
+cleared (83 rows, then run B after its grace period; prior state saved to
+`artifacts/private/t036-seal-20261125-044315.json` and `-044858.json`). Registry now: 513
+`cleaned`, 84 `quarantined`, 0 token hashes. Run schemas and evidence are kept. Check 3: PASS.

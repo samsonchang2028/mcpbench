@@ -178,7 +178,8 @@ hashes match the committed indexes:
   stop rule; r = 5 and all 450 attempts are kept. Before/after rows are distinguishable by
   order (≤ 167 / ≥ 168).
   Addenda (2026-11-25): two more pre-launch aborts with no run directory, grant or model call
-  ran for the first time on the 16:42Z resume under the not-started rule: attempt 28's first try
+  ran for the first time on a later resume under the not-started rule (28 on the 16:42Z
+  invocation; 111 on the 16:46Z invocation, plan t034-20261124-1647): attempt 28's first try
   (plan t034-20261124-0243) failed `hosted_ledger_unavailable` because an operator read-only
   ledger inspection held the lock (executed at 16:43Z, 102 710 nano-USD); attempt 111's first try
   (plan t034-20261124-0610) hit a transient DNS `gaierror` during the evidence fetch.

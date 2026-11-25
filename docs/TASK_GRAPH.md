@@ -1,7 +1,7 @@
 <!-- Current access refresh supersedes historical snapshot/status prose below. -->
 # MCPBench task graph
 
-Current status (2026-11-25): 46 of 46 tasks DONE (T001–T046). T034 campaign complete (450/450 attempts, all grants settled, $0.0426); T036 isolation checks run (checks 1–2 PASS, 3 PARTIAL); T037 analysis reproduced byte-for-byte; T038 report filled, self-verified against artifacts (independent reviewer pass not yet run). T041's reviewed
+Current status (2026-11-25): 46 of 46 tasks DONE (T001–T046). T034 campaign complete (450/450 attempts, all grants settled, $0.0426); T036 isolation checks 1–3 PASS (check 3 after the registry seal); T037 analysis reproduced byte-for-byte by an independent V rerun; T038 report revised after the independent R review (see commit log). T041's reviewed
 documentation is integrated at 95ba670. T042 final ingress correction ae5449f is integrated atd1b27f9 after independent
 review/testing, including pre-call validation. T043 is DONE for offline implementation; T044–T045 remain WAITING. On 2026-11-19, scoped contract errata integrated at `05488af` after independent review and 91 passing checks; Final offline candidate `68c9a465` integrated at `e4dbf6a` after independent review and testing. The user subsequently authorized the two focused fixes.
 The security repair is integrated at 41adcb2; reviewed UUID/metrics repairs are

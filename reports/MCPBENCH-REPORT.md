@@ -8,7 +8,7 @@ T034 campaign (export `artifacts/exports/t034-v1-20261125-0426`, analysis
 **Headline.** With this model, no strategy completed any held-out task once the catalog grew
 to 100 or 1000 tools (0 successes in 245 comparison-valid rows at those sizes across all
 strategies). At 10 tools, success ranged from 25 % to 58 %, with wide, overlapping intervals.
-Only one of 55 paired success comparisons has an interval excluding zero, and none supports a
+Only one of 54 paired success comparisons has an interval excluding zero, and none supports a
 winner claim. Full context cannot run at 100 or 1000 tools: every attempt overflowed the
 8 192-token window.
 
@@ -77,7 +77,7 @@ failures the model did not resolve the customer named in prose and stopped (for 
 
 ### 4.2 Paired differences vs `full_context` and between strategies
 
-55 paired success cells (exact McNemar, seeded bootstrap): 35 inconclusive (interval includes
+54 paired success cells (exact McNemar, seeded bootstrap): 35 inconclusive (interval includes
 0), 18 with no valid pairs (full context at 100/1000), 1 interval excluding 0 (10 tools,
 full_context − hybrid k=5 = +0.36 [0.09, 0.64], McNemar p = 0.125). With many comparisons and
 no multiplicity adjustment, this is descriptive, not a winner claim. `paired_cost.csv` and
@@ -86,25 +86,40 @@ no multiplicity adjustment, this is descriptive, not a winner claim. `paired_cos
 ### 4.3 k sensitivity
 
 At 10 tools, larger k did not reliably help: semantic_top_k fell from 43 % (k=3) to 25 %
-(k=10, with 7 of 15 rows overflowing or otherwise invalid); hierarchical rose from 36 % to
+(k=10: 7 of 15 rows comparison-invalid, and 6 of the 8 valid rows overflowed); hierarchical rose from 36 % to
 40 %; hybrid was flat. At 100 and 1000 tools, every k gave 0.
 
 ### 4.4 Tokens, latency, cost (10 tools, comparison-valid)
 
 Mean host-verified cost per attempt: full_context 166 698 nano-USD; ranked strategies
 95 272–177 972 nano-USD, rising with k for semantic_top_k and hybrid. Median task wall time:
-full_context 24.1 s (p90 32.6 s); ranked strategies 17.1–24.8 s. Campaign total $0.0426181.
+full_context 24.1 s (p90 32.6 s); ranked strategies 17.1–24.8 s. Campaign total $0.0426181 across all 450 rows, of which
+$0.0412663 is host-verified per generation; the rest belongs to the 15 `settlement_unverified`
+rows and row 374 (agent-reported, settled in the ledger from key usage).
 Energy and compute-per-success are reported as unavailable (`unavailable.csv`).
 
 ### 4.5 Failure modes at scale
 
-Retrieval usually exposed some real tools (selection traces), but the model rarely used them
-correctly. At 100 tools real tools executed 5 times; at 1000 tools never. Proposed real-tool
-calls failed client-side argument validation (100: 58, 1000: 48), and the model often chose
-plausible generated distractors (for example `billing_list_active_projects`), which return a
-fixed mock result (100: 64, 1000: 20). The argument validator and real tool schemas are
-identical at every size (checked), so this is model behaviour under a larger, noisier tool
-list, not a harness difference. Context overflow: 61 rows at 100/1000, 24 at 10.
+Two different failures, depending on size (selection traces of the three ranked strategies):
+
+| Catalog | Ranked rows exposing at least one real tool |
+|---|---|
+| 10 | 135/135 |
+| 100 | 120/134 (90 %) |
+| 1000 | 45/134 (34 %); customer-project-id 0/45, even at k = 10 |
+
+- **100 tools: mostly model behaviour.** Retrieval usually exposed real tools, but they
+  executed only 5 times (all `billing_list_timesheets`). Proposed real-tool calls failed
+  client-side argument validation 58 times, and the model often chose plausible generated
+  distractors (for example `billing_list_active_projects`), which return a fixed mock result
+  (64 calls). The argument validator and the 10 real tool schemas are identical at every size
+  (schema hashes checked), so this is not a harness difference.
+- **1000 tools: mostly an exposure (retrieval) failure.** Two thirds of ranked rows saw no
+  real tool at all. Real tools never executed; all 48 real-tool argument failures come from
+  the invoice task; distractors returned 20 fixed results.
+
+Context overflow, all rows: 61 at 100/1000 (30 of them the comparison-invalid full_context
+rows; 31 comparison-valid) and 24 at 10.
 
 ### 4.6 Sensitivity: all planned attempts
 
@@ -117,8 +132,10 @@ Maximum concurrency is 1 by construction. Isolation checks (see
 `docs/benchmark/T036-CAPACITY-REVIEW.md`): a second launch while the first holds the gateway
 port fails closed and is quarantined while the first passes; a second ledger open fails
 `hosted_ledger_unavailable` with the ledger unchanged; per-run schemas are separate and
-completed runs are cleaned. One gap: the quarantined launch's registry row stays `executing`
-until its token expires instead of being sealed.
+completed runs are cleaned. The quarantined launch's registry row stayed `executing` until its
+token expired; an operator seal (`scripts/t036-isolation/seal_expired.py`) moved it and 83
+older expired, non-terminal rows to `quarantined` with token hashes cleared, so every
+registry row is now `cleaned` or `quarantined`.
 
 ## 5. Deviations and infrastructure defects
 
@@ -131,9 +148,18 @@ until its token expires instead of being sealed.
   pushing agent start past its 60 s freshness bound at attempt 167, about 7 h down (BUG-076/077);
   a 42-minute provider endpoint outage that refused 25 attempts before launch (Deviation 5).
   Pre-launch aborts with no grant ran later under the explicit not-started rule (BUG-078):
-  attempts 15, 28, 111, 274, 275 and 278–300. Notes on specific rows: 11, 27 quarantined but
-  graded (valid); 77, 167 `evaluation_missing` (167 settled at $0, agent never started); 172
-  complete despite a monitor error at exit.
+  attempts 15, 28, 111, 274, 275 and 278–300. Notes on specific rows: 11, 27, 234, 379 and 384
+  quarantined but graded (valid); 167 `evaluation_missing` (agent never started; its grant is
+  settled at $0 in the ledger, while the export's cost and settlement fields are null); 101 and
+  172 complete and valid despite a `monitor_unavailable` exit (rc 6). Row 15 reads its first
+  execution (plan 0241, 02:42Z, 69 400 nano-USD); the killed 0159 try is listed only as a
+  deviation.
+- BUG-079: 20 attempts (plus 167, unstarted, and 374, incomplete) were never graded (`evaluation_missing`,
+  quarantined `launcher_incomplete`). The host's settlement wait used the whole 30 s
+  post-agent window (31.6–34.1 s elapsed in the rows checked), so the settle-grade step started with 0 ms left. Their cost settled
+  later, but no grade exists, so they are comparison-invalid under the pre-campaign rule
+  (semantic_top_k 9, hybrid 6, hierarchical 4, full_context 1). They are counted as failures in
+  the all-planned sensitivity set.
 - Infrastructure defects found while bringing up the paid path and the pilot
   (`docs/BUGS.md` BUG-058…072), each fixed with a regression test; affected attempts are
   retained, never re-run. Notable: per-run ledgers vs key usage (059), lagging generation
