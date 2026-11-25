@@ -57,6 +57,10 @@ PROVIDER_SLUG = PROFILES['p1-gpt-oss-20b-8k']['provider_slug']
 # per blocking operation, so a lookup that stalls in several operations can
 # still end after the deadline; one that answers within it cannot.
 SETTLEMENT_DEADLINE_S = 10.0
+# OpenRouter generation records name a dated upstream snapshot while the chat
+# response names the routed model id. Only these exact snapshots are accepted
+# (2026-11-25, observed on the first T048 attempt); P1 accepts only its own id.
+GENERATION_MODEL_SNAPSHOTS = {'google/gemma-4-31b-it': frozenset({'google/gemma-4-31b-it-20260402'})}
 SETTLEMENT_FETCH_TIMEOUT_S = 5
 RETRY_STATUS = {429, 502, 503, 504}
 PRICING_KEYS = {'prompt', 'completion', 'input_cache_read', 'input_cache_write', 'request', 'internal_reasoning', 'discount'}
@@ -432,7 +436,9 @@ class GenerationSettlement:
             _write_new(directory / name, body)
             data = _parse(body)
             require(data.get('id') == row['generation_id'], 'hosted_settlement_identity')
-            require(data.get('model') == row['model_id'] == self.model_id, 'hosted_settlement_identity')
+            require(row['model_id'] == self.model_id, 'hosted_settlement_identity')
+            require(data.get('model') == self.model_id
+                    or data.get('model') in GENERATION_MODEL_SNAPSHOTS.get(self.model_id, ()), 'hosted_settlement_identity')
             require(data.get('provider_name') == self.provider_name and data.get('is_byok') is False, 'hosted_settlement_identity')
             endpoints.add(final_endpoint(data, self.provider_name))
             charged = nano_ceil(data['total_cost'])

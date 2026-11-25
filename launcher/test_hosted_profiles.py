@@ -150,6 +150,26 @@ class EndpointPinPerProfileTest(Base):
         self.assertIsInstance(p1(bundle([1234])), VerifiedSettlement)
 
 
+    def test_p2_generation_snapshot_name_accepted_only_exactly(self):
+        value = bundle([1234]); value['result']['usage'][0]['model_id'] = GEMMA
+        pin = he.endpoint_pin_path(Path(self.tmp.name), GEMMA, GEMMA_SLUG)
+
+        def settle(model):
+            return he.GenerationSettlement(self.root, FakeFetch(generations=self.records(model, ENDPOINT), key_usage=[0.000001234]),
+                                           provider_name='DeepInfra', model_id=GEMMA, endpoint_pin=pin, sleep=lambda _: None)(deepcopy(value))
+        self.assertIsInstance(settle(GEMMA + '-20260402'), VerifiedSettlement)
+        for other in (GEMMA + '-20990101', GEMMA + '-20260402x', 'openai/gpt-oss-20b'):
+            with self.assertRaisesRegex(ValueError, '^hosted_settlement_identity$'):
+                settle(other)
+
+    def test_p1_generation_snapshot_suffix_still_rejected(self):
+        pin = he.endpoint_pin_path(Path(self.tmp.name), 'openai/gpt-oss-20b', 'amazon-bedrock/eu-west-1')
+        with self.assertRaisesRegex(ValueError, '^hosted_settlement_identity$'):
+            he.GenerationSettlement(self.root, FakeFetch(generations=self.records('openai/gpt-oss-20b-20250805', ENDPOINT),
+                                    key_usage=[0.000001234]), provider_name='DeepInfra', model_id='openai/gpt-oss-20b',
+                                    endpoint_pin=pin, sleep=lambda _: None)(bundle([1234]))
+
+
 class FakeClock:
     def __init__(self, fetch_s=0.0):
         self.now, self.fetch_s = 1000.0, fetch_s
