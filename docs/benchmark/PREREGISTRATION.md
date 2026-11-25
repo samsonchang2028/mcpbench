@@ -177,3 +177,18 @@ hashes match the committed indexes:
   finishes past the 24 h window (§ r rule). The window was the planning input for r, not a
   stop rule; r = 5 and all 450 attempts are kept. Before/after rows are distinguishable by
   order (≤ 167 / ≥ 168).
+  Addenda (2026-11-25): two more pre-launch aborts with no run directory, grant or model call
+  ran for the first time on the 16:42Z resume under the not-started rule: attempt 28's first try
+  (plan t034-20261124-0243) failed `hosted_ledger_unavailable` because an operator read-only
+  ledger inspection held the lock (executed at 16:43Z, 102 710 nano-USD); attempt 111's first try
+  (plan t034-20261124-0610) hit a transient DNS `gaierror` during the evidence fetch.
+- **Deviation 5 (2026-11-25, provider endpoint outage; no code change).** From 20:45Z to 21:27Z
+  on 2026-11-24 OpenRouter's endpoint listing reported status −2 for the pinned
+  `amazon-bedrock/eu-west-1` endpoint, so the compatibility gate refused attempts 274, 275 and
+  278–300 (`hosted_endpoint_unavailable`, 25 attempts) before any grant, run directory or model
+  call; 276 and 277 ran in a brief status-0 window. The runner continued to order 450 (03:06Z) and
+  the 25 not-started attempts ran for the first time on the 03:07Z resume, finishing at 04:25Z.
+  All 450 attempts have a settled grant; campaign spend $0.0426181 (ledger total $0.04960788 of
+  the $10 cap). Analysis rule note: 15 rows settled by `reconcile_lost.py` (a lost reply proven
+  only from key usage) carry no per-generation late-settlement proof and are comparison-invalid
+  `settlement_unverified` under the pre-campaign export rule, which is applied unchanged.
