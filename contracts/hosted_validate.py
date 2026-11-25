@@ -51,11 +51,12 @@ require = c._require
 PROFILES = {
     'p1-gpt-oss-20b-8k': dict(model_id='openai/gpt-oss-20b', provider_slug='amazon-bedrock/eu-west-1', context_tokens=8192,
                               completion_tokens=1024, input_tokens_upper_bound=7168, input_bound_method='conservative_byte_bound',
-                              reasoning_effort='low', temperature=0, max_request_bytes=None, transforms=None),
+                              reasoning_effort='low', temperature=0, max_request_bytes=None, transforms=None,
+                              model_timeout_ms=120000, task_timeout_ms=300000),
     'p2-gemma-4-31b-262k': dict(model_id='google/gemma-4-31b-it', provider_slug='deepinfra/fp8', context_tokens=262144,
                                 completion_tokens=4096, input_tokens_upper_bound=262144 - 4096,
                                 input_bound_method='provider_context_limit', reasoning_effort='low', temperature=0,
-                                max_request_bytes=1_000_000, transforms=[]),
+                                max_request_bytes=1_000_000, transforms=[], model_timeout_ms=300000, task_timeout_ms=300000),
 }
 SCHEMA_PINNED_PROVIDER = {'p2-gemma-4-31b-262k'}
 
@@ -74,7 +75,8 @@ def profile_name(model_id, context_tokens, completion_tokens, provider_slug):
 def config_profile(config):
     name = profile_name(config['model_id'], config['context_tokens'], config['completion_tokens'], config['provider_slug'])
     p = PROFILES[name]
-    require((config['reasoning_effort'], config['temperature']) == (p['reasoning_effort'], p['temperature'])
+    require((config['reasoning_effort'], config['temperature'], config['model_timeout_ms'], config['task_timeout_ms'])
+            == (p['reasoning_effort'], p['temperature'], p['model_timeout_ms'], p['task_timeout_ms'])
             and config['provider_context_tokens'] >= p['context_tokens'] and config['provider_completion_tokens'] >= p['completion_tokens'],
             'hosted profile mix')
     return name
@@ -474,7 +476,7 @@ def _bundle(b, pinned=False):
             uncertain = True
         previous_end = terminal['elapsed_ms'] if terminal else dispatch['elapsed_ms']
         if result['comparison_valid']:
-            require(terminal is not None and previous_end - dispatch['elapsed_ms'] <= 120000, 'hosted valid result exceeds model deadline')
+            require(terminal is not None and previous_end - dispatch['elapsed_ms'] <= config['model_timeout_ms'], 'hosted valid result exceeds model deadline')
             required = ('model_id','generation_id','prompt_tokens','completion_tokens','total_tokens')
             if not identity_pending(usage):
                 required += ('provider_slug','identity_evidence_hash')

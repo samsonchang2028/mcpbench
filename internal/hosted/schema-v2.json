@@ -156,7 +156,10 @@
               "type": "integer"
             },
             "model_timeout_ms": {
-              "const": 120000,
+              "enum": [
+                120000,
+                300000
+              ],
               "type": "integer"
             },
             "task_timeout_ms": {
@@ -218,6 +221,9 @@
                 },
                 "output_tokens": {
                   "const": 1024
+                },
+                "model_timeout_ms": {
+                  "const": 120000
                 }
               }
             },
@@ -228,6 +234,9 @@
                 },
                 "output_tokens": {
                   "const": 4096
+                },
+                "model_timeout_ms": {
+                  "const": 300000
                 }
               }
             }

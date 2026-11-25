@@ -20,7 +20,7 @@ import os
 
 GEMMA, GEMMA_SLUG = 'google/gemma-4-31b-it', 'deepinfra/fp8'
 P2_BUDGETS = dict(context_tokens=262144, completion_tokens=4096, reasoning_effort='low', temperature=0, model_requests=8,
-                  tool_calls=12, transient_retries=1, model_timeout_ms=120000, task_timeout_ms=300000)
+                  tool_calls=12, transient_retries=1, model_timeout_ms=300000, task_timeout_ms=300000)
 CONTRACTS = Path(__file__).resolve().parents[1] / 'contracts/hosted/v1'
 
 
@@ -71,6 +71,8 @@ class P2PlanTest(Base):
             'p1_with_p2_budgets': (dict(self.plan, budgets=dict(P2_BUDGETS)), 'hosted_plan_budgets'),
             'p2_with_p1_completion': (dict(self.p2(), budgets=dict(P2_BUDGETS, completion_tokens=1024)), 'hosted_plan_budgets'),
             'p2_reasoning_medium': (dict(self.p2(), budgets=dict(P2_BUDGETS, reasoning_effort='medium')), 'hosted_plan_budgets'),
+            'p2_with_p1_model_timeout': (dict(self.p2(), budgets=dict(P2_BUDGETS, model_timeout_ms=120000)), 'hosted_plan_budgets'),
+            'p1_with_p2_model_timeout': (dict(self.plan, budgets=dict(p1_budgets, model_timeout_ms=300000)), 'hosted_plan_budgets'),
             'other_model': (dict(self.p2(), model_id='google/gemma-4-27b-it'), 'hosted_plan_model'),
         }
         for name, (value, code) in cases.items():
@@ -226,7 +228,12 @@ class SettlementDeadlineTest(Base):
         self.assertIsInstance(verifier(bundle([1234])), VerifiedSettlement)
 
     def test_slow_record_yields_held_grant_with_post_agent_window_left(self):
-        """Regression: settle holds the grant and leaves settle-grade 20 s of the 30 s window."""
+        """Regression: a lagging record yields a held grant within the 10 s deadline.
+
+        Holds when every lookup answers within its fetch timeout (here 0.5 s); then
+        settle-grade and finalize keep at least 20 s of the 30 s post-agent window.
+        A lookup stalling in several socket operations can still run past it.
+        """
         clock = FakeClock(fetch_s=0.5)
         b = load_file(CONTRACTS / 'bundle.example.json')
         config, admission = load_file(CONTRACTS / 'config.example.json'), load_file(CONTRACTS / 'admission.example.json')
@@ -245,9 +252,39 @@ class SettlementDeadlineTest(Base):
         self.assertEqual(grant['generation_ids'], b['ledger_after']['grants'][-1]['generation_ids'])
         self.assertTrue(fetch.paths and all(p.startswith('/api/v1/generation') for p in fetch.paths))
         # Settle-grade and finalize each get up to 10 s (BUG-070/074) of the 30 s window.
-        self.assertLessEqual(spent, he.SETTLEMENT_DEADLINE_S + 0.5)
-        self.assertGreaterEqual(30.0 - spent, 2 * 10.0 - 0.5)
+        self.assertLessEqual(spent, he.SETTLEMENT_DEADLINE_S)
+        self.assertGreaterEqual(30.0 - spent, 2 * 10.0)
         self.assertNotEqual(canonical_hash(after), canonical_hash(b['ledger_after']))
+
+    def test_no_lookup_starts_without_its_fetch_timeout_left(self):
+        """P2-1: a lookup that may take 5 s never starts with under 5 s left."""
+        for fetch_s, fetches, ends in ((0.0, 2, 6.0), (5.0, 1, 8.0), (4.9, 1, 7.9)):
+            with self.subTest(fetch_s=fetch_s):
+                clock = FakeClock(fetch_s=fetch_s)
+                fetch = ClockedFetch(clock, generations=self.records(1), missing=1000, key_usage=[0.000001234])
+                with self.assertRaisesRegex(ValueError, '^hosted_generation_unavailable$'):
+                    self.verifier(clock, fetch, fetch_timeout_s=he.SETTLEMENT_FETCH_TIMEOUT_S)(bundle([1234]))
+                self.assertEqual(sum(p.startswith('/api/v1/generation') for p in fetch.paths), fetches)
+                self.assertAlmostEqual(clock.now - 1000.0, ends)
+                # Each lookup within its timeout: the whole call stays inside 10 s.
+                self.assertLessEqual(clock.now - 1000.0, he.SETTLEMENT_DEADLINE_S)
+
+    def test_live_operator_settlement_uses_fetch_timeout(self):
+        import inspect
+        source = inspect.getsource(he.live_operator)
+        self.assertIn('fetch_timeout_s=fetch_timeout', source)
+        self.assertEqual(he.GenerationSettlement.__init__.__kwdefaults__['fetch_timeout_s'], 0.0)
+
+
+class AgentChildLimitTest(unittest.TestCase):
+    """P2-4: the launcher's agent child limit is the request's task timeout."""
+    def test_limit_comes_from_request_budgets(self):
+        from launcher.run import agent_task_seconds
+        native = load_file(CONTRACTS.parent.parent / 'v1/agent-request.example.json')
+        hosted = load_file(CONTRACTS / 'invocation.example.json')
+        self.assertEqual((agent_task_seconds(native), agent_task_seconds(hosted)), (300, 300))
+        hosted['request']['budgets']['task_timeout_ms'] = 120000
+        self.assertEqual(agent_task_seconds(hosted), 120)
 
 
 if __name__ == '__main__':

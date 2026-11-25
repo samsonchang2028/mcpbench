@@ -302,8 +302,11 @@ func (c *Client) decode(ctx context.Context, body []byte, status int, id, call s
 			private[key] = value
 		}
 	}
+	// Private reasoning is carried into later turns; its size cap scales with the
+	// profile's completion budget (OpenRouter returns the text in both fields):
+	// P1 16384 bytes as before, P2 16*4096 = 65536 bytes.
 	b, e := wireJSON(private)
-	if e != nil || len(b) > 16384 {
+	if e != nil || len(b) > max(16384, 16*int(c.profile.CompletionTokens)) {
 		return agent.Reply{}, u, nil
 	}
 	u["status"] = "success"

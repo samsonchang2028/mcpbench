@@ -408,18 +408,20 @@ type Profile struct {
 	FramingBytes     int    // P1 byte bound: len(request)+FramingBytes <= InputBound
 	MaxRequestBytes  int    // P2 wire preflight: len(request) <= MaxRequestBytes
 	EmptyTransforms  bool   // P2 sends "transforms": [] so OpenRouter never trims the prompt
+	ModelTimeoutMS   int64  // per-call deadline (P1 120000, P2 300000)
+	TaskTimeoutMS    int64  // attempt deadline (300000 for both; see HOSTED_PROTOCOL.md)
 }
 
 var Profiles = []Profile{
-	{ModelID: "openai/gpt-oss-20b", ContextTokens: 8192, CompletionTokens: 1024, InputBound: 7168, InputBoundMethod: "conservative_byte_bound", FramingBytes: 512},
-	{ModelID: "google/gemma-4-31b-it", ProviderSlug: "deepinfra/fp8", ContextTokens: 262144, CompletionTokens: 4096, InputBound: 262144 - 4096, InputBoundMethod: "provider_context_limit", MaxRequestBytes: 1000000, EmptyTransforms: true},
+	{ModelID: "openai/gpt-oss-20b", ContextTokens: 8192, CompletionTokens: 1024, InputBound: 7168, InputBoundMethod: "conservative_byte_bound", FramingBytes: 512, ModelTimeoutMS: 120000, TaskTimeoutMS: 300000},
+	{ModelID: "google/gemma-4-31b-it", ProviderSlug: "deepinfra/fp8", ContextTokens: 262144, CompletionTokens: 4096, InputBound: 262144 - 4096, InputBoundMethod: "provider_context_limit", MaxRequestBytes: 1000000, EmptyTransforms: true, ModelTimeoutMS: 300000, TaskTimeoutMS: 300000},
 }
 
 // ProfileOf returns the one profile whose model, context and completion budget
 // (and pinned provider, when it has one) the config names; ok is false on a mix.
 func ProfileOf(c Object) (Profile, bool) {
 	for _, p := range Profiles {
-		if Str(c, "model_id") == p.ModelID && Int(c, "context_tokens") == p.ContextTokens && Int(c, "completion_tokens") == p.CompletionTokens {
+		if Str(c, "model_id") == p.ModelID && Int(c, "context_tokens") == p.ContextTokens && Int(c, "completion_tokens") == p.CompletionTokens && Int(c, "model_timeout_ms") == p.ModelTimeoutMS && Int(c, "task_timeout_ms") == p.TaskTimeoutMS {
 			if p.ProviderSlug != "" && Str(c, "provider_slug") != p.ProviderSlug {
 				return Profile{}, false
 			}

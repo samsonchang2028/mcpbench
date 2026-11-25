@@ -26,10 +26,14 @@ def bind(value, field, replacement):
             bind(child, field, replacement)
 
 
-def set_profile(config, budgets, *, model, provider, context, completion, provider_context=262144, provider_completion=16384):
+def set_profile(config, budgets, *, model, provider, context, completion, provider_context=262144, provider_completion=16384,
+                model_timeout=None):
+    # Default model timeout follows the context size's profile (P1 120 s, P2 300 s).
+    model_timeout = model_timeout or (300000 if context == 262144 else 120000)
     config.update(model_id=model, provider_slug=provider, context_tokens=context, completion_tokens=completion,
-                  provider_context_tokens=provider_context, provider_completion_tokens=provider_completion)
-    budgets.update(context_tokens=context, output_tokens=completion)
+                  provider_context_tokens=provider_context, provider_completion_tokens=provider_completion,
+                  model_timeout_ms=model_timeout)
+    budgets.update(context_tokens=context, output_tokens=completion, model_timeout_ms=model_timeout)
 
 
 def p2_fields(config, budgets):
@@ -89,7 +93,8 @@ class ProfileTableTest(unittest.TestCase):
                           P2['input_bound_method'], P2['max_request_bytes'], P2['transforms']),
                          ('google/gemma-4-31b-it', 'deepinfra/fp8', 262144, 4096, 258048, 'provider_context_limit', 1_000_000, []))
         for p in (P1, P2):
-            self.assertEqual((p['reasoning_effort'], p['temperature']), ('low', 0))
+            self.assertEqual((p['reasoning_effort'], p['temperature'], p['task_timeout_ms']), ('low', 0, 300000))
+        self.assertEqual((P1['model_timeout_ms'], P2['model_timeout_ms']), (120000, 300000))
 
 
 class P2AcceptedTest(unittest.TestCase):
@@ -103,6 +108,25 @@ class P2AcceptedTest(unittest.TestCase):
         self.assertEqual(h.config_profile(b['config']), 'p2-gemma-4-31b-262k')
         # Billing safety: the reservation covers the full provider context.
         self.assertGreaterEqual(b['calls'][0]['reserved_nano_usd'], h.call_bound(b['config']))
+
+    def test_p2_model_deadline_is_300_s(self):
+        """A comparison-valid P2 call may take up to 300 s, P1 at most 120 s."""
+        def slow(b, ms):
+            trace = b['trace']['records']
+            calls = {r['request_id'] for r in b['calls']}
+            delta = ms - (trace[2]['elapsed_ms'] - trace[1]['elapsed_ms'])
+            for row in trace[2:]:
+                row['elapsed_ms'] += delta
+            b['result']['task_elapsed_ms'] += delta
+            self.assertTrue(calls)
+            return b
+        c.validate_hosted_bundle(slow(p2_bundle(), 250000))
+        with self.assertRaises(c.ContractError):
+            c.validate_hosted_bundle(slow(p2_bundle(), 300001))
+        p1 = c.load_file(c.ROOT / 'hosted/v1/bundle.example.json')
+        with self.assertRaisesRegex(c.ContractError, 'model deadline'):
+            c.validate_hosted_bundle(slow(p1, 120001))
+        c.validate_hosted_bundle(slow(c.load_file(c.ROOT / 'hosted/v1/bundle.example.json'), 120000))
 
     def test_p2_completion_above_p1_cap_validates_but_not_above_p2_cap(self):
         b = p2_bundle()
@@ -147,6 +171,8 @@ class ProfileMixRejectedTest(unittest.TestCase):
             'p1_context_p2_completion': dict(model=gpt, provider='fictional-provider/offline-only', context=8192, completion=4096),
             'p2_small_provider_context': dict(model=gemma, provider='deepinfra/fp8', context=262144, completion=4096, provider_context=131072),
             'p2_small_provider_completion': dict(model=gemma, provider='deepinfra/fp8', context=262144, completion=4096, provider_completion=2048),
+            'p2_with_p1_model_timeout': dict(model=gemma, provider='deepinfra/fp8', context=262144, completion=4096, model_timeout=120000),
+            'p1_with_p2_model_timeout': dict(model=gpt, provider='fictional-provider/offline-only', context=8192, completion=1024, model_timeout=300000),
         }
 
     def test_config_and_invocation_mixes_reject(self):

@@ -140,6 +140,25 @@ semantic table `contracts/hosted_validate.py` `PROFILES`; Go
 | input_tokens_upper_bound | len(request)+512, at most 7168 | exactly 262144 - 4096 = 258048 |
 | agent preflight (context_overflow, not dispatched) | len(request)+512 > 7168 | len(request) > 1,000,000 bytes |
 | extra request field | none (P1 bytes unchanged) | `"transforms": []` (no OpenRouter middle-out trimming) |
+| model_timeout_ms (per call; HTTP client deadline) | 120000 | 300000 |
+| task_timeout_ms | 300000 | 300000 (see below) |
+| private reasoning cap carried to later turns | 16384 bytes | 16 x completion = 65536 bytes |
+| provider HTTP 400 naming the context length | not applicable (pre-dispatch bound) | agent failure code `context_overflow`; usage and held settlement unchanged |
+
+P2 task_timeout_ms stays 300000. A longer attempt (e.g. 900000) is not only a
+hosted-profile value: the v1 evaluator semantics bound it independently
+(`contracts/validate.py` ControlChain rejects an original PASS whose agent exit
+exceeds 300000 ms, and EvaluationResult rejects a passing agent budget with task
+latency above 300000 ms), and the RunMapping `not_after` that the MCP server
+and db lifecycle enforce is launch + 300 s (`launcher/__main__.py`). Raising it
+needs a reviewed v1 evaluator contract change; until then a P2 attempt has one
+300 s window, which a single 262K call may consume.
+
+A P2 provider 400 is classified by its OpenRouter error message
+(`maximum context length`, `context length exceeded`, `exceeds the context
+window`). This is a measurement label only: the reply has no charge evidence, so
+the call stays `unknown`/held exactly as before and the attempt is never
+comparison-valid. An unrecognised 400 keeps its previous failure.
 
 P2 exists because the byte bound cannot admit full-context catalogs at 262K
 (the 1000-tool list alone is about 440 KB). `provider_context_limit` records the

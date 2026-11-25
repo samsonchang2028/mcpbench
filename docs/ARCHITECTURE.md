@@ -19,7 +19,10 @@ Decision (pending review): a second allowed hosted profile, P2 =
 `google/gemma-4-31b-it` via `deepinfra/fp8`, 262144 context / 4096 completion
 tokens, reasoning effort low, temperature 0, input bound method
 `provider_context_limit` (bound 258048, agent preflight refuses wire requests
-over 1,000,000 bytes), request field `"transforms": []`. P1 (gpt-oss-20b, 8192 /
+over 1,000,000 bytes), request field `"transforms": []`, model timeout 300 s
+per call (P1 120 s), task timeout 300 s (900 s needs a v1 evaluator contract
+change, see HOSTED_PROTOCOL.md), provider context-length 400 measured as
+`context_overflow`. P1 (gpt-oss-20b, 8192 /
 1024, byte bound) is unchanged and its request bytes are byte-identical
 (golden test). Profiles are a closed table; any field mix is rejected; endpoint
 pins are per (model, provider). Normative detail: contracts/HOSTED_PROTOCOL.md

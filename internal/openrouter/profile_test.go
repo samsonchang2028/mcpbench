@@ -76,6 +76,12 @@ func setProfile(m hosted.Object, model, provider string, context, completion, pr
 	c["provider_context_tokens"], c["provider_completion_tokens"] = providerContext, providerCompletion
 	b := hosted.Obj(q, "budgets")
 	b["context_tokens"], b["output_tokens"] = context, completion
+	// Model timeout follows the context size's profile (P1 120 s, P2 300 s).
+	timeout := int64(120000)
+	if context == 262144 {
+		timeout = 300000
+	}
+	c["model_timeout_ms"], b["model_timeout_ms"] = timeout, timeout
 }
 
 // p2Invocation is the fictional P2 (Gemma 262K) invocation.
@@ -286,6 +292,11 @@ func TestProfileMixRejected(t *testing.T) {
 		},
 		"p2-context-p1-completion": func(m hosted.Object) {
 			setProfile(m, "google/gemma-4-31b-it", "deepinfra/fp8", 262144, 1024, 262144, 16384)
+		},
+		"p2-p1-model-timeout": func(m hosted.Object) {
+			setProfile(m, "google/gemma-4-31b-it", "deepinfra/fp8", 262144, 4096, 262144, 16384)
+			hosted.Obj(m, "config")["model_timeout_ms"] = int64(120000)
+			hosted.Obj(hosted.Obj(m, "request"), "budgets")["model_timeout_ms"] = int64(120000)
 		},
 		"p2-small-provider-context": func(m hosted.Object) {
 			setProfile(m, "google/gemma-4-31b-it", "deepinfra/fp8", 262144, 4096, 131072, 16384)

@@ -46,12 +46,16 @@ PROVIDER_DECIMAL = re.compile(r'(0|[1-9][0-9]{0,17})(\.[0-9]{1,18})?')
 # The two allowed (model_id, provider_slug) plan profiles; every budget field
 # below must equal the chosen profile's (contracts/hosted_validate.py PROFILES).
 PLAN_PROFILES = {(p['model_id'], p['provider_slug']): name for name, p in PROFILES.items()}
-PROFILE_BUDGETS = ('context_tokens', 'completion_tokens', 'reasoning_effort', 'temperature')
+PROFILE_BUDGETS = ('context_tokens', 'completion_tokens', 'reasoning_effort', 'temperature', 'model_timeout_ms', 'task_timeout_ms')
 PROVIDER_SLUG = PROFILES['p1-gpt-oss-20b-8k']['provider_slug']
 # BUG-079: whole-call wall-clock bound for host settlement. The verifier runs
 # inside the launcher's 30 s post-agent window, ahead of settle-grade and
-# finalize (10 s each), so it may never consume that window. Past the deadline
-# it raises and the ledger holds the grant; reconcile_attempt.py settles later.
+# finalize (10 s each), so it may never consume that window. It starts no
+# lookup unless fetch_timeout_s still remains and no retry wait that would end
+# past the deadline; then it raises and the ledger holds the grant
+# (reconcile_attempt.py settles later). The fetch timeout is a socket timeout
+# per blocking operation, so a lookup that stalls in several operations can
+# still end after the deadline; one that answers within it cannot.
 SETTLEMENT_DEADLINE_S = 10.0
 SETTLEMENT_FETCH_TIMEOUT_S = 5
 RETRY_STATUS = {429, 502, 503, 504}
@@ -368,7 +372,7 @@ class GenerationSettlement:
     request's provider.only and the agent's route checks, not on settlement.
     """
     def __init__(self, root, fetch, *, provider_name, model_id, endpoint_pin=None, attempts=10, delay=3.0, sleep=time.sleep,
-                 deadline_s=SETTLEMENT_DEADLINE_S, clock=time.monotonic):
+                 deadline_s=SETTLEMENT_DEADLINE_S, clock=time.monotonic, fetch_timeout_s=0.0):
         self.store, self.fetch = EvidenceStore(root), fetch
         self.provider_name, self.model_id = provider_name, model_id
         # One endpoint_id across every settled run of one (model, provider)
@@ -377,13 +381,15 @@ class GenerationSettlement:
         self.endpoint_pin = None if endpoint_pin is None else Path(endpoint_pin)
         self.attempts, self.delay, self.sleep = attempts, delay, sleep
         self.deadline_s, self.clock, self._deadline = deadline_s, clock, None
+        # Time a lookup may take; one is started only if this much remains.
+        self.fetch_timeout_s = fetch_timeout_s
 
     def _expired(self, wait=0.0):
         return self._deadline is not None and self.clock() + wait > self._deadline
 
     def _get(self, path, retry):
         for attempt in range(self.attempts):
-            require(not self._expired(), 'hosted_generation_unavailable')
+            require(not self._expired(self.fetch_timeout_s), 'hosted_generation_unavailable')
             status, body, peer = self.fetch(path)
             if status == 200:
                 return body, peer
@@ -562,8 +568,11 @@ def live_operator(plan, ledger, fetch, *, wall=lambda: datetime.now(timezone.utc
     proofs = PinnedEvidenceStore(plan['evidence_root'], pins,
                                  attestation_verifier=AttestationVerifier(plan['evidence_root'], plan, ledger_committed_nano_usd=committed))
     # BUG-079: a blocking lookup must not outlive the settlement deadline either.
+    fetch_timeout = 0.0
     if isinstance(fetch, OpenRouterFetch):
         fetch = OpenRouterFetch(fetch.key_path, timeout=min(fetch.timeout, SETTLEMENT_FETCH_TIMEOUT_S))
+        fetch_timeout = fetch.timeout
     settlement = GenerationSettlement(plan['evidence_root'], fetch, provider_name=provider_name, model_id=plan['model_id'],
+                                      fetch_timeout_s=fetch_timeout,
                                       endpoint_pin=endpoint_pin_path(plan['ledger_root'], plan['model_id'], plan['provider_slug']))
     return operator, proofs, settlement

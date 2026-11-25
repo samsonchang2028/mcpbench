@@ -51,7 +51,9 @@ class PlanTest(unittest.TestCase):
         self.assertEqual((b.model_id, b.provider_slug), (P2['model_id'], P2['provider_slug']))
         self.assertEqual((b.budgets['context_tokens'], b.budgets['completion_tokens'], b.budgets['reasoning_effort'], b.budgets['temperature']),
                          (262144, 4096, 'low', 0))
-        t033 = dict(model_requests=8, tool_calls=12, transient_retries=1, model_timeout_ms=120000, task_timeout_ms=300000)
+        # T033 budgets except the P2 per-call model timeout (300 s, T033 120 s).
+        self.assertEqual(b.budgets['model_timeout_ms'], 300000)
+        t033 = dict(model_requests=8, tool_calls=12, transient_retries=1, task_timeout_ms=300000)
         self.assertEqual({k: b.budgets[k] for k in t033}, t033)
         self.assertEqual(run_probe.MANIFEST, ROOT / 'docs/benchmark/pilot/t048-gemma-probe-v1.json')
         self.assertEqual(run_probe.RUNS, ROOT / 'artifacts/private/t048-runs/attempts')
@@ -127,6 +129,74 @@ class OfflineWritesTest(unittest.TestCase):
                     mock.patch.object(run_probe, 'ledger_blocked', side_effect=AssertionError('must not open the ledger')), \
                     self.assertRaises(SystemExit):
                 run_probe.run_all()
+
+
+class ManifestGateTest(unittest.TestCase):
+    """P2-3: run_all re-checks tasks, splits, derivation and commit state before any attempt."""
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.dir = Path(self.tmp.name)
+        self.manifest = self.dir / 'm.json'
+        with mock.patch.object(run_probe, 'MANIFEST', self.manifest), mock.patch('builtins.print'):
+            run_probe.freeze()
+
+    def run_all(self, *, committed=True):
+        calls = []
+        with mock.patch.multiple(run_probe, MANIFEST=self.manifest, RUNS=self.dir / 'runs'), \
+                mock.patch.object(run_probe, 'manifest_committed', return_value=committed), \
+                mock.patch.object(run_probe, 'ledger_blocked', return_value=False), \
+                mock.patch.object(run_probe, 'run', side_effect=lambda cfg: calls.append(cfg) or 0), \
+                mock.patch('builtins.print'):
+            code = run_probe.run_all()
+        return code, calls
+
+    def edit(self, change):
+        doc = json.loads(self.manifest.read_text())
+        change(doc)
+        self.manifest.write_text(json.dumps(doc))
+
+    def test_committed_derivable_manifest_runs_all_36(self):
+        code, calls = self.run_all()
+        self.assertEqual((code, len(calls)), (0, 36))
+        self.assertTrue(all(c.model_id == 'google/gemma-4-31b-it' and c.budgets['model_timeout_ms'] == 300000 for c in calls))
+
+    def test_refusals_happen_before_any_attempt(self):
+        def foreign_task(doc):
+            doc['attempts'][5]['task_id'] = 'draft-workshop-invoice'  # a held-out task id
+        def foreign_task_list(doc):
+            doc['tasks'].append('smoke-invoice')
+        def reordered(doc):
+            doc['attempts'][0], doc['attempts'][1] = doc['attempts'][1], doc['attempts'][0]
+        def budget(doc):
+            doc['budgets']['model_timeout_ms'] = 120000
+        for name, change in dict(foreign_task=foreign_task, foreign_task_list=foreign_task_list,
+                                 reordered=reordered, budget=budget).items():
+            with self.subTest(name):
+                self.setUp()
+                self.edit(change)
+                with self.assertRaises(SystemExit):
+                    self.run_all()
+        self.setUp()
+        with self.assertRaisesRegex(SystemExit, 'not committed'):
+            self.run_all(committed=False)
+
+    def test_split_is_rechecked_from_fixtures(self):
+        root = self.dir / 'root'
+        (root / 'eval/fixtures/v1/tasks').mkdir(parents=True)
+        for task in run_probe.TASKS:
+            split = 'held_out' if task == 'baseline-time' else 'development'
+            (root / f'eval/fixtures/v1/tasks/{task}.json').write_text(json.dumps(dict(split=split)))
+        with mock.patch.object(run_probe, 'ROOT', root), self.assertRaisesRegex(SystemExit, 'not a development task'):
+            self.run_all()
+
+    def test_manifest_committed_uses_git_tracked_and_clean(self):
+        results = iter([mock.Mock(returncode=0), mock.Mock(returncode=1)])
+        with mock.patch.object(run_probe.subprocess, 'run', side_effect=lambda *a, **k: next(results)) as run:
+            self.assertFalse(run_probe.manifest_committed(run_probe.MANIFEST))
+        argv = [call.args[0] for call in run.call_args_list]
+        self.assertEqual(argv[0][:3], ['git', 'ls-files', '--error-unmatch'])
+        self.assertEqual(argv[1][:4], ['git', 'diff', '--quiet', 'HEAD'])
 
 
 if __name__ == '__main__':

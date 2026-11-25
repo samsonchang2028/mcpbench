@@ -22,6 +22,13 @@ def utc(value):
     return value.isoformat(timespec='microseconds').replace('+00:00', 'Z')
 
 
+def agent_task_seconds(request):
+    """Agent child wall limit: the request's own task_timeout_ms (300 s for native
+    v1 Budgets and both hosted profiles; profile-driven for any future change)."""
+    budgets = request['request']['budgets'] if request.get('kind') == 'mcpbench.hosted-invocation' else request['budgets']
+    return budgets['task_timeout_ms'] / 1000
+
+
 class Launcher:
     def __init__(self, parent, transport, *, monotonic=time.monotonic,
                  wall=lambda: datetime.now(timezone.utc)):
@@ -206,7 +213,7 @@ class Launcher:
         self.trace_control('execution' if kind=='agent' else 'verification')
         start = self.mono()
         outcome = self.transport.execute(kind, 'run' if kind=='agent' else 'verify', self.paths,
-                                         self.remaining(300 if kind=='agent' else 5), self.quota)
+                                         self.remaining(agent_task_seconds(request) if kind=='agent' else 5), self.quota)
         self.observe_child_outcome(kind, outcome, start)
         ended = outcome.ended_monotonic
         if not start <= ended <= self.mono():

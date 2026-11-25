@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -92,11 +93,13 @@ func New(inv hosted.Object, key, output, agentStream string, secrets []string, o
 	if key == "" || len(key) > 4096 || (!utf8.ValidString(key) || strings.ContainsAny(key, "\r\n\x00")) || agentStream == "" {
 		return nil, hosted.ErrInvalid
 	}
+	// Per-call HTTP deadline is the profile's model timeout (P1 120 s, P2 300 s).
+	modelTimeout := time.Duration(profile.ModelTimeoutMS) * time.Millisecond
 	transport := opt.Transport
 	if transport == nil {
-		transport = &http.Transport{Proxy: nil, ResponseHeaderTimeout: 120 * time.Second}
+		transport = &http.Transport{Proxy: nil, ResponseHeaderTimeout: modelTimeout}
 	}
-	c := &Client{invocation: inv, config: hosted.Obj(inv, "config"), profile: profile, key: key, secrets: append(append([]string{}, secrets...), key), http: &http.Client{Transport: transport, Timeout: 120 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return errCall }}, identity: opt.Identity, now: now, started: now(), stream: uuid(), agentStream: agentStream, usage: []hosted.Object{}, records: []hosted.Object{}, callRows: []hosted.Object{}, privateMessages: map[int]hosted.Object{}}
+	c := &Client{invocation: inv, config: hosted.Obj(inv, "config"), profile: profile, key: key, secrets: append(append([]string{}, secrets...), key), http: &http.Client{Transport: transport, Timeout: modelTimeout, CheckRedirect: func(*http.Request, []*http.Request) error { return errCall }}, identity: opt.Identity, now: now, started: now(), stream: uuid(), agentStream: agentStream, usage: []hosted.Object{}, records: []hosted.Object{}, callRows: []hosted.Object{}, privateMessages: map[int]hosted.Object{}}
 	if !opt.StartedAt.IsZero() {
 		c.started = opt.StartedAt
 	}
@@ -283,15 +286,15 @@ func (preflightError) NotDispatched() bool { return true }
 
 func (c *Client) Complete(ctx context.Context, in agent.Call) (agent.Reply, error) {
 	var out agent.Reply
-	remaining := max(0, 300000-c.elapsed())
+	remaining := max(0, c.profile.TaskTimeoutMS-c.elapsed())
 	ctx, taskCancel := context.WithTimeout(ctx, time.Duration(remaining)*time.Millisecond)
 	defer taskCancel()
-	ctx, cancel := context.WithTimeout(ctx, 120*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, time.Duration(c.profile.ModelTimeoutMS)*time.Millisecond)
 	defer cancel()
 	if c.stopped || c.broken {
 		return out, errCall
 	}
-	if len(c.usage) >= 8 || c.elapsed() > 300000 || ctx.Err() != nil {
+	if len(c.usage) >= 8 || c.elapsed() > c.profile.TaskTimeoutMS || ctx.Err() != nil {
 		return out, preflightError{}
 	}
 	payload, e := c.payload(in)
@@ -419,7 +422,40 @@ func (c *Client) Complete(ctx context.Context, in agent.Call) (agent.Reply, erro
 		return out, chargedError{}
 	}
 	c.stopped = true
+	if c.providerContextOverflow(resp.StatusCode, body) {
+		// Measurement only: the usage row, its unknown/failure status and the
+		// held settlement are exactly as decoded above.
+		return agent.Reply{}, providerOverflowError{}
+	}
 	return agent.Reply{}, errCall
+}
+
+// providerOverflowError is a dispatched P2 request the provider refused for
+// exceeding its context length. Unlike overflowError it was sent (the model
+// call counts); the agent records failure code context_overflow. Its charge
+// evidence is untouched, so settlement stays as decode left it.
+type providerOverflowError struct{}
+
+func (providerOverflowError) Error() string {
+	return "hosted provider rejected the input as over its context length"
+}
+func (providerOverflowError) ContextOverflow() bool { return true }
+
+var contextLengthMessage = regexp.MustCompile(`(?i)(maximum context length|context[ _-]length[ _-]exceeded|exceeds? (the )?(model's |maximum )?context (length|window))`)
+
+// providerContextOverflow reports whether a P2 (provider_context_limit) reply
+// is HTTP 400 with an OpenRouter error message naming the context length. P1
+// has a proven pre-dispatch byte bound, so it never takes this path.
+func (c *Client) providerContextOverflow(status int, body []byte) bool {
+	if c.profile.MaxRequestBytes == 0 || status != http.StatusBadRequest {
+		return false
+	}
+	var doc struct {
+		Error struct {
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	return json.Unmarshal(body, &doc) == nil && len(doc.Error.Message) <= 4096 && contextLengthMessage.MatchString(doc.Error.Message)
 }
 
 // httpDiagnostic is a one-line operator triage note for a non-200 reply: the

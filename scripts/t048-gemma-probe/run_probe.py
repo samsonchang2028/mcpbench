@@ -9,8 +9,10 @@ Hosted inference profile P2 (contracts/HOSTED_PROTOCOL.md "Inference profiles"):
 google/gemma-4-31b-it via deepinfra/fp8, 262144 context tokens, 4096 completion
 tokens, reasoning effort low, temperature 0, input bound provider_context_limit
 (the agent refuses a wire request over 1,000,000 bytes as context_overflow and
-sends "transforms": [] so OpenRouter never trims the prompt). Every other budget
-equals T033's. Development tasks only (split=development); no held-out task is
+sends "transforms": [] so OpenRouter never trims the prompt), model timeout
+300000 ms per call. Every other budget equals T033's (task timeout 300000 ms).
+Before the first attempt `run` requires the manifest to be committed unmodified,
+re-derivable from SEED, and to name only TASKS, each re-checked as development. Development tasks only (split=development); no held-out task is
 opened. Ranked strategies use the protocol primary k=5 with the size's
 production index; reported=false (probe, not a benchmark finding). A ledger
 blocked by a lagging generation record is reconciled through the live host
@@ -55,7 +57,7 @@ BASE = HostedRunConfig(
     out_dir=ROOT / 'artifacts/admission/t048-gemma-probe-latest', image_tag='t048-gemma', task_id='',
     admit_scope='T048 Gemma probe', private_dir_prefix=PRIVATE_PREFIX,
     budgets=dict(context_tokens=262144, completion_tokens=4096, reasoning_effort='low', temperature=0,
-                 model_requests=8, tool_calls=12, transient_retries=1, model_timeout_ms=120000,
+                 model_requests=8, tool_calls=12, transient_retries=1, model_timeout_ms=300000,
                  task_timeout_ms=300000),
     artifacts_parent=RUNS, model_id=MODEL_ID, provider_slug=PROVIDER_SLUG)
 
@@ -90,14 +92,40 @@ def manifest_document(frozen_at):
 def freeze():
     if MANIFEST.exists():
         raise SystemExit('probe manifest already frozen')
-    for task in TASKS:
-        if json.loads((ROOT / f'eval/fixtures/v1/tasks/{task}.json').read_text())['split'] != 'development':
-            raise SystemExit('probe task is not a development task: ' + task)
+    development_tasks_only(TASKS)
     doc = manifest_document(datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'))
     MANIFEST.parent.mkdir(parents=True, exist_ok=True)
     MANIFEST.write_bytes(canonical_bytes(doc) + b'\n')
     shown = MANIFEST.relative_to(ROOT) if MANIFEST.is_relative_to(ROOT) else MANIFEST
     print(json.dumps(dict(manifest=str(shown), manifest_hash=canonical_hash(doc), attempts=doc['attempt_count'])))
+
+
+def development_tasks_only(task_ids):
+    for task in task_ids:
+        if task not in TASKS:
+            raise SystemExit('probe task is not a registered probe task: ' + str(task))
+        if json.loads((ROOT / f'eval/fixtures/v1/tasks/{task}.json').read_text())['split'] != 'development':
+            raise SystemExit('probe task is not a development task: ' + task)
+
+
+def manifest_committed(path):
+    """The frozen manifest must be git-tracked and identical to HEAD."""
+    rel = str(path.relative_to(ROOT))
+    tracked = subprocess.run(['git', 'ls-files', '--error-unmatch', '--', rel], cwd=ROOT, capture_output=True)
+    clean = subprocess.run(['git', 'diff', '--quiet', 'HEAD', '--', rel], cwd=ROOT, capture_output=True)
+    return tracked.returncode == 0 and clean.returncode == 0
+
+
+def check_manifest(doc):
+    """Refuse to spend unless the manifest is the committed, re-derivable P2 probe."""
+    if (doc['model_id'], doc['provider_slug'], doc['budgets']) != (MODEL_ID, PROVIDER_SLUG, BASE.budgets):
+        raise SystemExit('probe manifest does not name the P2 profile')
+    development_tasks_only(list(doc['tasks']) + [row['task_id'] for row in doc['attempts']])
+    # Every field, including the seeded order, must be what freeze() derives.
+    if doc != manifest_document(doc['frozen_at']):
+        raise SystemExit('probe manifest differs from its seeded derivation')
+    if not manifest_committed(MANIFEST):
+        raise SystemExit('probe manifest is not committed unmodified; commit it before running')
 
 
 def ledger_blocked():
@@ -139,8 +167,7 @@ def reconcile(run_id, *, wait_s=1500, every_s=60):
 
 def run_all():
     doc = load_bytes(MANIFEST.read_bytes())
-    if (doc['model_id'], doc['provider_slug'], doc['budgets']) != (MODEL_ID, PROVIDER_SLUG, BASE.budgets):
-        raise SystemExit('probe manifest does not name the P2 profile')
+    check_manifest(doc)
     previous = None
     for row in doc['attempts']:
         if (RUNS / row['run_id']).exists():
