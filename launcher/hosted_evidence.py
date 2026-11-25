@@ -30,6 +30,7 @@ import stat
 import time
 from urllib.parse import quote
 
+from contracts.hosted_validate import PROFILES
 from contracts.validate import canonical_bytes, canonical_hash, load_bytes, validate
 from eval.runner.artifacts import Artifacts
 from .hosted import private_bytes, require
@@ -42,7 +43,21 @@ MAX_RESPONSE = 8 * 1024**2
 DERIVATION = 't044-v1'
 DECIMAL_TEXT = re.compile(r'(0|[1-9][0-9]{0,10})(\.[0-9]{1,18})?')
 PROVIDER_DECIMAL = re.compile(r'(0|[1-9][0-9]{0,17})(\.[0-9]{1,18})?')
-PROVIDER_SLUG = 'amazon-bedrock/eu-west-1'
+# The two allowed (model_id, provider_slug) plan profiles; every budget field
+# below must equal the chosen profile's (contracts/hosted_validate.py PROFILES).
+PLAN_PROFILES = {(p['model_id'], p['provider_slug']): name for name, p in PROFILES.items()}
+PROFILE_BUDGETS = ('context_tokens', 'completion_tokens', 'reasoning_effort', 'temperature', 'model_timeout_ms', 'task_timeout_ms')
+PROVIDER_SLUG = PROFILES['p1-gpt-oss-20b-8k']['provider_slug']
+# BUG-079: whole-call wall-clock bound for host settlement. The verifier runs
+# inside the launcher's 30 s post-agent window, ahead of settle-grade and
+# finalize (10 s each), so it may never consume that window. It starts no
+# lookup unless fetch_timeout_s still remains and no retry wait that would end
+# past the deadline; then it raises and the ledger holds the grant
+# (reconcile_attempt.py settles later). The fetch timeout is a socket timeout
+# per blocking operation, so a lookup that stalls in several operations can
+# still end after the deadline; one that answers within it cannot.
+SETTLEMENT_DEADLINE_S = 10.0
+SETTLEMENT_FETCH_TIMEOUT_S = 5
 RETRY_STATUS = {429, 502, 503, 504}
 PRICING_KEYS = {'prompt', 'completion', 'input_cache_read', 'input_cache_write', 'request', 'internal_reasoning', 'discount'}
 REQUEST_PARAMETERS = {'tools', 'max_tokens', 'temperature', 'reasoning'}
@@ -356,25 +371,44 @@ class GenerationSettlement:
     but not necessarily the endpoint variant; the endpoint pin rests on the
     request's provider.only and the agent's route checks, not on settlement.
     """
-    def __init__(self, root, fetch, *, provider_name, model_id, endpoint_pin=None, attempts=10, delay=3.0, sleep=time.sleep):
+    def __init__(self, root, fetch, *, provider_name, model_id, endpoint_pin=None, attempts=10, delay=3.0, sleep=time.sleep,
+                 deadline_s=SETTLEMENT_DEADLINE_S, clock=time.monotonic, fetch_timeout_s=0.0):
         self.store, self.fetch = EvidenceStore(root), fetch
         self.provider_name, self.model_id = provider_name, model_id
-        # One endpoint_id across every settled run (operator rule, 2026-11-22):
-        # the first verified settlement records it; later ones must match.
+        # One endpoint_id across every settled run of one (model, provider)
+        # profile (operator rule, 2026-11-22; per profile since P2): the first
+        # verified settlement records it; later ones must match. See endpoint_pin_path.
         self.endpoint_pin = None if endpoint_pin is None else Path(endpoint_pin)
         self.attempts, self.delay, self.sleep = attempts, delay, sleep
+        self.deadline_s, self.clock, self._deadline = deadline_s, clock, None
+        # Time a lookup may take; one is started only if this much remains.
+        self.fetch_timeout_s = fetch_timeout_s
+
+    def _expired(self, wait=0.0):
+        return self._deadline is not None and self.clock() + wait > self._deadline
 
     def _get(self, path, retry):
         for attempt in range(self.attempts):
+            require(not self._expired(self.fetch_timeout_s), 'hosted_generation_unavailable')
             status, body, peer = self.fetch(path)
             if status == 200:
                 return body, peer
             require(status in retry, 'hosted_generation_status')
             if attempt + 1 < self.attempts:
+                # Never start a wait that would end past the whole-call deadline.
+                require(not self._expired(self.delay), 'hosted_generation_unavailable')
                 self.sleep(self.delay)
         raise ValueError('hosted_generation_unavailable')
 
     def __call__(self, bundle):
+        """Verify within deadline_s of wall clock for all lookups, or raise."""
+        self._deadline = None if self.deadline_s is None else self.clock() + self.deadline_s
+        try:
+            return self._verify(bundle)
+        finally:
+            self._deadline = None
+
+    def _verify(self, bundle):
         after = bundle['ledger_after']
         grant, prior = after['grants'][-1], after['grants'][:-1]
         require(bundle['ledger_reserved']['grants'][:-1] == prior, 'hosted_settlement_uncertain')
@@ -450,6 +484,7 @@ class GenerationSettlement:
                 return dict(file=name, sha256=hashlib.sha256(body).hexdigest(), tls_peer_sha256=peer, attempts=attempt + 1,
                             usage_nano_usd=usage, bounds_nano_usd=[low, high])
             if attempt + 1 < self.attempts:
+                require(not self._expired(self.delay), 'hosted_generation_unavailable')
                 self.sleep(self.delay)
         raise ValueError('hosted_settlement_usage_lag')
 
@@ -464,11 +499,33 @@ def load_plan(path):
                 and all(isinstance(ids[k], str) and re.fullmatch(prefix + r'[a-z0-9-]{1,56}', ids[k])
                         for k, prefix in (('run_id', 'run-'), ('attempt_id', 'attempt-'))), 'hosted_plan_planned_run')
     require(plan['schema_version'] == 1 and plan['kind'] == 'mcpbench.hosted-live-plan', 'hosted_plan_kind')
-    require(plan['model_id'] == 'openai/gpt-oss-20b', 'hosted_plan_model')
-    require(plan['provider_slug'] == PROVIDER_SLUG, 'hosted_plan_provider')
+    require(plan['model_id'] in {p['model_id'] for p in PROFILES.values()}, 'hosted_plan_model')
+    require((plan['model_id'], plan['provider_slug']) in PLAN_PROFILES, 'hosted_plan_provider')
     require(plan['declarations'] == DECLARATIONS, 'hosted_plan_declarations')
     require(isinstance(plan['budgets'], dict) and set(plan['budgets']) == set(BUDGET_FIELDS), 'hosted_plan_budgets')
+    profile = plan_profile(plan)
+    require(all(plan['budgets'][k] == profile[k] for k in PROFILE_BUDGETS), 'hosted_plan_budgets')
     return plan
+
+
+def plan_profile(plan):
+    """The one allowed profile a plan's (model_id, provider_slug) names."""
+    name = PLAN_PROFILES.get((plan['model_id'], plan['provider_slug']))
+    require(name is not None, 'hosted_plan_provider')
+    return PROFILES[name]
+
+
+def endpoint_pin_path(ledger_root, model_id, provider_slug):
+    """Endpoint pin file for one (model, provider) profile under the ledger root.
+
+    P1 keeps the original endpoint-pin.json, so its recorded pin stays in force;
+    every other profile gets its own file and its own first-settlement pin.
+    """
+    p1 = PROFILES['p1-gpt-oss-20b-8k']
+    if (model_id, provider_slug) == (p1['model_id'], p1['provider_slug']):
+        return Path(ledger_root) / 'endpoint-pin.json'
+    digest = hashlib.sha256((model_id + '|' + provider_slug).encode()).hexdigest()[:16]
+    return Path(ledger_root) / ('endpoint-pin-' + digest + '.json')
 
 
 def hosted_config(plan, receipts, provider_name):
@@ -510,6 +567,12 @@ def live_operator(plan, ledger, fetch, *, wall=lambda: datetime.now(timezone.utc
     operator = load_operator(path)
     proofs = PinnedEvidenceStore(plan['evidence_root'], pins,
                                  attestation_verifier=AttestationVerifier(plan['evidence_root'], plan, ledger_committed_nano_usd=committed))
+    # BUG-079: a blocking lookup must not outlive the settlement deadline either.
+    fetch_timeout = 0.0
+    if isinstance(fetch, OpenRouterFetch):
+        fetch = OpenRouterFetch(fetch.key_path, timeout=min(fetch.timeout, SETTLEMENT_FETCH_TIMEOUT_S))
+        fetch_timeout = fetch.timeout
     settlement = GenerationSettlement(plan['evidence_root'], fetch, provider_name=provider_name, model_id=plan['model_id'],
-                                      endpoint_pin=Path(plan['ledger_root']) / 'endpoint-pin.json')
+                                      fetch_timeout_s=fetch_timeout,
+                                      endpoint_pin=endpoint_pin_path(plan['ledger_root'], plan['model_id'], plan['provider_slug']))
     return operator, proofs, settlement

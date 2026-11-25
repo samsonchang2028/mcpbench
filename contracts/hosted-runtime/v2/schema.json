@@ -42,11 +42,17 @@
           "type": "object",
           "properties": {
             "context_tokens": {
-              "const": 8192,
+              "enum": [
+                8192,
+                262144
+              ],
               "type": "integer"
             },
             "output_tokens": {
-              "const": 1024,
+              "enum": [
+                1024,
+                4096
+              ],
               "type": "integer"
             },
             "model_turns": {
@@ -66,7 +72,10 @@
               "type": "integer"
             },
             "model_timeout_ms": {
-              "const": 120000,
+              "enum": [
+                120000,
+                300000
+              ],
               "type": "integer"
             },
             "task_timeout_ms": {
@@ -119,7 +128,35 @@
             "artifact_bytes",
             "document_bytes"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "anyOf": [
+            {
+              "properties": {
+                "context_tokens": {
+                  "const": 8192
+                },
+                "output_tokens": {
+                  "const": 1024
+                },
+                "model_timeout_ms": {
+                  "const": 120000
+                }
+              }
+            },
+            {
+              "properties": {
+                "context_tokens": {
+                  "const": 262144
+                },
+                "output_tokens": {
+                  "const": 4096
+                },
+                "model_timeout_ms": {
+                  "const": 300000
+                }
+              }
+            }
+          ]
         },
         "strategy": {
           "enum": [

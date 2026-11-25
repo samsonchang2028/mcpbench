@@ -99,7 +99,9 @@ These are normative T043 requirements; no CLI implementation is claimed by T042.
 ## Route, settings and admission
 
 Only explicit `openrouter` at exactly
-`https://openrouter.ai/api/v1/chat/completions` and `openai/gpt-oss-20b` is allowed.
+`https://openrouter.ai/api/v1/chat/completions` and one of the two inference
+profiles below (`openai/gpt-oss-20b` or, since the P2 amendment,
+`google/gemma-4-31b-it`) is allowed.
 T043 maps the exact `provider_slug` to the upstream provider allowlist, uses
 allow_fallbacks=false, require_parameters=true, zdr=true, data_collection=deny,
 and rejects redirects, proxies, BYOK, optional logging and native tools/plugins.
@@ -115,6 +117,62 @@ settings block compatibility; T043 must not silently omit them. Each call proves
 an input upper bound at most 7168 tokens using a pinned tokenizer/framing proof or
 a conservative byte bound; the evidence hash binds that proof to its payload.
 No schema can verify the actual prompt bytes or tokenizer implementation.
+These are the P1 settings; P2 below changes only the model, provider, context,
+completion and input-bound rows.
+
+### Inference profiles (P1, P2)
+
+Exactly two profiles are allowed. Every field of a config, its request budgets
+and each call row must come from one profile; any mix is rejected (schema
+`anyOf` branches in hosted/v1 HostedConfig, HostedRequest.budgets and
+HostedCall, hosted/v2 HostedRequestV2.budgets and the hosted-runtime budgets;
+semantic table `contracts/hosted_validate.py` `PROFILES`; Go
+`internal/hosted.Profiles`; host plan table `launcher/hosted_evidence.py`).
+
+| Field | P1 (unchanged) | P2 (probe) |
+|---|---|---|
+| model_id | `openai/gpt-oss-20b` | `google/gemma-4-31b-it` |
+| provider_slug | `amazon-bedrock/eu-west-1` (host plan pin; schema: any slug except P2's) | `deepinfra/fp8` (schema and host plan) |
+| context_tokens / completion_tokens | 8192 / 1024 | 262144 / 4096 |
+| provider_context / completion ceilings | >= 8192 / >= 1024 | >= 262144 / >= 4096 |
+| reasoning effort, temperature | low, 0 | low, 0 |
+| input_bound_method | `conservative_byte_bound` (or `tokenizer_proof`) | `provider_context_limit` |
+| input_tokens_upper_bound | len(request)+512, at most 7168 | exactly 262144 - 4096 = 258048 |
+| agent preflight (context_overflow, not dispatched) | len(request)+512 > 7168 | len(request) > 1,000,000 bytes |
+| extra request field | none (P1 bytes unchanged) | `"transforms": []` (no OpenRouter middle-out trimming) |
+| model_timeout_ms (per call; HTTP client deadline) | 120000 | 300000 |
+| task_timeout_ms | 300000 | 300000 (see below) |
+| private reasoning cap carried to later turns | 16384 bytes | 16 x completion = 65536 bytes |
+| provider HTTP 400 naming the context length | not applicable (pre-dispatch bound) | agent failure code `context_overflow`; usage and held settlement unchanged |
+
+P2 task_timeout_ms stays 300000. A longer attempt (e.g. 900000) is not only a
+hosted-profile value: the v1 evaluator semantics bound it independently
+(`contracts/validate.py` ControlChain rejects an original PASS whose agent exit
+exceeds 300000 ms, and EvaluationResult rejects a passing agent budget with task
+latency above 300000 ms), and the RunMapping `not_after` that the MCP server
+and db lifecycle enforce is launch + 300 s (`launcher/__main__.py`). Raising it
+needs a reviewed v1 evaluator contract change; until then a P2 attempt has one
+300 s window, which a single 262K call may consume.
+
+A P2 provider 400 is classified by its OpenRouter error message
+(`maximum context length`, `context length exceeded`, `exceeds the context
+window`). This is a measurement label only: the reply has no charge evidence, so
+the call stays `unknown`/held exactly as before and the attempt is never
+comparison-valid. An unrecognised 400 keeps its previous failure.
+
+P2 exists because the byte bound cannot admit full-context catalogs at 262K
+(the 1000-tool list alone is about 440 KB). `provider_context_limit` records the
+profile's fixed input bound instead of a per-payload proof: the provider
+enforces its own 262144-token context, so a prompt over the limit is a provider
+error, never a silently trimmed prompt. Billing safety is unchanged: every call
+reservation (`call_bound`) already charges the endpoint's full
+`provider_context_tokens` at prompt+cache rates and `provider_completion_tokens`
+at completion+reasoning rates, and the attempt grant prefunds 8 such calls.
+Reported completion tokens are capped by the profile's `completion_tokens`.
+Settlement endpoint pins are per (model, provider): P1 keeps
+`<ledger_root>/endpoint-pin.json`; P2 uses
+`endpoint-pin-<sha256("model|provider")[:16]>.json`. P2 is a probe profile; the
+v3 strategy-budgets comparison profile `hosted_openrouter_v1` still restates P1.
 
 Config pins endpoint/privacy/compatibility evidence hashes and upstream version
 when available. Unavailable version stays null with an explicit reason. The

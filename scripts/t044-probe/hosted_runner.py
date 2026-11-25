@@ -35,6 +35,11 @@ class HostedRunConfig:
     # run-plan IDs for this attempt (launcher live-plan `planned_run`).
     artifacts_parent: Path | None = None
     planned_run: dict | None = None
+    # Hosted inference profile (contracts/hosted_validate.py PROFILES). The P1
+    # defaults keep every existing runner's live plan byte-identical; T048 sets
+    # the P2 Gemma pair. load_plan rejects any other pair or budget mix.
+    model_id: str = 'openai/gpt-oss-20b'
+    provider_slug: str = 'amazon-bedrock/eu-west-1'
 
 
 def require(ok, code):
@@ -143,8 +148,8 @@ def write_plan(cfg: HostedRunConfig, images, run_root):
         artifacts_parent=str(artifacts), ledger_root=str(ledger),
         key_ref='openrouter-key', key_source_root=str(KEY.parent),
         key_file=KEY.name, evidence_root=str(evidence),
-        task_id=cfg.task_id, model_id='openai/gpt-oss-20b',
-        provider_slug='amazon-bedrock/eu-west-1', budgets=cfg.budgets, declarations=DECL)
+        task_id=cfg.task_id, model_id=cfg.model_id,
+        provider_slug=cfg.provider_slug, budgets=cfg.budgets, declarations=DECL)
     if cfg.planned_run is not None:
         plan['planned_run'] = dict(cfg.planned_run)
     plan_path = run_root / 'live-plan.json'

@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -45,6 +46,7 @@ type Client struct {
 	retries             int
 	invocation          hosted.Object
 	config              hosted.Object
+	profile             hosted.Profile
 	key                 string
 	secrets             []string
 	http                *http.Client
@@ -84,14 +86,20 @@ func New(inv hosted.Object, key, output, agentStream string, secrets []string, o
 		return nil, e
 	}
 	inv = validated
+	profile, ok := hosted.ProfileOf(hosted.Obj(inv, "config"))
+	if !ok {
+		return nil, hosted.ErrInvalid
+	}
 	if key == "" || len(key) > 4096 || (!utf8.ValidString(key) || strings.ContainsAny(key, "\r\n\x00")) || agentStream == "" {
 		return nil, hosted.ErrInvalid
 	}
+	// Per-call HTTP deadline is the profile's model timeout (P1 120 s, P2 300 s).
+	modelTimeout := time.Duration(profile.ModelTimeoutMS) * time.Millisecond
 	transport := opt.Transport
 	if transport == nil {
-		transport = &http.Transport{Proxy: nil, ResponseHeaderTimeout: 120 * time.Second}
+		transport = &http.Transport{Proxy: nil, ResponseHeaderTimeout: modelTimeout}
 	}
-	c := &Client{invocation: inv, config: hosted.Obj(inv, "config"), key: key, secrets: append(append([]string{}, secrets...), key), http: &http.Client{Transport: transport, Timeout: 120 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return errCall }}, identity: opt.Identity, now: now, started: now(), stream: uuid(), agentStream: agentStream, usage: []hosted.Object{}, records: []hosted.Object{}, callRows: []hosted.Object{}, privateMessages: map[int]hosted.Object{}}
+	c := &Client{invocation: inv, config: hosted.Obj(inv, "config"), profile: profile, key: key, secrets: append(append([]string{}, secrets...), key), http: &http.Client{Transport: transport, Timeout: modelTimeout, CheckRedirect: func(*http.Request, []*http.Request) error { return errCall }}, identity: opt.Identity, now: now, started: now(), stream: uuid(), agentStream: agentStream, usage: []hosted.Object{}, records: []hosted.Object{}, callRows: []hosted.Object{}, privateMessages: map[int]hosted.Object{}}
 	if !opt.StartedAt.IsZero() {
 		c.started = opt.StartedAt
 	}
@@ -211,7 +219,14 @@ func (c *Client) payload(call agent.Call) ([]byte, error) {
 	price := func(k string) json.Number {
 		return json.Number(fmt.Sprintf("%d.%09d", hosted.Int(rates, k)/1000000000, hosted.Int(rates, k)%1000000000))
 	}
-	p := hosted.Object{"model": "openai/gpt-oss-20b", "messages": messages, "tools": call.Tools, "stream": false, "max_tokens": 1024, "temperature": 0, "reasoning": hosted.Object{"effort": "low"}, "usage": hosted.Object{"include": true}, "provider": hosted.Object{"only": []string{hosted.Str(c.config, "provider_slug")}, "allow_fallbacks": false, "require_parameters": true, "zdr": true, "data_collection": "deny", "max_price": hosted.Object{"prompt": price("prompt"), "completion": price("completion")}}}
+	// Model, max_tokens and reasoning effort come from the validated config's
+	// profile. temperature and reasoning effort are schema constants for every
+	// profile; P1 bytes are unchanged (no transforms key).
+	p := hosted.Object{"model": c.profile.ModelID, "messages": messages, "tools": call.Tools, "stream": false, "max_tokens": c.profile.CompletionTokens, "temperature": 0, "reasoning": hosted.Object{"effort": hosted.Str(c.config, "reasoning_effort")}, "usage": hosted.Object{"include": true}, "provider": hosted.Object{"only": []string{hosted.Str(c.config, "provider_slug")}, "allow_fallbacks": false, "require_parameters": true, "zdr": true, "data_collection": "deny", "max_price": hosted.Object{"prompt": price("prompt"), "completion": price("completion")}}}
+	if c.profile.EmptyTransforms {
+		// Disable OpenRouter prompt transforms (middle-out trimming) explicitly.
+		p["transforms"] = []any{}
+	}
 	raw, e := wireJSON(p)
 	if e != nil {
 		return nil, e
@@ -221,10 +236,32 @@ func (c *Client) payload(call agent.Call) ([]byte, error) {
 			return nil, errCall
 		}
 	}
-	if len(raw)+512 > 7168 {
+	if c.overflows(len(raw)) {
 		return nil, overflowError{}
 	}
 	return raw, nil
+}
+
+// overflows is the profile's pre-dispatch input preflight. P1: one token per
+// request byte plus 512 framing bytes must fit the 7168-token input bound. P2
+// (provider_context_limit): the request may be at most 1,000,000 bytes; the
+// provider enforces its 262144-token context and the reservation already
+// bills the full provider context (hosted.CallBound).
+func (c *Client) overflows(n int) bool {
+	if c.profile.MaxRequestBytes > 0 {
+		return n > c.profile.MaxRequestBytes
+	}
+	return n+c.profile.FramingBytes > int(c.profile.InputBound)
+}
+
+// inputBound is the call's recorded input_tokens_upper_bound and its evidence.
+func (c *Client) inputBound(payload []byte) (int, hosted.Object) {
+	if c.profile.MaxRequestBytes > 0 {
+		b := int(c.profile.InputBound)
+		return b, hosted.Object{"method": "provider-context-limit", "payload_hash": hosted.Hash(payload), "request_bytes": len(payload), "max_request_bytes": c.profile.MaxRequestBytes, "context_tokens": c.profile.ContextTokens, "completion_tokens": c.profile.CompletionTokens, "bound": b}
+	}
+	b := len(payload) + c.profile.FramingBytes
+	return b, hosted.Object{"method": "one-token-per-byte-plus-wire-framing", "payload_hash": hosted.Hash(payload), "framing_bytes": c.profile.FramingBytes, "bound": b}
 }
 
 type chargedError struct{}
@@ -234,8 +271,10 @@ func (chargedError) ChargedTransient() bool { return true }
 
 type preflightError struct{}
 
-// overflowError is a proven pre-dispatch refusal: the conservative input bound
-// exceeds the fixed 7168-token input limit. The loop maps it to context_overflow.
+// overflowError is a proven pre-dispatch refusal: the request exceeds the
+// profile's input preflight (P1: the conservative byte bound exceeds the
+// 7168-token input limit; P2: the request exceeds 1,000,000 bytes). The loop
+// maps it to context_overflow.
 type overflowError struct{}
 
 func (overflowError) Error() string         { return "hosted input exceeds the context bound" }
@@ -247,15 +286,15 @@ func (preflightError) NotDispatched() bool { return true }
 
 func (c *Client) Complete(ctx context.Context, in agent.Call) (agent.Reply, error) {
 	var out agent.Reply
-	remaining := max(0, 300000-c.elapsed())
+	remaining := max(0, c.profile.TaskTimeoutMS-c.elapsed())
 	ctx, taskCancel := context.WithTimeout(ctx, time.Duration(remaining)*time.Millisecond)
 	defer taskCancel()
-	ctx, cancel := context.WithTimeout(ctx, 120*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, time.Duration(c.profile.ModelTimeoutMS)*time.Millisecond)
 	defer cancel()
 	if c.stopped || c.broken {
 		return out, errCall
 	}
-	if len(c.usage) >= 8 || c.elapsed() > 300000 || ctx.Err() != nil {
+	if len(c.usage) >= 8 || c.elapsed() > c.profile.TaskTimeoutMS || ctx.Err() != nil {
 		return out, preflightError{}
 	}
 	payload, e := c.payload(in)
@@ -302,17 +341,18 @@ func (c *Client) Complete(ctx context.Context, in agent.Call) (agent.Reply, erro
 		call["retry_of"] = c.previousRequest
 	}
 	call["transient_retry"] = in.Retry
-	call["input_tokens_upper_bound"] = len(payload) + 512
-	call["input_bound_method"] = "conservative_byte_bound"
-	call["input_bound_evidence_hash"] = hosted.CanonicalHash(hosted.Object{"method": "one-token-per-byte-plus-wire-framing", "payload_hash": hosted.Hash(payload), "framing_bytes": 512, "bound": len(payload) + 512})
+	inputBound, boundEvidence := c.inputBound(payload)
+	call["input_tokens_upper_bound"] = inputBound
+	call["input_bound_method"] = c.profile.InputBoundMethod
+	call["input_bound_evidence_hash"] = hosted.CanonicalHash(boundEvidence)
 	call["prompt_hash"] = hosted.Hash(payload)
 	call["payload_hash"] = hosted.Hash(payload)
 	call["reserved_nano_usd"] = bound
 	call["reserved_at_ms"] = c.elapsed()
 	call["dispatch_at_ms"] = c.elapsed()
-	call["requested_context_tokens"] = 8192
-	call["requested_completion_tokens"] = 1024
-	call["requested_model_id"] = "openai/gpt-oss-20b"
+	call["requested_context_tokens"] = c.profile.ContextTokens
+	call["requested_completion_tokens"] = c.profile.CompletionTokens
+	call["requested_model_id"] = c.profile.ModelID
 	call["requested_provider_slug"] = c.config["provider_slug"]
 	// The complete call intent and both phase records must survive before HTTP.
 	if hosted.Shape("HostedCall", call) != nil {
@@ -359,7 +399,7 @@ func (c *Client) Complete(ctx context.Context, in agent.Call) (agent.Reply, erro
 		c.event(call, "unknown", c.elapsed())
 		return out, errCall
 	}
-	out, u, private := c.decode(ctx, body, resp.StatusCode, id, in.CallID, len(payload)+512)
+	out, u, private := c.decode(ctx, body, resp.StatusCode, id, in.CallID, inputBound)
 	if resp.StatusCode != http.StatusOK {
 		fmt.Fprintln(c.diag, c.httpDiagnostic(resp.StatusCode, body))
 	}
@@ -382,7 +422,40 @@ func (c *Client) Complete(ctx context.Context, in agent.Call) (agent.Reply, erro
 		return out, chargedError{}
 	}
 	c.stopped = true
+	if c.providerContextOverflow(resp.StatusCode, body) {
+		// Measurement only: the usage row, its unknown/failure status and the
+		// held settlement are exactly as decoded above.
+		return agent.Reply{}, providerOverflowError{}
+	}
 	return agent.Reply{}, errCall
+}
+
+// providerOverflowError is a dispatched P2 request the provider refused for
+// exceeding its context length. Unlike overflowError it was sent (the model
+// call counts); the agent records failure code context_overflow. Its charge
+// evidence is untouched, so settlement stays as decode left it.
+type providerOverflowError struct{}
+
+func (providerOverflowError) Error() string {
+	return "hosted provider rejected the input as over its context length"
+}
+func (providerOverflowError) ContextOverflow() bool { return true }
+
+var contextLengthMessage = regexp.MustCompile(`(?i)(maximum context length|context[ _-]length[ _-]exceeded|exceeds? (the )?(model's |maximum )?context (length|window))`)
+
+// providerContextOverflow reports whether a P2 (provider_context_limit) reply
+// is HTTP 400 with an OpenRouter error message naming the context length. P1
+// has a proven pre-dispatch byte bound, so it never takes this path.
+func (c *Client) providerContextOverflow(status int, body []byte) bool {
+	if c.profile.MaxRequestBytes == 0 || status != http.StatusBadRequest {
+		return false
+	}
+	var doc struct {
+		Error struct {
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	return json.Unmarshal(body, &doc) == nil && len(doc.Error.Message) <= 4096 && contextLengthMessage.MatchString(doc.Error.Message)
 }
 
 // httpDiagnostic is a one-line operator triage note for a non-200 reply: the

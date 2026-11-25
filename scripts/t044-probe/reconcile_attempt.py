@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from contracts.validate import canonical_bytes, canonical_hash, load_bytes  # noqa: E402
 from eval.runner.artifacts import Artifacts  # noqa: E402
 from eval.runner.hosted import collect_hosted_bundle  # noqa: E402
-from launcher.hosted_evidence import GenerationSettlement, OpenRouterFetch, load_plan  # noqa: E402
+from launcher.hosted_evidence import GenerationSettlement, OpenRouterFetch, endpoint_pin_path, load_plan  # noqa: E402
 from launcher.hosted_ledger import HostedLedger, verified_matches  # noqa: E402
 from hosted_runner import SHARED_LEDGER  # noqa: E402
 
@@ -75,8 +75,9 @@ def main(argv):
         config = invocation['config']
         fetch = OpenRouterFetch(Path(plan['key_source_root']) / plan['key_file'])
         verifier = GenerationSettlement(plan['evidence_root'], fetch, provider_name=config['provider_display_name'],
-                                        model_id=plan['model_id'], endpoint_pin=SHARED_LEDGER / 'endpoint-pin.json'
-                                        if adopt else ledger_root / 'endpoint-pin.json')
+                                        model_id=plan['model_id'],
+                                        endpoint_pin=endpoint_pin_path(SHARED_LEDGER if adopt else ledger_root,
+                                                                       plan['model_id'], plan['provider_slug']))
         # Dry run: proof must already match before any irreversible commit.
         if adopt and (SHARED_LEDGER / 'ledger.sqlite').exists():
             raise SystemExit('shared ledger already exists; refusing to adopt')

@@ -56,7 +56,10 @@
           "type": "string"
         },
         "model_id": {
-          "const": "openai/gpt-oss-20b",
+          "enum": [
+            "openai/gpt-oss-20b",
+            "google/gemma-4-31b-it"
+          ],
           "type": "string"
         },
         "provider_slug": {
@@ -98,11 +101,17 @@
           ]
         },
         "context_tokens": {
-          "const": 8192,
+          "enum": [
+            8192,
+            262144
+          ],
           "type": "integer"
         },
         "completion_tokens": {
-          "const": 1024,
+          "enum": [
+            1024,
+            4096
+          ],
           "type": "integer"
         },
         "reasoning_effort": {
@@ -126,7 +135,10 @@
           "type": "integer"
         },
         "model_timeout_ms": {
-          "const": 120000,
+          "enum": [
+            120000,
+            300000
+          ],
           "type": "integer"
         },
         "task_timeout_ms": {
@@ -256,7 +268,55 @@
         "privacy_evidence_hash",
         "compatibility_evidence_hash"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "properties": {
+            "model_id": {
+              "const": "openai/gpt-oss-20b"
+            },
+            "provider_slug": {
+              "not": {
+                "const": "deepinfra/fp8"
+              }
+            },
+            "context_tokens": {
+              "const": 8192
+            },
+            "completion_tokens": {
+              "const": 1024
+            },
+            "model_timeout_ms": {
+              "const": 120000
+            }
+          }
+        },
+        {
+          "properties": {
+            "model_id": {
+              "const": "google/gemma-4-31b-it"
+            },
+            "provider_slug": {
+              "const": "deepinfra/fp8"
+            },
+            "context_tokens": {
+              "const": 262144
+            },
+            "completion_tokens": {
+              "const": 4096
+            },
+            "provider_context_tokens": {
+              "minimum": 262144
+            },
+            "provider_completion_tokens": {
+              "minimum": 4096
+            },
+            "model_timeout_ms": {
+              "const": 300000
+            }
+          }
+        }
+      ]
     },
     "HostedAdmission": {
       "type": "object",
@@ -666,11 +726,17 @@
           "type": "object",
           "properties": {
             "context_tokens": {
-              "const": 8192,
+              "enum": [
+                8192,
+                262144
+              ],
               "type": "integer"
             },
             "output_tokens": {
-              "const": 1024,
+              "enum": [
+                1024,
+                4096
+              ],
               "type": "integer"
             },
             "model_turns": {
@@ -690,7 +756,10 @@
               "type": "integer"
             },
             "model_timeout_ms": {
-              "const": 120000,
+              "enum": [
+                120000,
+                300000
+              ],
               "type": "integer"
             },
             "task_timeout_ms": {
@@ -743,7 +812,35 @@
             "artifact_bytes",
             "document_bytes"
           ],
-          "additionalProperties": false
+          "additionalProperties": false,
+          "anyOf": [
+            {
+              "properties": {
+                "context_tokens": {
+                  "const": 8192
+                },
+                "output_tokens": {
+                  "const": 1024
+                },
+                "model_timeout_ms": {
+                  "const": 120000
+                }
+              }
+            },
+            {
+              "properties": {
+                "context_tokens": {
+                  "const": 262144
+                },
+                "output_tokens": {
+                  "const": 4096
+                },
+                "model_timeout_ms": {
+                  "const": 300000
+                }
+              }
+            }
+          ]
         },
         "config_hash": {
           "type": "string",
@@ -866,12 +963,13 @@
         "input_tokens_upper_bound": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 7168
+          "maximum": 258048
         },
         "input_bound_method": {
           "enum": [
             "tokenizer_proof",
-            "conservative_byte_bound"
+            "conservative_byte_bound",
+            "provider_context_limit"
           ]
         },
         "input_bound_evidence_hash": {
@@ -915,15 +1013,24 @@
           ]
         },
         "requested_context_tokens": {
-          "const": 8192,
+          "enum": [
+            8192,
+            262144
+          ],
           "type": "integer"
         },
         "requested_completion_tokens": {
-          "const": 1024,
+          "enum": [
+            1024,
+            4096
+          ],
           "type": "integer"
         },
         "requested_model_id": {
-          "const": "openai/gpt-oss-20b",
+          "enum": [
+            "openai/gpt-oss-20b",
+            "google/gemma-4-31b-it"
+          ],
           "type": "string"
         },
         "requested_provider_slug": {
@@ -959,7 +1066,58 @@
         "requested_model_id",
         "requested_provider_slug"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "properties": {
+            "requested_model_id": {
+              "const": "openai/gpt-oss-20b"
+            },
+            "requested_provider_slug": {
+              "not": {
+                "const": "deepinfra/fp8"
+              }
+            },
+            "requested_context_tokens": {
+              "const": 8192
+            },
+            "requested_completion_tokens": {
+              "const": 1024
+            },
+            "input_tokens_upper_bound": {
+              "maximum": 7168
+            },
+            "input_bound_method": {
+              "enum": [
+                "tokenizer_proof",
+                "conservative_byte_bound"
+              ]
+            }
+          }
+        },
+        {
+          "properties": {
+            "requested_model_id": {
+              "const": "google/gemma-4-31b-it"
+            },
+            "requested_provider_slug": {
+              "const": "deepinfra/fp8"
+            },
+            "requested_context_tokens": {
+              "const": 262144
+            },
+            "requested_completion_tokens": {
+              "const": 4096
+            },
+            "input_tokens_upper_bound": {
+              "const": 258048
+            },
+            "input_bound_method": {
+              "const": "provider_context_limit"
+            }
+          }
+        }
+      ]
     },
     "HostedUsage": {
       "type": "object",
