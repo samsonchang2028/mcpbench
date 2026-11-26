@@ -19,7 +19,12 @@ import (
 )
 
 const (
-	ProtocolID    = "mcpbench-retrieval-v1"
+	ProtocolID = "mcpbench-retrieval-v1"
+	// ProtocolV2ID is the T049 breadth-catalog protocol
+	// (contracts/retrieval/v2/protocol.json): v1 except the hierarchy domain
+	// list and max_domains. Ranking, prefilter, tokenizer, BM25, fusion, k and
+	// index format are v1's, so indexes keep the v1 protocol_id (index format).
+	ProtocolV2ID  = "mcpbench-retrieval-v2"
 	FullContext   = "full_context"
 	SemanticTopK  = "semantic_top_k"
 	Hybrid        = "hybrid"
@@ -70,7 +75,21 @@ type Request struct {
 	Catalog   Catalog
 	Principal Principal
 	Budget    Budget
+	// Protocol is the trusted run protocol recorded in the trace: "" or
+	// ProtocolID (v1, the default) or ProtocolV2ID. Never model output.
+	Protocol string
 }
+
+// RunProtocol returns the request's protocol ID ("" is v1).
+func (r Request) RunProtocol() string {
+	if r.Protocol == "" {
+		return ProtocolID
+	}
+	return r.Protocol
+}
+
+// KnownProtocol reports whether id names a frozen retrieval protocol.
+func KnownProtocol(id string) bool { return id == ProtocolID || id == ProtocolV2ID }
 
 // CostTrace matches contracts SelectionTrace.
 type CostTrace struct {
@@ -138,7 +157,7 @@ func Prepare(req Request) ([]Tool, int, error) {
 		return nil, 0, ErrHistoryNotAllowed
 	}
 	if strings.TrimSpace(req.Query) == "" || len(req.Query) > MaxQueryBytes || !utf8.ValidString(req.Query) ||
-		!sha.MatchString(req.Catalog.Hash) || req.Principal.ID == "" ||
+		!sha.MatchString(req.Catalog.Hash) || req.Principal.ID == "" || !KnownProtocol(req.RunProtocol()) ||
 		req.Budget.ModelTurns < 0 || req.Budget.ContextTokens < 0 || req.Budget.OutputTokens < 0 {
 		return nil, 0, ErrInvalidRequest
 	}
@@ -193,7 +212,7 @@ func NewTrace(strategy string, req Request, candidates []Tool, denied int) CostT
 	for i, t := range candidates {
 		ids[i] = t.ID
 	}
-	return CostTrace{Strategy: strategy, ProtocolID: ProtocolID, CatalogHash: req.Catalog.Hash,
+	return CostTrace{Strategy: strategy, ProtocolID: req.RunProtocol(), CatalogHash: req.Catalog.Hash,
 		QuerySHA256: hex.EncodeToString(sum[:]), CandidateIDs: ids, DeniedCount: denied,
 		ExposedIDs: []string{}, Scores: []float64{}}
 }

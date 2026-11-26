@@ -27,6 +27,72 @@ const (
 	routingToolDescription = "Select 1 to 2 tool domain IDs from the list."
 )
 
+// Frozen routing values of contracts/retrieval/v2/protocol.json → hierarchy (T049).
+const (
+	RoutingSystemPromptV2    = "Choose at most 3 tool domains needed for the user request. Call select_domains exactly once with domain IDs from the list. Do not answer the request."
+	MaxDomainsV2             = 3
+	routingToolDescriptionV2 = "Select 1 to 3 tool domain IDs from the list."
+)
+
+// Protocol is the hierarchy section of one frozen retrieval protocol.
+type Protocol struct {
+	ID              string
+	Domains         []Domain
+	MaxDomains      int
+	SystemPrompt    string
+	ToolDescription string
+}
+
+// ProtocolV1 is mcpbench-retrieval-v1: five core domains, at most 2 routed.
+func ProtocolV1() Protocol {
+	return Protocol{retrieval.ProtocolID, CoreDomains(), MaxDomains, RoutingSystemPrompt, routingToolDescription}
+}
+
+// ProtocolV2 is mcpbench-retrieval-v2: core plus breadth domains, at most 3 routed.
+func ProtocolV2() Protocol {
+	return Protocol{retrieval.ProtocolV2ID, V2Domains(), MaxDomainsV2, RoutingSystemPromptV2, routingToolDescriptionV2}
+}
+
+// ProtocolByID returns the frozen hierarchy protocol named id ("" is v1).
+func ProtocolByID(id string) (Protocol, bool) {
+	switch id {
+	case "", retrieval.ProtocolID:
+		return ProtocolV1(), true
+	case retrieval.ProtocolV2ID:
+		return ProtocolV2(), true
+	}
+	return Protocol{}, false
+}
+
+// BreadthDomains returns hierarchy.breadth_domains of protocol v2, ascending by
+// ID (the descriptions of internal/catalog/scaled names_v2.go; tests pin both).
+func BreadthDomains() []Domain {
+	return []Domain{
+		{"analytics", "Look up fictional dashboards, metrics and usage reports."},
+		{"assets", "Look up fictional company equipment and device assets."},
+		{"calendar", "Look up fictional calendar events and meeting schedules."},
+		{"contacts", "Look up fictional people in the shared address book."},
+		{"documents", "Look up fictional documents, folders and file versions."},
+		{"expenses", "Look up fictional employee expense reports and receipts."},
+		{"hr_directory", "Look up fictional employees, teams and org charts."},
+		{"inventory", "Look up fictional warehouse stock levels and SKUs."},
+		{"issues", "Look up fictional bug reports, issues and sprint boards."},
+		{"knowledge_base", "Look up fictional help articles and internal how-to guides."},
+		{"marketing", "Look up fictional marketing campaigns and audiences."},
+		{"messaging", "Look up fictional chat channels and messages."},
+		{"shipping", "Look up fictional shipments, parcels and carrier tracking."},
+		{"support_tickets", "Look up fictional help desk support tickets."},
+		{"surveys", "Look up fictional surveys, questions and responses."},
+	}
+}
+
+// V2Domains is every protocol-v2 routable domain (core plus breadth), ascending by ID.
+func V2Domains() []Domain {
+	ds := append(CoreDomains(), BreadthDomains()...)
+	sort.Slice(ds, func(i, j int) bool { return ds[i].ID < ds[j].ID })
+	return ds
+}
+
 // Domain is one routable domain with its fixed short description.
 type Domain struct {
 	ID          string `json:"domain_id"`
@@ -163,6 +229,12 @@ func validDomains(ds []Domain) error {
 // offered domains (sorted here by ID). The select_domains schema restricts
 // domain_ids to the offered IDs, 1–2 unique items.
 func BuildRouteRequest(query string, offered []Domain, maxOutputTokens int) RouteRequest {
+	return BuildRouteRequestFor(ProtocolV1(), query, offered, maxOutputTokens)
+}
+
+// BuildRouteRequestFor is BuildRouteRequest under protocol p (its system
+// prompt, tool description and max_domains).
+func BuildRouteRequestFor(p Protocol, query string, offered []Domain, maxOutputTokens int) RouteRequest {
 	ds := append([]Domain(nil), offered...)
 	sort.Slice(ds, func(i, j int) bool { return ds[i].ID < ds[j].ID })
 	lines := make([]string, len(ds))
@@ -175,15 +247,15 @@ func BuildRouteRequest(query string, offered []Domain, maxOutputTokens int) Rout
 		"type": "object",
 		"properties": map[string]any{RoutingArgument: map[string]any{
 			"type": "array", "items": map[string]any{"type": "string", "enum": ids},
-			"minItems": 1, "maxItems": MaxDomains, "uniqueItems": true,
+			"minItems": 1, "maxItems": p.MaxDomains, "uniqueItems": true,
 		}},
 		"required":             []string{RoutingArgument},
 		"additionalProperties": false,
 	})
 	return RouteRequest{
-		System:          RoutingSystemPrompt + "\n\n" + strings.Join(lines, "\n"),
+		System:          p.SystemPrompt + "\n\n" + strings.Join(lines, "\n"),
 		User:            query,
-		Tool:            ToolSpec{Name: RoutingTool, Description: routingToolDescription, InputSchema: schema},
+		Tool:            ToolSpec{Name: RoutingTool, Description: p.ToolDescription, InputSchema: schema},
 		Domains:         ds,
 		MaxOutputTokens: maxOutputTokens,
 	}
@@ -202,6 +274,11 @@ func (r RouteRequest) SHA256() string {
 // unauthorized IDs are distinguished. IDs are returned in the model's order.
 // Any rejection is a *SelectionError; there is no retry or fallback.
 func ParseRoute(resp RouteResponse, offered []Domain, known []string) ([]string, error) {
+	return ParseRouteFor(ProtocolV1(), resp, offered, known)
+}
+
+// ParseRouteFor is ParseRoute with protocol p's max_domains.
+func ParseRouteFor(p Protocol, resp RouteResponse, offered []Domain, known []string) ([]string, error) {
 	if strings.TrimSpace(resp.Text) != "" {
 		return nil, reject(ReasonTextAnswer)
 	}
@@ -222,7 +299,7 @@ func ParseRoute(resp RouteResponse, offered []Domain, known []string) ([]string,
 	switch {
 	case len(ids) == 0:
 		return nil, reject(ReasonEmpty)
-	case len(ids) > MaxDomains:
+	case len(ids) > p.MaxDomains:
 		return nil, reject(ReasonTooMany)
 	}
 	offer, all := map[string]bool{}, map[string]bool{}

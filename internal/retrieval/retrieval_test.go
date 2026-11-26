@@ -118,3 +118,21 @@ func TestFullContextDoesNotTruncateLargeSchemas(t *testing.T) {
 		}
 	}
 }
+
+// T049: the trusted run protocol is recorded in the trace; "" is v1 and an
+// unknown protocol is an invalid request.
+func TestRequestProtocolRecordedInTrace(t *testing.T) {
+	req := retrieval.Request{Query: "q", Catalog: retrievaltest.Catalog(),
+		Principal: retrieval.Principal{ID: "p", Grants: []string{"billing:read"}}}
+	for _, c := range []struct{ in, want string }{{"", retrieval.ProtocolID}, {retrieval.ProtocolID, retrieval.ProtocolID}, {retrieval.ProtocolV2ID, retrieval.ProtocolV2ID}} {
+		req.Protocol = c.in
+		s, err := retrieval.FullContextSelector{}.Select(context.Background(), req)
+		if err != nil || s.Trace.ProtocolID != c.want {
+			t.Fatalf("protocol %q: %v %q", c.in, err, s.Trace.ProtocolID)
+		}
+	}
+	req.Protocol = "mcpbench-retrieval-v9"
+	if _, err := (retrieval.FullContextSelector{}).Select(context.Background(), req); err == nil {
+		t.Fatal("unknown protocol accepted")
+	}
+}

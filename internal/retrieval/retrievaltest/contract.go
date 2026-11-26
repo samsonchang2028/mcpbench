@@ -110,7 +110,7 @@ func Run(t *testing.T, s Subject) {
 		}
 		tr := got.Trace
 		want := retrieval.NewTrace(sel.Strategy(), req, candidates, denied)
-		if tr.Strategy != sel.Strategy() || tr.ProtocolID != retrieval.ProtocolID || tr.CatalogHash != req.Catalog.Hash ||
+		if tr.Strategy != sel.Strategy() || tr.ProtocolID != req.RunProtocol() || tr.CatalogHash != req.Catalog.Hash ||
 			tr.QuerySHA256 != want.QuerySHA256 || !reflect.DeepEqual(tr.CandidateIDs, want.CandidateIDs) || tr.DeniedCount != denied {
 			t.Fatalf("cost trace identity incomplete: %+v", tr)
 		}

@@ -1,6 +1,7 @@
 // Package hierarchical is the frozen "hierarchical" strategy of protocol
 // mcpbench-retrieval-v1: authorized prefilter, then ONE routing model call (no
-// retry) that picks 1–2 authorized domains, then the top k authorized tools
+// retry) that picks 1–2 authorized domains (protocol v2, T049: 1–3 of the core
+// plus breadth domains; Config.Protocol), then the top k authorized tools
 // within those domains by index cosine score and retrieval.Rank.
 //
 // Implementation readings (recorded here; the protocol JSON wins on conflict):
@@ -62,14 +63,16 @@ type Routing struct {
 }
 
 // Config builds a Selector. Index may be nil (every Select then fails with
-// ErrMissingIndex). Domains defaults to CoreDomains(); T033 scaled catalogs pass
-// their declared domains.
+// ErrMissingIndex). Protocol is the frozen protocol ID ("" is v1); Domains
+// defaults to that protocol's domains (v1: CoreDomains(); v2: V2Domains()).
+// Every request must carry the same protocol.
 type Config struct {
 	Index    *index.Index
 	Embedder embed.Embedder
 	Router   Router
 	K        int
 	Domains  []Domain
+	Protocol string
 }
 
 type Selector struct {
@@ -77,6 +80,7 @@ type Selector struct {
 	emb     embed.Embedder
 	router  Router
 	k       int
+	proto   Protocol
 	domains map[string]Domain
 	known   []string
 }
@@ -87,17 +91,18 @@ func New(cfg Config) (*Selector, error) {
 	for _, k := range KGrid {
 		okK = okK || cfg.K == k
 	}
-	if !okK || cfg.Embedder == nil || cfg.Router == nil {
+	proto, okP := ProtocolByID(cfg.Protocol)
+	if !okK || !okP || cfg.Embedder == nil || cfg.Router == nil {
 		return nil, retrieval.ErrInvalidRequest
 	}
 	ds := cfg.Domains
 	if ds == nil {
-		ds = CoreDomains()
+		ds = proto.Domains
 	}
 	if err := validDomains(ds); err != nil {
 		return nil, err
 	}
-	s := &Selector{idx: cfg.Index, emb: cfg.Embedder, router: cfg.Router, k: cfg.K, domains: map[string]Domain{}}
+	s := &Selector{idx: cfg.Index, emb: cfg.Embedder, router: cfg.Router, k: cfg.K, proto: proto, domains: map[string]Domain{}}
 	for _, d := range ds {
 		s.domains[d.ID] = d
 		s.known = append(s.known, d.ID)
@@ -130,6 +135,9 @@ func (s *Selector) SelectRouted(ctx context.Context, req retrieval.Request) (ret
 	candidates, denied, err := retrieval.Prepare(req)
 	if err != nil {
 		return retrieval.Selection{}, rt, err
+	}
+	if req.RunProtocol() != s.proto.ID {
+		return retrieval.Selection{}, rt, fmt.Errorf("%w: request protocol %q, selector %q", retrieval.ErrInvalidRequest, req.RunProtocol(), s.proto.ID)
 	}
 	if err := s.idx.Check(req.Catalog, s.emb.Identity()); err != nil {
 		return retrieval.Selection{}, rt, err
@@ -171,7 +179,7 @@ func (s *Selector) SelectRouted(ctx context.Context, req retrieval.Request) (ret
 		return finish(retrieval.ErrBudget)
 	}
 
-	rreq := BuildRouteRequest(req.Query, offered, req.Budget.OutputTokens)
+	rreq := BuildRouteRequestFor(s.proto, req.Query, offered, req.Budget.OutputTokens)
 	rt.RequestSHA256 = rreq.SHA256()
 	resp, rerr := s.router.Route(ctx, rreq)
 	u := resp.Usage
@@ -191,7 +199,7 @@ func (s *Selector) SelectRouted(ctx context.Context, req retrieval.Request) (ret
 		rt.Outcome = OutcomeBudget
 		return finish(retrieval.ErrBudget)
 	}
-	chosen, perr := ParseRoute(resp, offered, s.known)
+	chosen, perr := ParseRouteFor(s.proto, resp, offered, s.known)
 	if perr != nil {
 		rt.Outcome = OutcomeInvalid
 		var se *SelectionError

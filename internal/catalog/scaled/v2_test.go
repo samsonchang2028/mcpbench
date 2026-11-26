@@ -10,6 +10,7 @@ import (
 
 	"mcpbench/internal/catalog/scaled"
 	"mcpbench/internal/mcp/mocktools"
+	"mcpbench/internal/retrieval/hierarchical"
 	"mcpbench/internal/retrieval/index"
 )
 
@@ -338,5 +339,17 @@ func TestV2BreadthDescriptionsAndLength(t *testing.T) {
 	}
 	if mean := total / n; mean < 40 || mean > 80 {
 		t.Errorf("mean breadth description length %d", mean)
+	}
+}
+
+func TestV2BreadthDescriptionsEqualProtocolDomains(t *testing.T) {
+	got := scaled.BreadthDomainDescriptions()
+	for _, d := range hierarchical.BreadthDomains() {
+		if got[d.ID] != d.Description {
+			t.Errorf("breadth domain %s: generator %q, protocol %q", d.ID, got[d.ID], d.Description)
+		}
+	}
+	if len(got) != len(hierarchical.BreadthDomains()) {
+		t.Fatal("breadth domain sets differ")
 	}
 }
