@@ -1,0 +1,3300 @@
+{
+  "catalog_id": "billing-breadth-100",
+  "catalog_sha256": "dd5c6cc44880690f89bc26cd8b70cb0a5068cc3ce83a6043e8a24c2e315a045e",
+  "catalog_version": "2",
+  "kind": "mcpbench.catalog-snapshot",
+  "schema_sha256": "12a0353cb97eb1bdfab779de90a98a97b2616ef95d8b16a698c559bf8face223",
+  "schema_version": 1,
+  "source": {
+    "catalog_file": "generated:mcpbench-catalog-gen/2?seed=20261125&size=100&real=catalog/v1/ten-tool.snapshot.json",
+    "schema_file": "contracts/v1/schema.json"
+  },
+  "tools": [
+    {
+      "description": "Export fictional room bookings as a report shared with the team on the agenda.",
+      "domain": "calendar",
+      "id": "agenda_export_bookings_shared",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "format": {
+            "enum": [
+              "csv",
+              "json"
+            ]
+          }
+        },
+        "required": [
+          "format"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "List fictional meeting rooms on the agenda.",
+      "domain": "calendar",
+      "id": "agenda_list_rooms",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "inactive"
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Look up fictional issues on the sprint board.",
+      "domain": "issues",
+      "id": "agile_lookup_issues",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "include_archived": {
+            "type": "boolean"
+          },
+          "issue_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "issue_id"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "ed2cfa30c32fb7049d4a949f1f2dac0971277f4a29a61ed4f661fbe724fffc1e",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Summarize fictional issue comments updated recently on the sprint board.",
+      "domain": "issues",
+      "id": "agile_summarize_issue_comments_recent",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Describe fictional user cohorts fields from the archive in analytics.",
+      "domain": "analytics",
+      "id": "analytics_describe_cohorts_archived",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "dashboard_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dashboard_id"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "b5b86812198cfdd9668d0df9161d551cc1318d5ff47455506e3f18bdaf51c7e2",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Export fictional metrics as a report shared with the team in business intelligence.",
+      "domain": "analytics",
+      "id": "bi_export_metrics_shared",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "format": {
+            "enum": [
+              "csv",
+              "json"
+            ]
+          }
+        },
+        "required": [
+          "format"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Create a fictional draft invoice; never send or pay.",
+      "domain": "invoices",
+      "id": "billing_create_draft_invoice",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "customer_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "due_date": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "invoice_date": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "item_id": {
+                  "maxLength": 64,
+                  "minLength": 1,
+                  "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+                  "type": "string"
+                },
+                "quantity": {
+                  "maximum": 1000,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "item_id",
+                "quantity"
+              ],
+              "type": "object"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "customer_id",
+          "invoice_date",
+          "due_date",
+          "lines"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "c48fecf59e6add3e07bc0e6372a3905276558c703870c4dcab7f0c48d6b19754",
+      "permission": "billing:draft"
+    },
+    {
+      "description": "Create a fictional invoice draft; never send or pay.",
+      "domain": "invoices",
+      "id": "billing_create_invoice_draft",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "customer_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "invoice_date": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "customer_id"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "8a8469d09e8d7a76b0fe132330bd49ae7bae9c23b7896fb130367dfe23f0ba41",
+      "permission": "billing:draft"
+    },
+    {
+      "description": "Get one fictional customer.",
+      "domain": "customers",
+      "id": "billing_get_customer",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "customer_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "customer_id"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574",
+      "permission": "billing:read"
+    },
+    {
+      "description": "Get one fictional draft invoice and its lines.",
+      "domain": "invoices",
+      "id": "billing_get_invoice",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "invoice_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "invoice_id"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0",
+      "permission": "billing:read"
+    },
+    {
+      "description": "Get one fictional catalog item and its canonical price.",
+      "domain": "items",
+      "id": "billing_get_item",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "item_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629",
+      "permission": "billing:read"
+    },
+    {
+      "description": "Get one fictional project.",
+      "domain": "projects",
+      "id": "billing_get_project",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project_id"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df",
+      "permission": "billing:read"
+    },
+    {
+      "description": "Get one fictional project's details.",
+      "domain": "projects",
+      "id": "billing_get_project_details",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "project_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project_id"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df",
+      "permission": "billing:read"
+    },
+    {
+      "description": "Get one fictional timesheet.",
+      "domain": "timesheets",
+      "id": "billing_get_timesheet",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "timesheet_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "timesheet_id"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733",
+      "permission": "billing:read"
+    },
+    {
+      "description": "List fictional customer.",
+      "domain": "customers",
+      "id": "billing_list_customer",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "inactive"
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a",
+      "permission": "billing:read"
+    },
+    {
+      "description": "List fictional customer accounts.",
+      "domain": "customers",
+      "id": "billing_list_customer_accounts",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659",
+      "permission": "billing:read"
+    },
+    {
+      "description": "List fictional customers.",
+      "domain": "customers",
+      "id": "billing_list_customers",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "d746974fa9afd5e951f76f9af38954b0ad7f436f2120dc974da65e5ee39f856f",
+      "permission": "billing:read"
+    },
+    {
+      "description": "List fictional draft invoices.",
+      "domain": "invoices",
+      "id": "billing_list_invoices",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "customer_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "status": {
+            "const": "draft"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "97a4054265cfa0c7c61594293d23da95f7777af143c0019a69403e4a87a0e43a",
+      "permission": "billing:read"
+    },
+    {
+      "description": "List fictional catalog item prices in USD.",
+      "domain": "items",
+      "id": "billing_list_item_prices",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659",
+      "permission": "billing:read"
+    },
+    {
+      "description": "List fictional catalog items and canonical USD prices.",
+      "domain": "items",
+      "id": "billing_list_items",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "d746974fa9afd5e951f76f9af38954b0ad7f436f2120dc974da65e5ee39f856f",
+      "permission": "billing:read"
+    },
+    {
+      "description": "List fictional project.",
+      "domain": "projects",
+      "id": "billing_list_project",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4",
+      "permission": "billing:read"
+    },
+    {
+      "description": "List fictional projects.",
+      "domain": "projects",
+      "id": "billing_list_projects",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "customer_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe",
+      "permission": "billing:read"
+    },
+    {
+      "description": "List fictional time entries.",
+      "domain": "timesheets",
+      "id": "billing_list_time_entries",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "inactive"
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a",
+      "permission": "billing:read"
+    },
+    {
+      "description": "List fictional timesheets.",
+      "domain": "timesheets",
+      "id": "billing_list_timesheets",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "customer_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "project_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "4c5449ac31135a2d94f661298e535ae66175d8ac3ce06c4efa7d60953297bdb0",
+      "permission": "billing:read"
+    },
+    {
+      "description": "Prepare a fictional draft invoice; never send or pay.",
+      "domain": "invoices",
+      "id": "billing_prepare_draft_invoice",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "customer_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "invoice_date": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "memo": {
+            "maxLength": 256,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "customer_id"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "b9571674089683965b4e6741338202aa5b0c45684b1a156419ff21813a16700f",
+      "permission": "billing:draft"
+    },
+    {
+      "description": "Find fictional epics matching filters updated recently in the bug tracker.",
+      "domain": "issues",
+      "id": "bugs_find_epics_recent",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "board_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "675e17f13f28c39f6e0f839f4dbd51030a39bfccfed74315790bdd0d1aeff8f5",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Look up fictional meetings by status in the calendar.",
+      "domain": "calendar",
+      "id": "cal_lookup_meetings_by_status",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "b9b3f7a9a3fba3f912691627ce50f4002116326b3da74db926fdbd6dd8e0137c",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Search fictional room bookings by keyword updated recently in the calendar.",
+      "domain": "calendar",
+      "id": "cal_search_bookings_recent",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Fetch fictional audiences details from the archive in campaigns.",
+      "domain": "marketing",
+      "id": "campaigns_fetch_audiences_archived",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "campaign_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "include_archived": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "campaign_id"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "91389f76d874e9f92e83c45411d4b53be71aae5f822d412c224ab5bcabe42d59",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Browse fictional reply macros shared with the team for user care.",
+      "domain": "support_tickets",
+      "id": "care_browse_macros_shared",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "queue_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "a359e43dd14650376d97a09b580d05695c5a40b7444f5eb7526c6bb5674ccfda",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "List fictional support queues for user care.",
+      "domain": "support_tickets",
+      "id": "care_list_queues",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "queue_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "inactive"
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "aa6bd41c8ad4082c61e78f75f0bb03d445a5b234f0d713410c8e386cb7088f83",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Preview fictional support tickets by status for user care.",
+      "domain": "support_tickets",
+      "id": "care_preview_tickets_by_status",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "queue_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "07af601f05733fb08de91152caa95d62784303b4b0d9d2977ebd6f6e306279a8",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Browse fictional chat channels by date range in channels.",
+      "domain": "messaging",
+      "id": "channels_browse_channels_by_date",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "channel_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "inactive"
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "22aef8904a25e55ccaedb089bc6b5c524348d038545756462534f680e1e87fd1",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Find fictional mentions matching filters shared with the team in channels.",
+      "domain": "messaging",
+      "id": "channels_find_mentions_shared",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Preview fictional messages updated recently in team chat.",
+      "domain": "messaging",
+      "id": "chat_preview_messages_recent",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Preview fictional message threads shared with the team in team chat.",
+      "domain": "messaging",
+      "id": "chat_preview_threads_shared",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "channel_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "inactive"
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "b16ebfdc95b11090c3a722791debbb916e5369e6a31b3aecfb63d0b81e73b2e4",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Browse fictional contact labels updated recently in the address book.",
+      "domain": "contacts",
+      "id": "contacts_browse_labels_recent",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "inactive"
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Get one fictional postal addresses record from the archive in the address book.",
+      "domain": "contacts",
+      "id": "contacts_get_postal_addresses_archived",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "contact_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "contact_id"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "44af14c9741ea6c80d38ea55dc04920a8bfa56091a5bb2826b64970f69628e7f",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "List fictional ticket comments from the archive in the service desk.",
+      "domain": "support_tickets",
+      "id": "desk_list_ticket_comments_archived",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Count fictional file versions by date range in the document store.",
+      "domain": "documents",
+      "id": "docs_count_file_versions_by_date",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Fetch fictional attachments details by date range in the document store.",
+      "domain": "documents",
+      "id": "docs_fetch_attachments_by_date",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "document_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "document_id"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "5afd33d2d4090a385d9638f1f3e529eac354cbc390c96da85a43a258fe465ae1",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Fetch fictional file versions details updated recently in the document store.",
+      "domain": "documents",
+      "id": "docs_fetch_file_versions_recent",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "document_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "document_id"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "5afd33d2d4090a385d9638f1f3e529eac354cbc390c96da85a43a258fe465ae1",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Find fictional attachments matching filters by status in the document store.",
+      "domain": "documents",
+      "id": "docs_find_attachments_by_status",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "List fictional attachments from the archive in the document store.",
+      "domain": "documents",
+      "id": "docs_list_attachments_archived",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "folder_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "inactive"
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "bb29c52e04ffce9977cf6546c3d4e4a7b32dfdbf8e608071437b9e2739012470",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Find fictional equipment checkouts matching filters in equipment tracking.",
+      "domain": "assets",
+      "id": "equip_find_checkouts",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "location_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "query": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "42b3bd12ef48a8605fa288f2fd68d1148d00c59bb08326be138bcdee2a82a736",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Summarize fictional devices by date range in equipment tracking.",
+      "domain": "assets",
+      "id": "equip_summarize_devices_by_date",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "location_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "inactive"
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "4f9e1a55d01a47cf15bd0e9eb65c55397314a3981912e7b387af13f5738af231",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Summarize fictional polls by date range in feedback collection.",
+      "domain": "surveys",
+      "id": "feedback_summarize_polls_by_date",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "form_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "dcf382b61320ac6f05778f23ff4098cdc2223abf4405ba6228465a043d528959",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Export fictional document comments as a report updated recently in file storage.",
+      "domain": "documents",
+      "id": "files_export_comments_recent",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "format": {
+            "enum": [
+              "csv",
+              "json"
+            ]
+          }
+        },
+        "required": [
+          "format"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Export fictional polls as a report in the forms tool.",
+      "domain": "surveys",
+      "id": "forms_export_polls",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "format": {
+            "enum": [
+              "csv",
+              "json"
+            ]
+          }
+        },
+        "required": [
+          "format"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Find fictional survey questions matching filters by status in the forms tool.",
+      "domain": "surveys",
+      "id": "forms_find_questions_by_status",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Get one fictional tracking events record shared with the team in freight.",
+      "domain": "shipping",
+      "id": "freight_get_tracking_events_shared",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "shipment_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shipment_id"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "d6297cc54b7163fd94cfa8b1bc55e7d9f0d21f2a034a6c0d4f8ef1a2f6a47753",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Describe fictional runbooks fields by status in internal guides.",
+      "domain": "knowledge_base",
+      "id": "guides_describe_runbooks_by_status",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "article_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "include_archived": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "article_id"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "27bee8a3604e626f18b219947aa73cef6cff3679724e95caff064d3f25c692eb",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Find fictional article feedback matching filters in internal guides.",
+      "domain": "knowledge_base",
+      "id": "guides_find_article_feedback",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Look up fictional how-to guides in internal guides.",
+      "domain": "knowledge_base",
+      "id": "guides_lookup_how_to_guides",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "article_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "article_id"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "5fee59075aa536b3d15aff2920c8bd871a63fd6e3e868c0907329d052addcdde",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "List fictional FAQs shared with the team in the help center.",
+      "domain": "knowledge_base",
+      "id": "help_list_faqs_shared",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "category_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "a8ff598ffc437b9c7429cc31d29c4f213f18c3140972132c76dcb55063b30783",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Look up fictional ticket comments by date range in the help desk.",
+      "domain": "support_tickets",
+      "id": "helpdesk_lookup_ticket_comments_by_date",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "ticket_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket_id"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "f72d7fb6b5bd28d25048af4089eb66ce44e62dad245d26c4e369d83f9f6248d1",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Export fictional teams as a report updated recently in the HR directory.",
+      "domain": "hr_directory",
+      "id": "hr_export_teams_recent",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "format": {
+            "enum": [
+              "csv",
+              "json"
+            ]
+          }
+        },
+        "required": [
+          "format"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Find fictional message reactions matching filters by status in instant messages.",
+      "domain": "messaging",
+      "id": "im_find_reactions_by_status",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Look up fictional suppliers by date range in inventory.",
+      "domain": "inventory",
+      "id": "inv_lookup_suppliers_by_date",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "include_archived": {
+            "type": "boolean"
+          },
+          "sku_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sku_id"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "1a37af865399b7d37d305a9d7a33679685d1e8e04944a4d982da0e419329fd77",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Search fictional storage bins by keyword from the archive in inventory.",
+      "domain": "inventory",
+      "id": "inv_search_bins_archived",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Count fictional equipment checkouts for IT.",
+      "domain": "assets",
+      "id": "it_count_checkouts",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "location_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "abcfff63a3b1a40a1dbdc9084e371aa33ff707d0f48d71c9b9fcd243779c7f43",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Fetch fictional warranties details for IT.",
+      "domain": "assets",
+      "id": "it_fetch_warranties",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "asset_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "include_archived": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "asset_id"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "5248340c17c24a0844bb4842cf080c90f235ccd56b1881a15dcd6cf78115eed5",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Find fictional equipment checkouts matching filters for IT.",
+      "domain": "assets",
+      "id": "it_find_checkouts",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "location_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "query": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "42b3bd12ef48a8605fa288f2fd68d1148d00c59bb08326be138bcdee2a82a736",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Browse fictional article categories updated recently in the knowledge base.",
+      "domain": "knowledge_base",
+      "id": "kb_browse_categories_recent",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "category_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "eb2cb893f97af93ab9e71392f5f0c18ac4d47d026d09d5cfdb8d1b892410e412",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Preview fictional delivery routes by status in logistics.",
+      "domain": "shipping",
+      "id": "logistics_preview_delivery_routes_by_status",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "carrier_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "0ad5ac97192cfcc2944448c0a42bbaa69170210d836a5739b1496bccd5bca749",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Describe fictional recurring events fields for meetings.",
+      "domain": "calendar",
+      "id": "meet_describe_recurrences",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "event_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "b9b3f7a9a3fba3f912691627ce50f4002116326b3da74db926fdbd6dd8e0137c",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Export fictional page views as a report by date range in the metrics store.",
+      "domain": "analytics",
+      "id": "metrics_export_page_views_by_date",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "format": {
+            "enum": [
+              "csv",
+              "json"
+            ]
+          }
+        },
+        "required": [
+          "format"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Preview fictional tracked events shared with the team in the metrics store.",
+      "domain": "analytics",
+      "id": "metrics_preview_events_shared",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "inactive"
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Browse fictional email blasts for marketing.",
+      "domain": "marketing",
+      "id": "mkt_browse_email_blasts",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Count fictional ad creatives shared with the team for marketing.",
+      "domain": "marketing",
+      "id": "mkt_count_creatives_shared",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Search fictional messages by keyword by status in messaging.",
+      "domain": "messaging",
+      "id": "msg_search_messages_by_status",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Browse fictional UTM links by date range in the newsletter tool.",
+      "domain": "marketing",
+      "id": "newsletter_browse_utm_links_by_date",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "audience_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "772591f11784e955b962a6d52dc8d7b30091261c7ad61bb539db9d7b0931cdec",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Find fictional landing pages matching filters by date range in the newsletter tool.",
+      "domain": "marketing",
+      "id": "newsletter_find_landing_pages_by_date",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Browse fictional office locations by date range in the org chart.",
+      "domain": "hr_directory",
+      "id": "org_browse_office_locations_by_date",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Fetch fictional leave requests details by status in the org chart.",
+      "domain": "hr_directory",
+      "id": "org_fetch_leave_requests_by_status",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "employee_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "include_archived": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "employee_id"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "91c5652df70aeceb7a66c6d7ca3d200151c71251a05d5370955e5bda22926de6",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "List fictional office locations updated recently in the org chart.",
+      "domain": "hr_directory",
+      "id": "org_list_office_locations_recent",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "department_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "130bd25fea8ebb509c21c730dba303b90827b2c37413fa3da0325e16d9286038",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Count fictional carriers in parcel tracking.",
+      "domain": "shipping",
+      "id": "parcel_count_carriers",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "carrier_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "82bd2541fa8c66499077129dc595ca6e62a15d69f8c045ad3da458376f16921f",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Export fictional vCards as a report from the archive in the people directory.",
+      "domain": "contacts",
+      "id": "people_export_vcards_archived",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "format": {
+            "enum": [
+              "csv",
+              "json"
+            ]
+          }
+        },
+        "required": [
+          "format"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Count fictional managers from the archive for people operations.",
+      "domain": "hr_directory",
+      "id": "people_ops_count_managers_archived",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "department_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "269c33e8d3ff5a10b3da4bc6a150b04a2c69ff27eec7e59d83887b8c18bf9887",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Get one fictional leave requests record by date range for people operations.",
+      "domain": "hr_directory",
+      "id": "people_ops_get_leave_requests_by_date",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "employee_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "include_archived": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "employee_id"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "91c5652df70aeceb7a66c6d7ca3d200151c71251a05d5370955e5bda22926de6",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Summarize fictional phone numbers from the archive in the people directory.",
+      "domain": "contacts",
+      "id": "people_summarize_phone_numbers_archived",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "inactive"
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Find fictional NPS scores matching filters from the archive in polls.",
+      "domain": "surveys",
+      "id": "poll_find_nps_scores_archived",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "form_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "fe965f6ccfb78a3241d0f1ff8b1288cb9e4e25c3caaadd38f9bac6114a5c240d",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Describe fictional contacts fields by date range in the rolodex.",
+      "domain": "contacts",
+      "id": "rolodex_describe_contacts_by_date",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "contact_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "contact_id"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "44af14c9741ea6c80d38ea55dc04920a8bfa56091a5bb2826b64970f69628e7f",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Summarize fictional postal addresses in the rolodex.",
+      "domain": "contacts",
+      "id": "rolodex_summarize_postal_addresses",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "group_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "d37ce725a05a90ad993f97041505ef14c0b8cc25049df2aba45d2ac74366a000",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Browse fictional meeting rooms updated recently in the scheduler.",
+      "domain": "calendar",
+      "id": "sched_browse_rooms_recent",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "calendar_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "e942aa30f3becfc0236384d187eeedff747281c481eb558b110b76712018c4b6",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Browse fictional shipping labels shared with the team for shipping.",
+      "domain": "shipping",
+      "id": "ship_browse_labels_shared",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "inactive"
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Fetch fictional pickups details updated recently for shipping.",
+      "domain": "shipping",
+      "id": "ship_fetch_pickups_recent",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "include_archived": {
+            "type": "boolean"
+          },
+          "shipment_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "shipment_id"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "41a9494e8f0fc9b70594d75be5177e1ee5fa3fe45e6ac2f87bbdabf5fafc5d75",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Search fictional per diem rates by keyword from the archive for spend control.",
+      "domain": "expenses",
+      "id": "spend_search_per_diems_archived",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Browse fictional charts in usage stats.",
+      "domain": "analytics",
+      "id": "stats_browse_charts",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Summarize fictional stock levels from the archive in stock control.",
+      "domain": "inventory",
+      "id": "stock_summarize_stock_levels_archived",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Find fictional storage bins matching filters by status in the supply room.",
+      "domain": "inventory",
+      "id": "supply_find_bins_by_status",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          },
+          "warehouse_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "e0297166dcde13f5d040a6acc727621c414ce62a809d4dd1814a0bb8e3e71676",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Search fictional storage bins by keyword in the supply room.",
+      "domain": "inventory",
+      "id": "supply_search_bins",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Fetch fictional support agents details shared with the team for support.",
+      "domain": "support_tickets",
+      "id": "support_fetch_agents_shared",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "include_archived": {
+            "type": "boolean"
+          },
+          "ticket_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket_id"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "c566d63c59250815902349a89ae62d24c3b5618858a478f900038a50a2d0a865",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Count fictional surveys by status in surveys.",
+      "domain": "surveys",
+      "id": "survey_count_surveys_by_status",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "form_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "88dead353a135545f0b08238e89666c21cb52bcf3c90787ee962eef449199257",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Find fictional epics matching filters shared with the team in the issue tracker.",
+      "domain": "issues",
+      "id": "tracker_find_epics_shared",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Find fictional sprints matching filters from the archive in the issue tracker.",
+      "domain": "issues",
+      "id": "tracker_find_sprints_archived",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "board_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "675e17f13f28c39f6e0f839f4dbd51030a39bfccfed74315790bdd0d1aeff8f5",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Count fictional expenses by date range for travel.",
+      "domain": "expenses",
+      "id": "travel_count_expenses_by_date",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "report_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "9df57bdcb1b95b1265f1b5aa8a20aa089300c7d2af5cb9126d85e6445c2b023f",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Count fictional mileage claims by status for travel.",
+      "domain": "expenses",
+      "id": "travel_count_mileage_claims_by_status",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "date_from": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "type": "string"
+          },
+          "report_id": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Z][A-Z0-9_-]{0,63}$",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "9df57bdcb1b95b1265f1b5aa8a20aa089300c7d2af5cb9126d85e6445c2b023f",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "List fictional per diem rates updated recently for travel.",
+      "domain": "expenses",
+      "id": "travel_list_per_diems_recent",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4",
+      "permission": "workspace:read"
+    },
+    {
+      "description": "Search fictional mileage claims by keyword for travel.",
+      "domain": "expenses",
+      "id": "travel_search_mileage_claims",
+      "input_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f",
+      "permission": "workspace:read"
+    }
+  ]
+}

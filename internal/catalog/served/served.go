@@ -6,6 +6,12 @@
 // excludes catalog/). Each manifest's SHA-256 is pinned below; the manifest in
 // turn pins the snapshot and mocks bytes. Any mismatch fails closed. The
 // ten-tool catalog is not served from here: size 10 is the frozen default path.
+//
+// T049 adds catalog family "2" (generator v2 breadth catalogs): embedded
+// copies of catalog/scaled-v2/N.{snapshot,mocks,manifest}.json under v2/,
+// pinned the same way and loaded only through LoadFamily(FamilyV2, n). Load,
+// Files and Verify keep serving family "1" (catalog/scaled) unchanged. Size 10
+// is the same real snapshot in both families.
 package served
 
 import (
@@ -42,6 +48,49 @@ var pinnedManifestSHA256 = map[int]string{
 	1000: "6f0f76f6e76f59dab67fccec092c30a71ac3e3936ccf70c8280b5be2fdea3d12",
 }
 
+// Catalog families: "1" is catalog/scaled (T033), "2" catalog/scaled-v2 (T049).
+const (
+	FamilyV1 = scaled.GeneratorVersion
+	FamilyV2 = scaled.GeneratorVersionV2
+)
+
+// pinnedManifestSHA256V2 is the SHA-256 of the committed catalog/scaled-v2/N.manifest.json.
+var pinnedManifestSHA256V2 = map[int]string{
+	100:  "5546d587adecbc84202d646a0c82ae5b1ab40e1254fe8fa0c52428fc3ee29c6c",
+	1000: "80156d10eec35984920a99bb61203f4d6b1d4b0effa66060ba68d6a8db50f630",
+}
+
+var (
+	//go:embed v2/100.manifest.json
+	manifestV2100 []byte
+	//go:embed v2/100.snapshot.json
+	snapshotV2100 []byte
+	//go:embed v2/100.mocks.json
+	mocksV2100 []byte
+	//go:embed v2/1000.manifest.json
+	manifestV21000 []byte
+	//go:embed v2/1000.snapshot.json
+	snapshotV21000 []byte
+	//go:embed v2/1000.mocks.json
+	mocksV21000 []byte
+)
+
+// Families are the served catalog families.
+func Families() []string { return []string{FamilyV1, FamilyV2} }
+
+// FilesFamily returns the embedded manifest, snapshot and mocks bytes of size n in family.
+func FilesFamily(family string, n int) (manifest, snapshot, mocks []byte, err error) {
+	switch {
+	case family == FamilyV1:
+		return Files(n)
+	case family == FamilyV2 && n == 100:
+		return manifestV2100, snapshotV2100, mocksV2100, nil
+	case family == FamilyV2 && n == 1000:
+		return manifestV21000, snapshotV21000, mocksV21000, nil
+	}
+	return nil, nil, nil, ErrUnsupported
+}
+
 var (
 	//go:embed 100.manifest.json
 	manifest100 []byte
@@ -74,6 +123,8 @@ func Sizes() []int { return []int{100, 1000} }
 // Catalog is one verified scaled catalog.
 type Catalog struct {
 	Size int
+	// Family is the catalog family ("1" catalog/scaled, "2" catalog/scaled-v2).
+	Family string
 	// ID and SHA256 are the snapshot catalog_id and catalog_sha256: the request
 	// catalog_id/catalog_hash and the catalog identity indexes bind.
 	ID, SHA256     string
@@ -101,6 +152,7 @@ type manifest struct {
 	CatalogID          string `json:"catalog_id"`
 	CatalogSHA256      string `json:"catalog_sha256"`
 	GeneratedToolCount int    `json:"generated_tool_count"`
+	GeneratorVersion   string `json:"generator_version"`
 	Kind               string `json:"kind"`
 	MocksSHA256        string `json:"mocks_sha256"`
 	RealSubsetSHA256   string `json:"real_subset_sha256"`
@@ -109,43 +161,59 @@ type manifest struct {
 	SnapshotSHA256     string `json:"snapshot_sha256"`
 }
 
+type cacheKey struct {
+	family string
+	n      int
+}
+
 var (
 	mu    sync.Mutex
-	cache = map[int]*Catalog{}
+	cache = map[cacheKey]*Catalog{}
 )
 
-// Load verifies and returns the embedded catalog of size n (100 or 1000).
-func Load(n int) (*Catalog, error) {
+// Load verifies and returns the embedded family-1 catalog of size n (100 or 1000).
+func Load(n int) (*Catalog, error) { return LoadFamily(FamilyV1, n) }
+
+// LoadFamily verifies and returns the embedded catalog of size n (100 or 1000) in family.
+func LoadFamily(family string, n int) (*Catalog, error) {
 	mu.Lock()
 	defer mu.Unlock()
-	if c, ok := cache[n]; ok {
+	if c, ok := cache[cacheKey{family, n}]; ok {
 		return c, nil
 	}
-	m, s, k, err := Files(n)
+	m, s, k, err := FilesFamily(family, n)
 	if err != nil {
 		return nil, err
 	}
-	c, err := Verify(n, m, s, k)
+	c, err := VerifyFamily(family, n, m, s, k)
 	if err != nil {
 		return nil, err
 	}
-	cache[n] = c
+	cache[cacheKey{family, n}] = c
 	return c, nil
 }
 
-// Verify checks manifest against the pinned hash for size n, the snapshot and
-// mocks against the manifest, and their mutual consistency.
+// Verify checks a family-1 catalog (see VerifyFamily).
 func Verify(n int, manifestRaw, snapshotRaw, mocksRaw []byte) (*Catalog, error) {
-	pinned, ok := pinnedManifestSHA256[n]
+	return VerifyFamily(FamilyV1, n, manifestRaw, snapshotRaw, mocksRaw)
+}
+
+// VerifyFamily checks manifest against the pinned hash for family and size n,
+// the snapshot and mocks against the manifest, and their mutual consistency.
+func VerifyFamily(family string, n int, manifestRaw, snapshotRaw, mocksRaw []byte) (*Catalog, error) {
+	pins := map[string]map[int]string{FamilyV1: pinnedManifestSHA256, FamilyV2: pinnedManifestSHA256V2}[family]
+	pinned, ok := pins[n]
 	if !ok {
 		return nil, ErrUnsupported
 	}
-	fail := func(what string) (*Catalog, error) { return nil, fmt.Errorf("%w: size %d: %s", ErrIntegrity, n, what) }
+	fail := func(what string) (*Catalog, error) {
+		return nil, fmt.Errorf("%w: family %s size %d: %s", ErrIntegrity, family, n, what)
+	}
 	if sum(manifestRaw) != pinned {
 		return fail("manifest hash")
 	}
 	var m manifest
-	if json.Unmarshal(manifestRaw, &m) != nil || m.Kind != scaled.ManifestKind || m.Size != n ||
+	if json.Unmarshal(manifestRaw, &m) != nil || m.Kind != scaled.ManifestKind || m.Size != n || m.GeneratorVersion != family ||
 		m.RealToolCount != scaled.RealCount || m.GeneratedToolCount != n-scaled.RealCount {
 		return fail("manifest fields")
 	}
@@ -189,7 +257,7 @@ func Verify(n int, manifestRaw, snapshotRaw, mocksRaw []byte) (*Catalog, error) 
 	for i, t := range cat.Tools {
 		byID[t.ID] = i
 	}
-	return &Catalog{Size: n, ID: m.CatalogID, SHA256: m.CatalogSHA256, ManifestSHA256: pinned,
+	return &Catalog{Size: n, Family: family, ID: m.CatalogID, SHA256: m.CatalogSHA256, ManifestSHA256: pinned,
 		SnapshotSHA256: m.SnapshotSHA256, MocksSHA256: m.MocksSHA256, Catalog: cat, Real: real, Mocks: reg, byID: byID}, nil
 }
 

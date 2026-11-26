@@ -77,3 +77,51 @@ func TestTamperFailsClosed(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestFamilyV2EmbeddedCopiesAndLoad(t *testing.T) {
+	for _, n := range Sizes() {
+		m, s, k, err := FilesFamily(FamilyV2, n)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for name, got := range map[string][]byte{"manifest": m, "snapshot": s, "mocks": k} {
+			want, err := os.ReadFile(fmt.Sprintf("../../../catalog/scaled-v2/%d.%s.json", n, name))
+			if err != nil || !bytes.Equal(got, want) {
+				t.Fatalf("v2 %d.%s.json embedded copy differs from catalog/scaled-v2 (%v)", n, name, err)
+			}
+		}
+		c, err := LoadFamily(FamilyV2, n)
+		if err != nil {
+			t.Fatal(err)
+		}
+		v1, err := Load(n)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if c.Family != FamilyV2 || v1.Family != FamilyV1 || c.SHA256 == v1.SHA256 || len(c.Catalog.Tools) != n ||
+			c.ID != fmt.Sprintf("billing-breadth-%d", n) || len(c.Real) != 10 || len(c.Mocks.IDs()) != n-10 {
+			t.Fatalf("v2 size %d: %+v", n, c)
+		}
+		for id := range c.Real {
+			if _, ok := v1.Real[id]; !ok {
+				t.Fatalf("real sets differ: %s", id)
+			}
+		}
+		// A v1 manifest is not a v2 catalog, and vice versa.
+		mv1, sv1, kv1, _ := Files(n)
+		if _, err := VerifyFamily(FamilyV2, n, mv1, sv1, kv1); !errors.Is(err, ErrIntegrity) {
+			t.Fatalf("v1 bytes accepted as v2: %v", err)
+		}
+		if _, err := Verify(n, m, s, k); !errors.Is(err, ErrIntegrity) {
+			t.Fatalf("v2 bytes accepted as v1: %v", err)
+		}
+	}
+	for _, f := range []string{"", "3"} {
+		if _, err := LoadFamily(f, 100); !errors.Is(err, ErrUnsupported) {
+			t.Fatalf("family %q: %v", f, err)
+		}
+	}
+	if _, err := LoadFamily(FamilyV2, 10); !errors.Is(err, ErrUnsupported) {
+		t.Fatal("v2 size 10 served from here")
+	}
+}

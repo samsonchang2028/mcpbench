@@ -48,18 +48,30 @@ func servedCatalogSize(n int) bool {
 	return false
 }
 
-// catalogSizeOf returns the served catalog size whose catalog hash (snapshot
-// catalog_sha256, the identity indexes bind) is h, or 0.
-func catalogSizeOf(h string) int {
+// catalogSizeOf returns the size of the family's served catalog whose catalog
+// hash (snapshot catalog_sha256, the identity indexes bind) is h, or 0.
+func catalogSizeOf(family, h string) int {
 	if h == CatalogSHA256() {
 		return DefaultCatalogSize
 	}
 	for _, n := range served.Sizes() {
-		if c, e := served.Load(n); e == nil && c.SHA256 == h {
+		if c, e := served.LoadFamily(family, n); e == nil && c.SHA256 == h {
 			return n
 		}
 	}
 	return 0
+}
+
+// catalogOfHash finds the served scaled catalog (any family) whose hash is h.
+func catalogOfHash(h string) *served.Catalog {
+	for _, f := range served.Families() {
+		for _, n := range served.Sizes() {
+			if c, e := served.LoadFamily(f, n); e == nil && c.SHA256 == h {
+				return c
+			}
+		}
+	}
+	return nil
 }
 
 // RetrievalPin is contracts/v3 RetrievalPin (also hosted/v2 HostedRetrievalPin).
@@ -89,7 +101,23 @@ func catalogCanonicalHash() string {
 // missing or stale index is the run's recorded retrieval failure
 // (retrieval_unavailable or index_stale), never a fallback.
 func PinnedExposure(name string, idx *index.Index, emb embed.Embedder, loadErr error) (Exposure, error) {
+	return PinnedExposureProtocol(retrieval.ProtocolID, name, idx, emb, loadErr)
+}
+
+// PinnedExposureProtocol is PinnedExposure under a trusted run protocol:
+// mcpbench-retrieval-v1 (exactly PinnedExposure: catalog family 1, default
+// grants) or mcpbench-retrieval-v2 (T049: catalog family 2 at sizes 100/1000,
+// V2Grants, v2 hierarchy domains and max_domains, protocol_id v2 in traces
+// and events). Size 10 is the same ten-tool catalog under both protocols.
+func PinnedExposureProtocol(protocol, name string, idx *index.Index, emb embed.Embedder, loadErr error) (Exposure, error) {
 	x := Exposure{Name: name, Grants: DefaultGrants(), pinned: true}
+	switch protocol {
+	case retrieval.ProtocolID:
+	case retrieval.ProtocolV2ID:
+		x.Grants, x.protocol, x.family = V2Grants(), retrieval.ProtocolV2ID, served.FamilyV2
+	default:
+		return Exposure{}, invalid
+	}
 	switch name {
 	case ExposureFullContext:
 		if idx != nil || emb != nil || loadErr != nil {
@@ -105,7 +133,7 @@ func PinnedExposure(name string, idx *index.Index, emb embed.Embedder, loadErr e
 		return Exposure{}, invalid
 	}
 	if idx != nil {
-		if x.catalogSize = catalogSizeOf(idx.CatalogHash()); x.catalogSize == 0 {
+		if x.catalogSize = catalogSizeOf(x.catalogFamily(), idx.CatalogHash()); x.catalogSize == 0 {
 			return Exposure{}, invalid
 		}
 	}
@@ -120,8 +148,7 @@ func PinnedExposure(name string, idx *index.Index, emb embed.Embedder, loadErr e
 // development index, whose results are never semantic findings.
 func LoadIndex(path string) (*index.Index, embed.Embedder, error) {
 	catalog := CatalogSHA256()
-	if n := catalogSizeOf(indexCatalogHash(path)); n != 0 && n != DefaultCatalogSize {
-		c, _ := served.Load(n)
+	if c := catalogOfHash(indexCatalogHash(path)); c != nil {
 		catalog = c.SHA256
 	}
 	idx, e := index.Load(path, catalog, embed.Production())
@@ -256,7 +283,7 @@ func selectPinned(ctx context.Context, x Exposure, q AgentRequest, req retrieval
 				"embedding_us": h.EmbeddingUS, "cosine_us": h.CosineUS, "fusion_us": h.FusionUS},
 		}}}, e
 	default:
-		sel, e := hierarchical.New(hierarchical.Config{Index: x.index, Embedder: x.embedder, Router: router, K: k})
+		sel, e := hierarchical.New(hierarchical.Config{Index: x.index, Embedder: x.embedder, Router: router, K: k, Protocol: x.protocol})
 		if e != nil {
 			return retrieval.Selection{}, none, fmt.Errorf("%w: %w", retrieval.ErrInvalidRequest, e)
 		}
@@ -299,7 +326,7 @@ func pinnedEventData(data map[string]any, x Exposure, q AgentRequest, sel select
 		scored[i] = map[string]any{"tool_id": id, "score": sel.trace.Scores[i]}
 	}
 	t := sel.trace
-	data["protocol_id"] = retrieval.ProtocolID
+	data["protocol_id"] = x.Protocol()
 	data["strategy"], data["exposure"], data["catalog_size"], data["k"] = x.Name, x.Name, p.CatalogSize, k
 	data["denied_count"], data["selected"] = t.DeniedCount, scored
 	data["index_sha256"], data["embedder_config_sha256"], data["embedder"], data["semantic_findings"] = idx, cfg, label, findings

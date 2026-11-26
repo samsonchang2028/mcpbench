@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"mcpbench/internal/catalog/scaled"
 	"mcpbench/internal/catalog/served"
 	"mcpbench/internal/ollama"
 	"mcpbench/internal/retrieval"
@@ -61,11 +62,41 @@ type Exposure struct {
 	indexErr error
 	// catalogSize is the served catalog the loaded index binds.
 	catalogSize int
+	// protocol is the trusted run protocol ("" is mcpbench-retrieval-v1) and
+	// family the served catalog family it implies ("" is family 1). Both are
+	// launch configuration (PinnedExposureProtocol), never request or model input.
+	protocol, family string
 }
 
 // DefaultGrants is the trusted run mapping for the two frozen principals.
 func DefaultGrants() map[string][]string {
 	return map[string][]string{"billing-reader": {"billing:read"}, "billing-drafter": {"billing:read", "billing:draft"}}
+}
+
+// V2Grants is the protocol-v2 (T049) trusted run mapping: both principals are
+// also granted workspace:read for the breadth tools of catalog family 2.
+func V2Grants() map[string][]string {
+	g := DefaultGrants()
+	for k := range g {
+		g[k] = append(g[k], scaled.PermWorkspaceRead)
+	}
+	return g
+}
+
+// Protocol is the exposure's run protocol ID.
+func (x Exposure) Protocol() string {
+	if x.protocol == "" {
+		return retrieval.ProtocolID
+	}
+	return x.protocol
+}
+
+// catalogFamily is the served catalog family of the exposure.
+func (x Exposure) catalogFamily() string {
+	if x.family == "" {
+		return served.FamilyV1
+	}
+	return x.family
 }
 
 // LegacySmoke3 preserves the original three-tool exposure exactly.
@@ -156,13 +187,13 @@ type servedCatalog struct {
 	mock func(string) bool
 }
 
-func catalogFor(size int) (servedCatalog, error) {
+func catalogFor(family string, size int) (servedCatalog, error) {
 	if size == DefaultCatalogSize {
 		entries, e := tenCatalog()
 		return servedCatalog{entries: entries, snapshot: snapshotCatalog, requestHash: catalogCanonicalHash(), hash: CatalogSHA256(),
 			mock: func(string) bool { return false }}, e
 	}
-	c, e := served.Load(size)
+	c, e := served.LoadFamily(family, size)
 	if e != nil {
 		return servedCatalog{}, e
 	}
@@ -232,7 +263,7 @@ func selectTools(ctx context.Context, x Exposure, q AgentRequest, listed []Tool,
 	if x.pinned {
 		size = q.Retrieval.CatalogSize
 	}
-	cat, e := catalogFor(size)
+	cat, e := catalogFor(x.catalogFamily(), size)
 	if e != nil || (x.Selector == nil && !x.pinned) {
 		return selected{code: "protocol_error", stage: "agent"}
 	}
@@ -327,7 +358,7 @@ func selectTools(ctx context.Context, x Exposure, q AgentRequest, listed []Tool,
 	}
 	budget := retrieval.Budget{ModelTurns: q.Budgets.ModelTurns, ContextTokens: q.Budgets.ContextTokens, OutputTokens: q.Budgets.OutputTokens}
 	start := time.Now()
-	req := retrieval.Request{Query: q.Prompt, Catalog: retrieval.Catalog{ID: q.CatalogID, Version: "1", Hash: catalogHash, Tools: tools}, Principal: retrieval.Principal{ID: q.PrincipalID, Grants: x.Grants[q.PrincipalID]}, Budget: budget}
+	req := retrieval.Request{Query: q.Prompt, Catalog: retrieval.Catalog{ID: q.CatalogID, Version: "1", Hash: catalogHash, Tools: tools}, Principal: retrieval.Principal{ID: q.PrincipalID, Grants: x.Grants[q.PrincipalID]}, Budget: budget, Protocol: x.protocol}
 	var s retrieval.Selection
 	var detail pinnedDetail
 	if x.pinned {
