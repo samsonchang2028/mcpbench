@@ -12,8 +12,9 @@ from pathlib import Path
 
 EXPORT_KIND = 'mcpbench.attempt-export'
 PROTOCOL_KIND = 'mcpbench.retrieval-protocol'
-# contracts/manifest.json -> retrieval_v1.protocol_sha256 (file bytes).
-PROTOCOL_SHA256 = {'mcpbench-retrieval-v1': 'b103edbf88fbf587ff23365969ea9be2d48089f36de3bb309c807b78c69e2445'}
+# contracts/manifest.json -> retrieval_v1/v2.protocol_sha256 (file bytes). v2: campaign T051.
+PROTOCOL_SHA256 = {'mcpbench-retrieval-v1': 'b103edbf88fbf587ff23365969ea9be2d48089f36de3bb309c807b78c69e2445',
+                   'mcpbench-retrieval-v2': '89ea0461080b02a526bcf359a05683b6881b454916915d188faeb01450bca574'}
 
 V1_COLUMNS = (
     'export_schema_version', 'plan_id', 'plan_hash', 'planned_order_index', 'run_id', 'attempt_id', 'task_id',
