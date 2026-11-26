@@ -127,3 +127,26 @@ resamples, sensitivity with invalid rows as failures, descriptive interpretation
    `catalog-build verify` with the same flags. Tool and development query vectors must stay
    byte-identical and exactly three held-out query vectors are added per index. `run_t051.py verify` refuses an index without them.
 5. Analysis: `eval.export.campaign` then `python -m analysis run --protocol contracts/retrieval/v2/protocol.json --seed 20261126 --resamples 10000`, as v1 §6.
+
+
+## Addendum A — campaign v2 index hashes (2026-11-26, after publication, before any held-out attempt)
+
+Built after this file was committed (`c11d2b2`) with the sequence in §7 item 4a: `catalog-build
+--protocol mcpbench-retrieval-v2 --held-out-after docs/benchmark/PREREGISTRATION-v2.md` and the
+pinned CPU embedder (`tools/embedder`, sockets refused) after a resource check (load 0.4, 23 GiB
+available). Every tool vector and every development query vector is byte-identical to the
+pre-publication v2 indexes; exactly three held-out query vectors were added per index. Index
+`protocol_id` is `mcpbench-retrieval-v2`. No held-out task has been run.
+
+| Index | index_sha256 | bytes | vectors_sha256 | queries |
+|---|---|---|---|---|
+| `catalog/scaled-v2/10.prod-index.json` | `d4e64b42ebcb980f53241f44e71cbb458c8035e9d88187190a6e412fe58bd00e` | 76623 | `6fd71d8ba1a06de07a0c67fc12ad5e506a7dad8a8cf9be2f04eab5b4cc260abf` | 7 |
+| `catalog/scaled-v2/100.prod-index.json` | `facf54ea8b64f45f79061647c9e65019c0c8d832c808c732d1bf93fa66cccd42` | 485727 | `09b9eab501904ace47ad9fe9e488a3292d1d812ef27ca3fd18df5d1f6b570262` | 7 |
+| `catalog/scaled-v2/1000.prod-index.json` | `52735286f64c958fe35dc21c16cbc3772c9b3e44ffe824097d089f1681eaf37f` | 4551694 | `70db893de920db34aecd07e2914980ad0f9c9b654d950bc13368b55ac5e34f90` | 7 |
+
+The campaign runner (`scripts/t051-campaign/run_t051.py`) refuses to start unless these exact
+hashes match the committed indexes and each index manifest holds the three held-out v2 queries:
+
+<!-- campaign-indexes
+{"catalog/scaled-v2/10.prod-index.json": "d4e64b42ebcb980f53241f44e71cbb458c8035e9d88187190a6e412fe58bd00e", "catalog/scaled-v2/100.prod-index.json": "facf54ea8b64f45f79061647c9e65019c0c8d832c808c732d1bf93fa66cccd42", "catalog/scaled-v2/1000.prod-index.json": "52735286f64c958fe35dc21c16cbc3772c9b3e44ffe824097d089f1681eaf37f"}
+-->

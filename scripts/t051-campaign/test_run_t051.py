@@ -77,14 +77,13 @@ class IndexCheckTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             t051.check_index_manifest(doc, 'catalog/scaled-v2/100.prod-index.json', queries)
 
-    def test_committed_dev_indexes_lack_heldout_vectors(self):
+    def test_committed_campaign_indexes_hold_heldout_vectors(self):
         import json as _json
         queries = t051.heldout_query_hashes()
-        for size in t051.SIZES:
+        for size in t051.SIZES:  # rebuilt for PREREGISTRATION-v2.md Addendum A
             name = t051.index_file(size)
             doc = _json.loads((t051.ROOT / name.replace('.prod-index.json', '.prod-index.manifest.json')).read_text())
-            with self.assertRaises(SystemExit):  # until the v2 Addendum A rebuild
-                t051.check_index_manifest(doc, name, queries)
+            t051.check_index_manifest(doc, name, queries)
 
 
 class RunFlowTest(unittest.TestCase):
