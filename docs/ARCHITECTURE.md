@@ -43,6 +43,48 @@ implemented or runtime-validated system. The [shared assumptions](WAVE1_CONTRACT
 govern this wave; T006 freezes versioned schemas and exact launch/auth transport.
 Recorded host/API metadata is distinguished from proposed deployment below.
 
+## Decision — breadth catalog family v2 and retrieval protocol v2 (T049, 2026-11-25)
+
+Decided before any measurement (frozen in `state/task-context/T049.md`). The v1
+scaled catalogs (`catalog/scaled/`) add distractors only inside the five billing
+domains, many near-copies of the real tools; real catalogs grow mostly in breadth.
+A second family is added beside v1, which stays intact and reproducible:
+
+- **Catalogs** `catalog/scaled-v2/` (generator version 2, seed 20261125,
+  `cmd/catalog-gen --version 2`). Size 10 is the real ten-tool snapshot byte for
+  byte; 10 ⊂ 100 ⊂ 1000. Generated position p is a billing near-duplicate iff
+  p % 10 == 9 (v1 vocabulary and algorithm, curated near-copies first), otherwise
+  a breadth tool round-robin over 15 fictional workspace domains (calendar,
+  contacts, support_tickets, documents, messaging, hr_directory, inventory,
+  shipping, marketing, analytics, issues, expenses, assets, knowledge_base,
+  surveys): 9 + 81 at size 100, 99 + 891 at size 1000, within ±1 of 10 % in
+  every prefix. Breadth tools are read-only typed mocks with permission
+  `workspace:read` and never use the billing nouns (unit-tested).
+  Real tool descriptions are unchanged.
+- **Protocol** `mcpbench-retrieval-v2` (`contracts/retrieval/v2/`): identical to
+  v1 except hierarchy domains (5 core + 15 declared breadth) and `max_domains` 3
+  with the matching routing prompt, plus its identity and catalogs fields
+  (enforced field by field by `contracts/retrieval_validate.py`). Indexes keep the
+  v1 index-format `protocol_id` because v2 changes nothing an index encodes; the
+  run protocol is trusted launch configuration (`retrieval.Request.Protocol`,
+  `hierarchical.Config.Protocol`, `agent.PinnedExposureProtocol`) and is recorded
+  in traces and Event v3 `protocol_id` (enum v1|v2).
+- **Serving**: `internal/catalog/served` family "2" (hash-pinned copies);
+  `agent.V2Grants` adds `workspace:read` to both principals in v2 runs only.
+  `launcher/hosted_retrieval.select_retrieval(protocol=...)` verifies v2
+  selections but their `argv` fails closed until `cmd/agent`, `cmd/billing-mcp`
+  (family flag, server-side `workspace:read` grants) and `launcher/hosted.py`
+  (request catalog mapping) are wired by a later task. Every v1 default is unchanged.
+- **Indexes**: v2 production indexes for 10/100/1000 hold development queries
+  only; held-out v2 query vectors are added later by the same
+  `--held-out-after` gate pointing at a future `docs/benchmark/PREREGISTRATION-v2.md`.
+
+Observed (offline, `go run ./scripts/t049-exposure`): v1 reproduces 0/27
+complete-exposure cells at 100 and 1000; v2 gives 3/27 at 100 (hierarchical
+k=10 only) and 0/27 at 1000. Full-context tools arrays (bytes, estimated tokens
+= ceil(bytes/4)): v2 100 reader 44819 / 11205, drafter 46589 / 11648; v2 1000
+reader 451133 / 112784, drafter 452903 / 113226 (recorded in the manifests).
+
 ## Components and trust boundaries
 
 ```mermaid

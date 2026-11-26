@@ -202,3 +202,18 @@ tasks on their registered file SHA-256). Tool vectors and the four development q
 are byte-identical; three held-out query vectors were added. New index hashes are registered
 in `docs/benchmark/PREREGISTRATION.md` Addendum A (`f1623060…`, `33297aa8…`, `88836dbf…`);
 the pilot used the earlier hashes in the table above. `catalog/scaled/10` is unchanged and unused.
+
+## Breadth catalog v2 indexes (T049, 2026-11-26)
+
+No new dependency. `catalog/scaled-v2/{10,100,1000}` production vectors and
+indexes were built with the pinned embedder above (same model revision,
+`config_sha256` and uv `embed` group; CPU, sockets refused), development queries
+only (4 prompts); held-out v2 query vectors are a later campaign addendum through
+`--held-out-after docs/benchmark/PREREGISTRATION-v2.md`. `catalog-build verify`
+passes for all three.
+
+| Index | index_sha256 | Index bytes | Vectors bytes |
+| --- | --- | --- | --- |
+| `catalog/scaled-v2/10.prod-index.json` (= ten-tool) | `838223be20f3af547b181a7e3811f09f4ca37874b9f4c46aec0bd54190f56fe7` | 62594 | 58798 |
+| `catalog/scaled-v2/100.prod-index.json` | `7200b51f1d7ecda02f77f8a496e18fcfe8618b4858121f728a9b58c9ab4b4835` | 471736 | 433738 |
+| `catalog/scaled-v2/1000.prod-index.json` | `4ea75ff9f5ce079b266c9eefaadf80f6da1a4bd78e3c4bed83539634e4bb9690` | 4537793 | 4183138 |

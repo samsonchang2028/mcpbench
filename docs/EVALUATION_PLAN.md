@@ -382,3 +382,16 @@ Run serially initially with equal seed/model/config/permission hashes. Record
 cold/warm loading without forced unloads, interference and interruptions. Keep
 timeout/overflow/failure outcomes and report paired comparisons, denominators and
 uncertainty. A smoke task establishes neither a winner nor deterministic inference.
+
+## Breadth catalog v2 (T049)
+
+A second catalog family, `catalog/scaled-v2` under protocol
+`mcpbench-retrieval-v2` (see ARCHITECTURE.md "breadth catalog family v2"), tests
+growth in breadth (15 unrelated workspace domains, 90 % of generated tools)
+beside the v1 near-duplicate stress case, which stays frozen and reproducible
+for T034/T037. Any v2 campaign needs its own preregistration
+(`docs/benchmark/PREREGISTRATION-v2.md`), held-out v2 tasks (T050) and a
+held-out query-vector addendum before held-out access; the v1 preregistration is
+unchanged. `scripts/t049-exposure` is an offline exposure diagnostic only: it
+reports whether the production selectors expose every needed real tool and is
+never a gate or a tuning signal for frozen parameters.
