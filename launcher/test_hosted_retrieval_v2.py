@@ -2,9 +2,12 @@
 from pathlib import Path
 import unittest
 
+from contracts.hosted_validate import pinned_argv
 from contracts.validate import load_file
+from eval.runner.hosted import catalog_family_of, request_catalog
 from launcher.hosted_retrieval import (PROTOCOL_V1, PROTOCOL_V2, STRATEGIES, committed_indexes, catalog_sha256,
                                        select_retrieval)
+from launcher.transport import mcp_catalog_args
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -27,25 +30,38 @@ class HostedRetrievalV2(unittest.TestCase):
                     s = select_retrieval(strategy, catalog_size=size, k=5, index_file=index, reported=False, protocol=PROTOCOL_V2)
                     self.assertEqual((s.protocol_id, s.index_sha256, s.catalog_size), (PROTOCOL_V2, manifest['index_sha256'], size))
                     self.assertEqual(s.pin()['catalog_size'], size)
-                    # Not launchable until the agent argv and request catalog mapping are wired.
-                    self.assertEqual(code(lambda: s.argv), 'hosted_retrieval_protocol_unwired')
-        full = select_retrieval('full_context', catalog_size=1000, k=None, index_file=None, reported=False, protocol=PROTOCOL_V2)
-        self.assertEqual(full.protocol_id, PROTOCOL_V2)
-        self.assertEqual(code(lambda: full.argv), 'hosted_retrieval_protocol_unwired')
+                    self.assertEqual(s.argv, pinned_argv(strategy) + ' --protocol mcpbench-retrieval-v2')
+                    self.assertEqual(s.catalog_family, '2')
+                    # The request catalog identity is the served family-2 catalog.
+                    cid, chash = request_catalog(size, s.catalog_family)
+                    self.assertEqual((cid, chash, catalog_family_of(cid)), (manifest['catalog_id'], manifest['catalog_sha256'], '2'))
+                    self.assertEqual(mcp_catalog_args(size, s.catalog_family), ['--catalog-family', '2', '--catalog-size', str(size)])
+        for size in (10, 100, 1000):
+            full = select_retrieval('full_context', catalog_size=size, k=None, index_file=None, reported=False, protocol=PROTOCOL_V2)
+            self.assertEqual((full.protocol_id, full.argv), (PROTOCOL_V2, pinned_argv('full_context') + ' --protocol mcpbench-retrieval-v2'))
 
     def test_v1_default_unchanged_and_families_do_not_cross(self):
         v1 = select_retrieval('hybrid', catalog_size=100, k=5, index_file='catalog/scaled/100.prod-index.json', reported=False)
         self.assertEqual(v1.protocol_id, PROTOCOL_V1)
-        self.assertTrue(v1.argv)
+        self.assertEqual((v1.argv, v1.catalog_family), (pinned_argv('hybrid'), '1'))
+        self.assertEqual((mcp_catalog_args(10), mcp_catalog_args(100)), ([], ['--catalog-size', '100']))
+        self.assertEqual(request_catalog(100), request_catalog(100, '1'))
+        self.assertEqual(catalog_family_of(request_catalog(10)[0]), '1')
+        for bad in ((10, '3'), (50, '2'), (10, '0')):
+            with self.assertRaises(ValueError):
+                mcp_catalog_args(*bad)
         self.assertNotIn('catalog/scaled-v2/100.prod-index.json', committed_indexes(ROOT))
         self.assertNotIn('catalog/scaled/100.prod-index.json', committed_indexes(ROOT, PROTOCOL_V2))
         self.assertNotEqual(catalog_sha256(100, ROOT), catalog_sha256(100, ROOT, PROTOCOL_V2))
-        self.assertEqual(catalog_sha256(10, ROOT), catalog_sha256(10, ROOT, PROTOCOL_V2))
+        # v2 size 10 carries the description overlay: its own catalog identity.
+        self.assertNotEqual(catalog_sha256(10, ROOT), catalog_sha256(10, ROOT, PROTOCOL_V2))
         for name, expected, fn in [
             ('v2 index under v1', 'hosted_retrieval_index_unregistered',
              lambda: select_retrieval('hybrid', catalog_size=100, k=5, index_file='catalog/scaled-v2/100.prod-index.json', reported=False)),
             ('v1 index under v2', 'hosted_retrieval_index_unregistered',
              lambda: select_retrieval('hybrid', catalog_size=100, k=5, index_file='catalog/scaled/100.prod-index.json', reported=False, protocol=PROTOCOL_V2)),
+            ('ten-tool index under v2', 'hosted_retrieval_index_unregistered',
+             lambda: select_retrieval('hybrid', catalog_size=10, k=5, index_file='catalog/v1/ten-tool.prod-index.json', reported=False, protocol=PROTOCOL_V2)),
             ('v2 index at other size', 'hosted_retrieval_index_stale',
              lambda: select_retrieval('hybrid', catalog_size=1000, k=5, index_file='catalog/scaled-v2/100.prod-index.json', reported=False, protocol=PROTOCOL_V2)),
             ('unknown protocol', 'hosted_retrieval_protocol',

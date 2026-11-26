@@ -355,7 +355,7 @@
   "hosted_v3": {
     "schema_file": "hosted/v3/schema.json",
     "schema_id": "https://mcpbench.local/contracts/hosted/v3/schema.json",
-    "schema_sha256": "b68559aa10282c341beae9d4ac40060770bf4e64bd417bc4c6a69acbf46e699e",
+    "schema_sha256": "57b28cabb93115da4181616b3f11965a88699a06ba85565fe74c109fb2cafcae",
     "base": "hosted_v2",
     "entrypoints": [
       "HostedLaunchV2",

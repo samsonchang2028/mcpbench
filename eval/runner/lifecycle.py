@@ -244,8 +244,9 @@ class Evaluator:
             if invocation['schema_version'] == 2:
                 # Pinned hosted v2: only the version, strategy label, pin and the
                 # served catalog identity of the pinned size differ.
-                from .hosted import request_catalog
-                catalog_id, catalog_hash = request_catalog(public['retrieval']['catalog_size'])
+                from .hosted import catalog_family_of, request_catalog
+                catalog_id, catalog_hash = request_catalog(public['retrieval']['catalog_size'],
+                                                           catalog_family_of(public.get('catalog_id')))
                 agent.update(schema_version=2, strategy=public['retrieval']['exposure'],
                              catalog_id=catalog_id, catalog_hash=catalog_hash)
             require(all(public[k] == v for k, v in agent.items()), 'hosted_public_request')

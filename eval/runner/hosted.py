@@ -234,8 +234,29 @@ SCALED_REQUEST_CATALOGS = {
 }
 
 
-def request_catalog(size=10):
+# T049 catalog family 2 (catalog/scaled-v2, protocol mcpbench-retrieval-v2):
+# every size, 10 included, is a hash-pinned served catalog whose real tools carry
+# the v2 description overlay. Family 1 above is unchanged.
+V2_REQUEST_CATALOGS = {
+    10: ('billing-breadth-10', '5523abbd497b910922bc2124ce3ae26593b55a53f1ac0729e3ab5d98559352b4'),
+    100: ('billing-breadth-100', '9c7d05cd9705c5d4f9d863935c0ac12a3d4f07d9f1b39d4c693cfeeb3833dc94'),
+    1000: ('billing-breadth-1000', 'a612741118a09ad39faf0ef34c60100c9cd2298b46f627a2e89f0840c6d7de01'),
+}
+
+
+def catalog_family_of(catalog_id):
+    """Served catalog family ('1' or '2') a request catalog_id names."""
+    return '2' if any(catalog_id == cid for cid, _ in V2_REQUEST_CATALOGS.values()) else '1'
+
+
+def request_catalog(size=10, family='1'):
     """(catalog_id, catalog_hash) an agent request for this served size must carry."""
+    if family == '2':
+        if size not in V2_REQUEST_CATALOGS:
+            raise ValueError('hosted_catalog_size')
+        return V2_REQUEST_CATALOGS[size]
+    if family != '1':
+        raise ValueError('hosted_catalog_family')
     if size == 10:
         from contracts.validate import CATALOG
         return 'billing-baseline', canonical_hash(CATALOG)

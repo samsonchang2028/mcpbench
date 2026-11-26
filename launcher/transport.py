@@ -23,6 +23,22 @@ class Outcome:
     ended_monotonic: float
 
 
+def mcp_catalog_args(size,family='1'):
+    """billing-mcp arguments for the operator-selected served catalog.
+
+    Family 1 (default): none for the ten-tool catalog, --catalog-size 100|1000
+    otherwise (unchanged). Family 2 (T049 breadth catalogs): --catalog-family 2
+    --catalog-size 10|100|1000.
+    """
+    if family=='1':
+        if size==10:return []
+        if size not in (100,1000):raise ValueError('catalog_size')
+        return ['--catalog-size',str(size)]
+    if family=='2' and size in (10,100,1000):
+        return ['--catalog-family','2','--catalog-size',str(size)]
+    raise ValueError('catalog_size')
+
+
 class DockerTransport:
     def __init__(self, images, service_passfile):
         if set(images) != {'agent','evaluator','mcp','gateway'} or any(not re.fullmatch(r'sha256:[0-9a-f]{64}',v) for v in images.values()):
@@ -62,11 +78,9 @@ class DockerTransport:
                 address=self.mcp_address(fresh,network,self.service_ids['mcp'],self.images['mcp'])
                 args+=['--add-host',f'mcp:{address}','--publish','127.0.0.1:18081:8080']
             args+=[self.images[service]]
-            # Trusted operator selection only (T033): the served scaled catalog.
-            size=getattr(self,'catalog_size',10)
-            if service=='mcp' and size!=10:
-                if size not in (100,1000):raise ValueError('catalog_size')
-                args+=['--catalog-size',str(size)]
+            # Trusted operator selection only (T033; T049 family 2): the served catalog.
+            if service=='mcp':
+                args+=mcp_catalog_args(getattr(self,'catalog_size',10),getattr(self,'catalog_family','1'))
             cid=call(args).decode().strip()
             if not re.fullmatch(r'[0-9a-f]{64}',cid):raise ValueError('service_identity')
             self.service_ids[service]=cid

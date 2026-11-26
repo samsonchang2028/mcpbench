@@ -32,9 +32,16 @@ BASE_ARGV = '/app/agent run --request /run/mcpbench/request.json --auth /run/sec
 INDEX_TARGET = '/run/mcpbench/index.json'
 
 
-def pinned_argv(strategy):
-    """The only agent argv a pinned launch may use for its strategy."""
-    return BASE_ARGV + ' --exposure ' + strategy + ('' if strategy == 'full_context' else ' --index ' + INDEX_TARGET)
+PROTOCOL_V2 = 'mcpbench-retrieval-v2'
+
+
+def pinned_argv(strategy, protocol='mcpbench-retrieval-v1'):
+    """The only agent argv a pinned launch may use for its strategy (and, T049,
+    retrieval protocol: v2 appends exactly ' --protocol mcpbench-retrieval-v2')."""
+    if protocol not in ('mcpbench-retrieval-v1', PROTOCOL_V2):
+        raise ValueError('hosted_protocol')
+    return (BASE_ARGV + ' --exposure ' + strategy + ('' if strategy == 'full_context' else ' --index ' + INDEX_TARGET)
+            + (' --protocol ' + PROTOCOL_V2 if protocol == PROTOCOL_V2 else ''))
 K_GRID = (3, 5, 10)
 LIMIT = 10_000_000_000
 BIND = ('run_id', 'attempt_id', 'config_hash', 'admission_hash', 'grant_id')
@@ -225,7 +232,8 @@ def _pinned_launch(value):
     mounts = {m['target']: m for m in value['mounts']}
     ranked = value['strategy'] != 'full_context'
     require(len(mounts) == len(value['mounts']) == 4 + ranked and (INDEX_TARGET in mounts) == ranked, 'hosted duplicate or missing mount')
-    require(value['argv'] == pinned_argv(value['strategy']), 'hosted pinned argv does not match strategy')
+    require(value['argv'] in (pinned_argv(value['strategy']), pinned_argv(value['strategy'], PROTOCOL_V2)),
+            'hosted pinned argv does not match strategy')
     require((value['index_sha256'] is None) == (not ranked), 'hosted pinned launch index pin mismatch')
     index = mounts.pop(INDEX_TARGET, None)
     if index is not None:

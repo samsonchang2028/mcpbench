@@ -154,7 +154,11 @@
             "/app/agent run --request /run/mcpbench/request.json --auth /run/secrets/auth.json --output /run/mcpbench/output --exposure full_context",
             "/app/agent run --request /run/mcpbench/request.json --auth /run/secrets/auth.json --output /run/mcpbench/output --exposure semantic_top_k --index /run/mcpbench/index.json",
             "/app/agent run --request /run/mcpbench/request.json --auth /run/secrets/auth.json --output /run/mcpbench/output --exposure hybrid --index /run/mcpbench/index.json",
-            "/app/agent run --request /run/mcpbench/request.json --auth /run/secrets/auth.json --output /run/mcpbench/output --exposure hierarchical --index /run/mcpbench/index.json"
+            "/app/agent run --request /run/mcpbench/request.json --auth /run/secrets/auth.json --output /run/mcpbench/output --exposure hierarchical --index /run/mcpbench/index.json",
+            "/app/agent run --request /run/mcpbench/request.json --auth /run/secrets/auth.json --output /run/mcpbench/output --exposure full_context --protocol mcpbench-retrieval-v2",
+            "/app/agent run --request /run/mcpbench/request.json --auth /run/secrets/auth.json --output /run/mcpbench/output --exposure semantic_top_k --index /run/mcpbench/index.json --protocol mcpbench-retrieval-v2",
+            "/app/agent run --request /run/mcpbench/request.json --auth /run/secrets/auth.json --output /run/mcpbench/output --exposure hybrid --index /run/mcpbench/index.json --protocol mcpbench-retrieval-v2",
+            "/app/agent run --request /run/mcpbench/request.json --auth /run/secrets/auth.json --output /run/mcpbench/output --exposure hierarchical --index /run/mcpbench/index.json --protocol mcpbench-retrieval-v2"
           ],
           "type": "string"
         },

@@ -267,7 +267,8 @@ class HostedLauncher(Launcher):
         self.before,self.reserved,grant=self.ledger.plan_reservation(hosted,admission)
         runtime=runtime_task(task,hosted)
         from eval.runner.hosted import request_catalog
-        catalog_id,catalog_hash=request_catalog(10 if self.selection is None else self.selection.catalog_size)
+        catalog_id,catalog_hash=(request_catalog() if self.selection is None else
+                                 request_catalog(self.selection.catalog_size,self.selection.catalog_family))
         request=dict(schema_version=1,run_id=config['mapping']['run_id'],attempt_id=config['mapping']['attempt_id'],task_id=task['task_id'],
                      prompt=task['prompt'],strategy='full_context',catalog_id=catalog_id,principal_id=task['principal_id'],
                      catalog_hash=catalog_hash,budgets=runtime['budgets'],

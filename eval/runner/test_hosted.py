@@ -100,3 +100,13 @@ class RequestCatalogTest(unittest.TestCase):
         self.assertEqual(request_catalog(10)[0], 'billing-baseline')
         with self.assertRaises(ValueError):
             request_catalog(50)
+        # T049 family 2: every size from the served v2 manifests; family 1 unchanged.
+        from eval.runner.hosted import V2_REQUEST_CATALOGS, catalog_family_of
+        for size, (cid, chash) in V2_REQUEST_CATALOGS.items():
+            served = json.loads((root / f'internal/catalog/served/v2/{size}.manifest.json').read_text())
+            self.assertEqual((served['catalog_id'], served['catalog_sha256']), (cid, chash))
+            self.assertEqual((request_catalog(size, '2'), catalog_family_of(cid)), ((cid, chash), '2'))
+        self.assertEqual(catalog_family_of('billing-scaled-100'), '1')
+        for bad in ((50, '2'), (10, '3')):
+            with self.assertRaises(ValueError):
+                request_catalog(*bad)

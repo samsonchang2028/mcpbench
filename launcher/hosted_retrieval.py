@@ -8,12 +8,10 @@ index bytes are kept in memory, so the mounted copy is bound to them rather
 than to a repository path that could change after selection.
 
 T049: ``protocol='mcpbench-retrieval-v2'`` selects the breadth catalog family
-(catalog/scaled-v2, internal/catalog/served/v2) and its committed indexes.
-Indexes of both protocols carry the v1 index-format protocol_id (v2 changes
-only hierarchy routing, which no index encodes). A v2 selection is verified
-here but is not launchable yet: the agent argv and the hosted request catalog
-mapping (launcher/hosted.py, cmd/agent) have no v2 wiring, so ``argv`` fails
-closed instead of silently running protocol v1. The default stays v1.
+(catalog/scaled-v2 at sizes 10/100/1000, internal/catalog/served/v2) and its
+committed indexes, which record protocol_id v2. The agent argv then appends
+``--protocol mcpbench-retrieval-v2`` and the MCP server is launched with
+``--catalog-family 2``. The default stays v1, byte for byte.
 """
 from dataclasses import dataclass, field
 import hashlib
@@ -30,6 +28,9 @@ SERVED_CATALOG_SIZE = 10  # the frozen ten-tool contract catalog
 # Hash-pinned scaled catalogs served by the MCP server (--catalog-size) and the
 # agent (internal/catalog/served); T033 pilot.
 SCALED_CATALOG_SIZES = frozenset({100, 1000})
+# Catalog family 2 serves every size from catalog/scaled-v2 (size 10 carries the
+# v2 real-tool description overlay, so it is not the contract catalog).
+V2_CATALOG_SIZES = frozenset({10, 100, 1000})
 SERVED_CATALOG_SIZES = frozenset({SERVED_CATALOG_SIZE}) | SCALED_CATALOG_SIZES
 UNSERVED_CATALOG_SIZES = frozenset()
 INDEX_LIMIT = 8 * 1024**2  # 1000-tool production index is ~4.5 MB; agent limit 64 MiB
@@ -39,10 +40,9 @@ PROTOCOL_V2 = 'mcpbench-retrieval-v2'
 # protocol -> (protocol file, committed index folders, scaled catalog folder, served copy folder)
 PROTOCOLS = {
     PROTOCOL_V1: ('contracts/retrieval/v1/protocol.json', ('catalog/v1', 'catalog/scaled'), 'catalog/scaled', 'internal/catalog/served'),
-    PROTOCOL_V2: ('contracts/retrieval/v2/protocol.json', ('catalog/v1', 'catalog/scaled-v2'), 'catalog/scaled-v2', 'internal/catalog/served/v2'),
+    PROTOCOL_V2: ('contracts/retrieval/v2/protocol.json', ('catalog/scaled-v2',), 'catalog/scaled-v2', 'internal/catalog/served/v2'),
 }
-# The index format (body protocol_id) every committed index records.
-INDEX_PROTOCOL_ID = PROTOCOL_V1
+FAMILY = {PROTOCOL_V1: '1', PROTOCOL_V2: '2'}
 
 
 def require(ok, code='hosted_retrieval_selection'):
@@ -117,9 +117,10 @@ class RetrievalSelection:
     def ranked(self): return self.strategy != 'full_context'
 
     @property
-    def argv(self):
-        require(self.protocol_id == PROTOCOL_V1, 'hosted_retrieval_protocol_unwired')
-        return pinned_argv(self.strategy)
+    def argv(self): return pinned_argv(self.strategy, self.protocol_id)
+
+    @property
+    def catalog_family(self): return FAMILY[self.protocol_id]
 
     def pin(self):
         """contracts/hosted/v2 HostedRetrievalPin."""
@@ -134,9 +135,9 @@ class RetrievalSelection:
 def catalog_sha256(size, root=REPO, protocol=PROTOCOL_V1):
     """Catalog identity an index of this size must bind."""
     root = Path(root)
-    if size == SERVED_CATALOG_SIZE:
+    if protocol == PROTOCOL_V1 and size == SERVED_CATALOG_SIZE:
         return hashlib.sha256((root/'contracts/v1/catalog.json').read_bytes()).hexdigest()
-    require(size in SCALED_CATALOG_SIZES, 'hosted_retrieval_catalog_size')
+    require(size in (SCALED_CATALOG_SIZES if protocol == PROTOCOL_V1 else V2_CATALOG_SIZES), 'hosted_retrieval_catalog_size')
     _, _, scaled, copies = PROTOCOLS[protocol]
     manifest_raw = (root/f'{scaled}/{size}.manifest.json').read_bytes()
     manifest = load_bytes(manifest_raw)
@@ -173,7 +174,7 @@ def select_retrieval(strategy, *, catalog_size, k, index_file, reported, root=RE
     digest, body = index_body_sha256(raw)
     require(manifest['index_bytes'] == len(raw) and manifest['index_sha256'] == digest, 'hosted_retrieval_index_mismatch')
     catalog = catalog_sha256(catalog_size, root, protocol)
-    require(manifest['catalog_sha256'] == body['catalog_hash'] == catalog and manifest['protocol_id'] == body['protocol_id'] == INDEX_PROTOCOL_ID, 'hosted_retrieval_index_stale')
+    require(manifest['catalog_sha256'] == body['catalog_hash'] == catalog and manifest['protocol_id'] == body['protocol_id'] == protocol, 'hosted_retrieval_index_stale')
     embedder = body['embedder']
     require(manifest['embedder'] == embedder and manifest['embedder_config_sha256'] == embedder['config_sha256'], 'hosted_retrieval_embedder_mismatch')
     production, development = embedder_pins(root)
