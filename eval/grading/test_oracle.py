@@ -337,3 +337,38 @@ class HeldoutCorpusTest(unittest.TestCase):
             self.assertTrue(task_path(task_id).is_file())
         with self.assertRaises(Exception):
             task_path('not-a-task')
+
+    def test_heldout_v2_corpus(self):
+        import json
+        import shutil
+        import tempfile
+        from pathlib import Path
+        from contracts.retrieval_validate import split_for
+        from eval.fixtures.heldout import (CORPORA, HELDOUT_TASKS, HELDOUT_V2_ROOT, HELDOUT_V2_TASKS, corpus_of,
+                                           registered_tasks, task_path, validate_heldout_corpus)
+        self.assertEqual(validate_heldout_corpus(version='2')['tasks'], 3)
+        self.assertFalse(set(HELDOUT_V2_TASKS) & set(HELDOUT_TASKS))
+        self.assertTrue(set(HELDOUT_V2_TASKS) <= registered_tasks())
+        protocol = json.loads((ROOT / 'contracts/retrieval/v1/protocol.json').read_text())
+        expected = {'draft-studio-advisory-invoice-alt-f': ('CUST-001', 52500),
+                    'advisory-timesheet-project-id': ['PRJ-9C2E'], 'studio-billable-timesheet-ids': ['TS-8B4D']}
+        for task_id, want in expected.items():
+            self.assertEqual(corpus_of(task_id), '2')
+            self.assertEqual(split_for(protocol, task_id), 'held_out')
+            state = json.loads(task_path(task_id).read_text())['expected_state']
+            got = (state['customer_id'], state['total_cents']) if state['kind'] == 'draft_invoice' else state['required_record_ids']
+            self.assertEqual(got, want)
+        self.assertIsNone(corpus_of('baseline-invoice'))
+        # A tampered v2 task (answer leaked into the prompt, manifest re-hashed) is rejected.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / 'heldout-v2'
+            shutil.copytree(HELDOUT_V2_ROOT, root)
+            path = root / 'tasks/studio-billable-timesheet-ids.json'
+            task = json.loads(path.read_text())
+            task['prompt'] += ' (TS-8B4D)'
+            path.write_text(json.dumps(task, indent=2) + '\n')
+            from eval.fixtures.heldout import write_manifest
+            write_manifest(root, version='2')
+            with self.assertRaises(Exception):
+                validate_heldout_corpus(root, version='2')
+        self.assertEqual(set(CORPORA), {'1', '2'})

@@ -1,0 +1,18 @@
+{
+  "dataset_id": "fictional-billing-heldout",
+  "dataset_version": "2",
+  "files": {
+    "tasks/advisory-timesheet-project-id.json": "293a5df1de174e7919f6399583d7c9a5b8f75295afaeaef9bf6d6ad7ea20c822",
+    "tasks/draft-studio-advisory-invoice-alt-f.json": "9d231c3d183294c0d96da82d101632a73adec19ec12e30e6daca33b486fbd6da",
+    "tasks/studio-billable-timesheet-ids.json": "56be42601d7a7982f474efff6484e734f5e28494b64f5db9c7d9e54f9c3ff83a"
+  },
+  "fixture_sha256": "d44eb33a0fbdb08b735af1b159bd67a1bbbd262ff31e0bddcc9c175ede8b5c15",
+  "schema_version": 1,
+  "seed_hash": "8303fb14daf4ae93b75a9df9b2faa56ff9f28ab2d0c489689e9159ad848f9c78",
+  "split": "held_out",
+  "tasks": {
+    "advisory-timesheet-project-id": "baseline9-reader",
+    "draft-studio-advisory-invoice-alt-f": "baseline10",
+    "studio-billable-timesheet-ids": "baseline9-reader"
+  }
+}
