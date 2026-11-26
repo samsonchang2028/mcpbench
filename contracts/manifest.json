@@ -367,7 +367,7 @@
   "hosted_runtime_v2": {
     "schema_file": "hosted-runtime/v2/schema.json",
     "schema_id": "https://mcpbench.local/contracts/hosted-runtime/v2/schema.json",
-    "schema_sha256": "fda65df38e53f565c11da33d2fa62785f57d27eef51f41fc64aa9dd9d3ce7c0f",
+    "schema_sha256": "5cff69b09e978122712001bdd954050bfb3e6f8274d3b998f9f6bb8e9a356e4b",
     "base": "hosted_runtime_v1",
     "entrypoints": [
       "HostedRuntimeManifestV2"

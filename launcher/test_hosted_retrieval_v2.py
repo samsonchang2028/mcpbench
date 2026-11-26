@@ -73,5 +73,24 @@ class HostedRetrievalV2(unittest.TestCase):
                 self.assertEqual(code(fn), expected)
 
 
+
+class HostedLifecycleV2(unittest.TestCase):
+    def test_v2_selection_completes_synthetic_hosted_lifecycle(self):
+        # T051 attempt 1 was refused before launch: HostedRuntimeManifestV2 allowed only
+        # catalog/(v1|scaled) index paths. Drive the real launcher lifecycle with v2 selections.
+        import tempfile
+        import launcher.test_hosted_pinned as pinned
+        cases = (('full_context', 10, None), ('semantic_top_k', 10, 10), ('hybrid', 1000, 3), ('hierarchical', 100, 5))
+        for strategy, size, k in cases:
+            with self.subTest(strategy=strategy, size=size):
+                sel = select_retrieval(strategy, catalog_size=size, k=k, reported=k is not None, protocol=PROTOCOL_V2,
+                                       index_file=None if k is None else f'catalog/scaled-v2/{size}.prod-index.json')
+                with tempfile.TemporaryDirectory() as root:
+                    _, transport, _, ledger, final = pinned.lifecycle(root, sel, transport_class=pinned.CapturingTransport)
+                    ledger.close()
+                self.assertEqual((final['action'], final['original_pass'], final['failure']), ('complete', True, None))
+                self.assertEqual(transport.agent_command[-2:], ['--protocol', PROTOCOL_V2])
+
+
 if __name__ == '__main__':
     unittest.main()

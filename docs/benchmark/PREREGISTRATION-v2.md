@@ -154,3 +154,11 @@ hashes match the committed indexes and each index manifest holds the three held-
 Campaign manifest (frozen after Addendum A, commit `3418a85`): `docs/benchmark/campaign/t051-v2.json`,
 canonical hash `77172ac8d70f2e7a23cb521e58c3d0bc4dc7592dd58ba4ec23d2cae03e0e5784`, 270 attempts
 `run-t051-001…270`, P2 frozen-settings hash `6cda5692…` recorded as `hosted_config_hash`.
+
+- **Deviation 1 (2026-11-26, before any attempt launched; BUG-081).** The first campaign start
+  refused `run-t051-001` before launch: the hosted runtime manifest schema accepted only v1 index
+  paths, so every ranked v2 attempt would have been refused. No run directory, model call or
+  spend; the runner was stopped. The schema pattern now admits `catalog/scaled-v2/` (contract-only
+  change; agent, MCP server, grader, tasks, indexes, settings and analysis unchanged; the
+  evaluator image digest changes because it copies `contracts/`). Attempt 1 is not started and
+  runs first on resume, in manifest order.
