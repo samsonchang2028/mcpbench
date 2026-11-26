@@ -262,10 +262,33 @@
       }
     ]
   },
+  "retrieval_v2": {
+    "schema_file": "retrieval/v2/schema.json",
+    "schema_id": "https://mcpbench.local/contracts/retrieval/v2/schema.json",
+    "schema_sha256": "f5020fe90945a2ae3457c2618eb958702e2723b5b0fae4d04375ad60d8635425",
+    "protocol_file": "retrieval/v2/protocol.json",
+    "protocol_sha256": "89ea0461080b02a526bcf359a05683b6881b454916915d188faeb01450bca574",
+    "entrypoints": [
+      "RetrievalProtocol",
+      "EmbedderIdentity",
+      "SelectionTrace"
+    ],
+    "examples": [
+      {
+        "contract": "RetrievalProtocol",
+        "file": "retrieval/v2/protocol.json"
+      },
+      {
+        "contract": "SelectionTrace",
+        "file": "retrieval/v2/selection-trace.example.json"
+      }
+    ],
+    "note": "T049 breadth-catalog protocol: identical to retrieval_v1 except hierarchy domains (5 core + 15 breadth) and max_domains 3; catalog/scaled-v2. retrieval_v1 and its hashes are unchanged."
+  },
   "v3": {
     "schema_file": "v3/schema.json",
     "schema_id": "https://mcpbench.local/contracts/v3/schema.json",
-    "schema_sha256": "94135681f8b8f0be0ce563bbf6ed48ae1b3e05c28936f04a2c23ff78afe848c9",
+    "schema_sha256": "ff3f3c1b200b290509a0d42461ea92bbce51b20987a13e12e6659e38e3f37d48",
     "validator_file": "v3_validate.py",
     "entrypoints": [
       "AgentRequest",

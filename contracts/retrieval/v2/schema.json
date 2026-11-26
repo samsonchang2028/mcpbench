@@ -1,0 +1,1089 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mcpbench.local/contracts/retrieval/v2/schema.json",
+  "title": "MCPBench retrieval comparison protocol v2",
+  "$defs": {
+    "RetrievalProtocol": {
+      "type": "object",
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "kind": {
+          "const": "mcpbench.retrieval-protocol"
+        },
+        "protocol_id": {
+          "const": "mcpbench-retrieval-v2"
+        },
+        "protocol_version": {
+          "const": "2"
+        },
+        "frozen_on": {
+          "type": "string",
+          "format": "date"
+        },
+        "frozen_before_live_strategy_data": {
+          "const": true
+        },
+        "strategies": {
+          "const": [
+            "full_context",
+            "semantic_top_k",
+            "hybrid",
+            "hierarchical"
+          ]
+        },
+        "splits": {
+          "type": "object",
+          "properties": {
+            "unit": {
+              "const": "task_family"
+            },
+            "family_id": {
+              "const": "task_id_without_trailing_dash_digits"
+            },
+            "rule": {
+              "const": "sha256_prefix_mod"
+            },
+            "salt": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 64
+            },
+            "hex_prefix_chars": {
+              "type": "integer",
+              "minimum": 4,
+              "maximum": 16
+            },
+            "modulus": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 100
+            },
+            "held_out_below": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 99
+            },
+            "previously_observed": {
+              "const": "development_only"
+            },
+            "assignment_immutable": {
+              "const": true
+            },
+            "held_out_access": {
+              "const": "after_t039_preregistration"
+            },
+            "held_out_tuning": {
+              "const": false
+            },
+            "contaminated_held_out": {
+              "const": "retire_and_report"
+            }
+          },
+          "required": [
+            "unit",
+            "family_id",
+            "rule",
+            "salt",
+            "hex_prefix_chars",
+            "modulus",
+            "held_out_below",
+            "previously_observed",
+            "assignment_immutable",
+            "held_out_access",
+            "held_out_tuning",
+            "contaminated_held_out"
+          ],
+          "additionalProperties": false
+        },
+        "query": {
+          "type": "object",
+          "properties": {
+            "source": {
+              "const": "agent_request_prompt"
+            },
+            "history_policy": {
+              "const": "reject_non_empty"
+            },
+            "selection_steps": {
+              "const": "once_before_first_model_turn"
+            },
+            "excluded_inputs": {
+              "const": [
+                "system_prompt",
+                "assistant_messages",
+                "tool_results",
+                "evaluator_annotations"
+              ]
+            },
+            "max_query_bytes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16384
+            }
+          },
+          "required": [
+            "source",
+            "history_policy",
+            "selection_steps",
+            "excluded_inputs",
+            "max_query_bytes"
+          ],
+          "additionalProperties": false
+        },
+        "tokenizer": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "const": "mcpbench-lex-v1"
+            },
+            "case": {
+              "const": "unicode_simple_lower"
+            },
+            "token": {
+              "const": "maximal_unicode_letter_or_digit_run"
+            },
+            "stopwords": {
+              "const": []
+            },
+            "stemming": {
+              "const": "none"
+            }
+          },
+          "required": [
+            "id",
+            "case",
+            "token",
+            "stopwords",
+            "stemming"
+          ],
+          "additionalProperties": false
+        },
+        "tool_document": {
+          "type": "object",
+          "properties": {
+            "fields": {
+              "const": [
+                "name",
+                "domain",
+                "description",
+                "input_property_names"
+              ]
+            },
+            "separator": {
+              "const": "newline"
+            },
+            "property_order": {
+              "const": "bytewise_ascending"
+            },
+            "property_depth": {
+              "const": "top_level"
+            }
+          },
+          "required": [
+            "fields",
+            "separator",
+            "property_order",
+            "property_depth"
+          ],
+          "additionalProperties": false
+        },
+        "prefilter": {
+          "type": "object",
+          "properties": {
+            "applies_to": {
+              "const": [
+                "full_context",
+                "semantic_top_k",
+                "hybrid",
+                "hierarchical"
+              ]
+            },
+            "order": {
+              "const": "before_ranking"
+            },
+            "rules": {
+              "const": [
+                "catalog_snapshot_match",
+                "principal_permission_grant"
+              ]
+            },
+            "grant_source": {
+              "const": "trusted_run_mapping"
+            },
+            "permissions_from_embeddings": {
+              "const": false
+            },
+            "server_enforcement_unchanged": {
+              "const": true
+            }
+          },
+          "required": [
+            "applies_to",
+            "order",
+            "rules",
+            "grant_source",
+            "permissions_from_embeddings",
+            "server_enforcement_unchanged"
+          ],
+          "additionalProperties": false
+        },
+        "k": {
+          "type": "object",
+          "properties": {
+            "grid": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "uniqueItems": true,
+              "minItems": 1,
+              "maxItems": 5
+            },
+            "primary": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "applies_to": {
+              "const": [
+                "semantic_top_k",
+                "hybrid",
+                "hierarchical"
+              ]
+            },
+            "k_not_below_candidates": {
+              "const": "expose_all_candidates_ranked"
+            }
+          },
+          "required": [
+            "grid",
+            "primary",
+            "applies_to",
+            "k_not_below_candidates"
+          ],
+          "additionalProperties": false
+        },
+        "keyword": {
+          "type": "object",
+          "properties": {
+            "method": {
+              "const": "bm25"
+            },
+            "k1_milli": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10000
+            },
+            "b_milli": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
+            },
+            "idf": {
+              "const": "ln_1_plus_n_minus_df_plus_half_over_df_plus_half"
+            },
+            "corpus_statistics": {
+              "const": "full_catalog_snapshot"
+            },
+            "zero_score": {
+              "const": "omit_from_keyword_list"
+            }
+          },
+          "required": [
+            "method",
+            "k1_milli",
+            "b_milli",
+            "idf",
+            "corpus_statistics",
+            "zero_score"
+          ],
+          "additionalProperties": false
+        },
+        "vector": {
+          "type": "object",
+          "properties": {
+            "similarity": {
+              "const": "cosine_of_l2_normalized"
+            },
+            "same_embedder_for_query_and_tools": {
+              "const": true
+            },
+            "zero_vector_score": {
+              "const": 0
+            }
+          },
+          "required": [
+            "similarity",
+            "same_embedder_for_query_and_tools",
+            "zero_vector_score"
+          ],
+          "additionalProperties": false
+        },
+        "fusion": {
+          "type": "object",
+          "properties": {
+            "method": {
+              "const": "rrf"
+            },
+            "constant": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            },
+            "inputs": {
+              "const": [
+                "bm25",
+                "vector"
+              ]
+            },
+            "weights": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 10
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "rank_base": {
+              "const": 1
+            },
+            "input_depth": {
+              "const": "all_candidates"
+            }
+          },
+          "required": [
+            "method",
+            "constant",
+            "inputs",
+            "weights",
+            "rank_base",
+            "input_depth"
+          ],
+          "additionalProperties": false
+        },
+        "hierarchy": {
+          "type": "object",
+          "properties": {
+            "levels": {
+              "const": [
+                "domain",
+                "tool"
+              ]
+            },
+            "domain_source": {
+              "const": "catalog_tool_domain"
+            },
+            "core_domains": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "domain_id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "required": [
+                  "domain_id",
+                  "description"
+                ],
+                "additionalProperties": false
+              },
+              "uniqueItems": true,
+              "minItems": 1,
+              "maxItems": 64
+            },
+            "breadth_domains": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "domain_id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,63}$"
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "required": [
+                  "domain_id",
+                  "description"
+                ],
+                "additionalProperties": false
+              },
+              "uniqueItems": true,
+              "minItems": 15,
+              "maxItems": 15
+            },
+            "scaled_catalog_domains": {
+              "const": "core_plus_breadth_declared_in_protocol_v2"
+            },
+            "routed_domains": {
+              "const": "authorized_only"
+            },
+            "selection_method": {
+              "const": "model_routing_call"
+            },
+            "routing_model": {
+              "const": "same_cohort_model_and_settings"
+            },
+            "routing_tool": {
+              "const": "select_domains"
+            },
+            "routing_system_prompt": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1024
+            },
+            "routing_domain_line": {
+              "const": "{domain_id}: {description}"
+            },
+            "max_domains": {
+              "const": 3
+            },
+            "routing_calls": {
+              "const": 1
+            },
+            "routing_retries": {
+              "const": 0
+            },
+            "tool_ranking": {
+              "const": "vector_cosine_within_selected_domains"
+            },
+            "invalid_routing": {
+              "const": "fail_retrieval_unavailable"
+            },
+            "charged_budgets": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "model_turns",
+                  "context_tokens",
+                  "output_tokens",
+                  "task_timeout_ms",
+                  "spend_ledger"
+                ]
+              },
+              "uniqueItems": true,
+              "minItems": 5,
+              "maxItems": 5
+            }
+          },
+          "required": [
+            "levels",
+            "domain_source",
+            "core_domains",
+            "breadth_domains",
+            "scaled_catalog_domains",
+            "routed_domains",
+            "selection_method",
+            "routing_model",
+            "routing_tool",
+            "routing_system_prompt",
+            "routing_domain_line",
+            "max_domains",
+            "routing_calls",
+            "routing_retries",
+            "tool_ranking",
+            "invalid_routing",
+            "charged_budgets"
+          ],
+          "additionalProperties": false
+        },
+        "tie_break": {
+          "const": "score_desc_then_tool_id_bytewise_asc"
+        },
+        "catalogs": {
+          "type": "object",
+          "properties": {
+            "sizes": {
+              "const": [
+                10,
+                100,
+                1000
+              ]
+            },
+            "core": {
+              "const": "contracts/v1/catalog.json"
+            },
+            "scaled_owner": {
+              "const": "T049"
+            },
+            "nesting": {
+              "const": "strict_superset"
+            },
+            "required_tools_in_core": {
+              "const": true
+            },
+            "distractors": {
+              "const": "sandboxed_or_typed_safe_mock"
+            },
+            "scaled_dir": {
+              "const": "catalog/scaled-v2"
+            },
+            "scaled_generator_version": {
+              "const": "2"
+            }
+          },
+          "required": [
+            "sizes",
+            "core",
+            "scaled_owner",
+            "nesting",
+            "required_tools_in_core",
+            "distractors",
+            "scaled_dir",
+            "scaled_generator_version"
+          ],
+          "additionalProperties": false
+        },
+        "budgets": {
+          "type": "object",
+          "properties": {
+            "identical_across_strategies": {
+              "const": true
+            },
+            "source": {
+              "const": "cohort_task_budgets"
+            },
+            "charged_per_task": {
+              "const": [
+                "routing",
+                "query_embedding",
+                "ranking",
+                "model_turns",
+                "retries",
+                "tool_calls"
+              ]
+            },
+            "reported_separately": {
+              "const": [
+                "index_build"
+              ]
+            },
+            "overflow": {
+              "const": "outcome_without_truncation"
+            }
+          },
+          "required": [
+            "identical_across_strategies",
+            "source",
+            "charged_per_task",
+            "reported_separately",
+            "overflow"
+          ],
+          "additionalProperties": false
+        },
+        "missing_index": {
+          "type": "object",
+          "properties": {
+            "failure_codes": {
+              "const": [
+                "retrieval_unavailable",
+                "index_stale"
+              ]
+            },
+            "full_context_fallback": {
+              "const": false
+            },
+            "attempt_retained": {
+              "const": true
+            },
+            "counts_in_success_denominator": {
+              "const": true
+            }
+          },
+          "required": [
+            "failure_codes",
+            "full_context_fallback",
+            "attempt_retained",
+            "counts_in_success_denominator"
+          ],
+          "additionalProperties": false
+        },
+        "pilot": {
+          "type": "object",
+          "properties": {
+            "split": {
+              "const": "development"
+            },
+            "catalog_sizes": {
+              "const": [
+                10,
+                100,
+                1000
+              ]
+            },
+            "k": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "attempts_per_task_strategy_size": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "may_set": {
+              "const": [
+                "repetition_count"
+              ]
+            },
+            "frozen_change_requires": {
+              "const": "new_protocol_version"
+            },
+            "results_reported_as_comparison": {
+              "const": false
+            }
+          },
+          "required": [
+            "split",
+            "catalog_sizes",
+            "k",
+            "attempts_per_task_strategy_size",
+            "may_set",
+            "frozen_change_requires",
+            "results_reported_as_comparison"
+          ],
+          "additionalProperties": false
+        },
+        "attempt_count_rule": {
+          "type": "object",
+          "properties": {
+            "registered_at": {
+              "const": "T039"
+            },
+            "equal_across_strategies": {
+              "const": true
+            },
+            "min_repetitions": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "max_repetitions": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "cost_estimate": {
+              "const": "pilot_p90_per_attempt"
+            },
+            "safety_factor_milli": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 5000
+            },
+            "constraints": {
+              "const": [
+                "spend_remaining",
+                "wall_clock_window"
+              ]
+            },
+            "infeasible": {
+              "const": "drop_secondary_k_then_escalate"
+            }
+          },
+          "required": [
+            "registered_at",
+            "equal_across_strategies",
+            "min_repetitions",
+            "max_repetitions",
+            "cost_estimate",
+            "safety_factor_milli",
+            "constraints",
+            "infeasible"
+          ],
+          "additionalProperties": false
+        },
+        "index": {
+          "type": "object",
+          "properties": {
+            "storage": {
+              "const": "in_process"
+            },
+            "vector_database_service": {
+              "const": false
+            }
+          },
+          "required": [
+            "storage",
+            "vector_database_service"
+          ],
+          "additionalProperties": false
+        },
+        "embedders": {
+          "type": "object",
+          "properties": {
+            "development": {
+              "type": "object",
+              "properties": {
+                "identity": {
+                  "$ref": "#/$defs/EmbedderIdentity"
+                },
+                "config_sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "use": {
+                  "const": "tests_and_development_only"
+                }
+              },
+              "required": [
+                "identity",
+                "config_sha256",
+                "use"
+              ],
+              "additionalProperties": false
+            },
+            "production": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "const": "unresolved"
+                    },
+                    "resolve_before": {
+                      "const": "T033"
+                    },
+                    "record_fields": {
+                      "const": [
+                        "model_id",
+                        "version",
+                        "dimension",
+                        "normalization",
+                        "digest",
+                        "config_sha256"
+                      ]
+                    },
+                    "candidates": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "model_id": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9_.:-]{0,63}$"
+                          },
+                          "dimension": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 4096
+                          },
+                          "acquisition": {
+                            "enum": [
+                              "gated_local_pull_and_review",
+                              "approved_gateway_paid_call"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "model_id",
+                          "dimension",
+                          "acquisition"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "uniqueItems": true,
+                      "minItems": 2,
+                      "maxItems": 3
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "resolve_before",
+                    "record_fields",
+                    "candidates"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "const": "resolved"
+                    },
+                    "resolved_on": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "model_id": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9_.:-]{0,63}$"
+                    },
+                    "version": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "dimension": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 4096
+                    },
+                    "normalization": {
+                      "const": "l2"
+                    },
+                    "digest": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "config_sha256": {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    "review": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "resolved_on",
+                    "model_id",
+                    "version",
+                    "dimension",
+                    "normalization",
+                    "digest",
+                    "config_sha256",
+                    "review"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "required": [
+            "development",
+            "production"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "schema_version",
+        "kind",
+        "protocol_id",
+        "protocol_version",
+        "frozen_on",
+        "frozen_before_live_strategy_data",
+        "strategies",
+        "splits",
+        "query",
+        "tokenizer",
+        "tool_document",
+        "prefilter",
+        "k",
+        "keyword",
+        "vector",
+        "fusion",
+        "hierarchy",
+        "tie_break",
+        "catalogs",
+        "budgets",
+        "missing_index",
+        "pilot",
+        "attempt_count_rule",
+        "index",
+        "embedders"
+      ],
+      "additionalProperties": false
+    },
+    "EmbedderIdentity": {
+      "type": "object",
+      "properties": {
+        "model_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_.:-]{0,63}$"
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "dimension": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "normalization": {
+          "const": "l2"
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "word_unigram",
+              "char_trigram_padded"
+            ]
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "feature_hash": {
+          "enum": [
+            "fnv1a_64"
+          ]
+        },
+        "bucket": {
+          "const": "hash_mod_dimension"
+        },
+        "sign": {
+          "const": "hash_bit_63"
+        },
+        "weighting": {
+          "const": "raw_count"
+        },
+        "tokenizer": {
+          "const": "mcpbench-lex-v1"
+        }
+      },
+      "required": [
+        "model_id",
+        "version",
+        "dimension",
+        "normalization",
+        "features",
+        "feature_hash",
+        "bucket",
+        "sign",
+        "weighting",
+        "tokenizer"
+      ],
+      "additionalProperties": false
+    },
+    "SelectionTrace": {
+      "type": "object",
+      "properties": {
+        "strategy": {
+          "enum": [
+            "full_context",
+            "semantic_top_k",
+            "hybrid",
+            "hierarchical"
+          ]
+        },
+        "protocol_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_.:-]{0,63}$"
+        },
+        "catalog_hash": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "query_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "candidate_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
+          "uniqueItems": true,
+          "maxItems": 1000
+        },
+        "denied_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "exposed_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
+          "uniqueItems": true,
+          "maxItems": 1000
+        },
+        "scores": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 1000
+        },
+        "embedder_config_sha256": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "const": ""
+            }
+          ]
+        },
+        "index_sha256": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "const": ""
+            }
+          ]
+        },
+        "embedding_calls": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "model_calls": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "prompt_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "completion_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "duration_us": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "strategy",
+        "protocol_id",
+        "catalog_hash",
+        "query_sha256",
+        "candidate_ids",
+        "denied_count",
+        "exposed_ids",
+        "scores",
+        "embedder_config_sha256",
+        "index_sha256",
+        "embedding_calls",
+        "model_calls",
+        "prompt_tokens",
+        "completion_tokens",
+        "duration_us"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

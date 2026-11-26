@@ -119,5 +119,83 @@ class RetrievalContracts(unittest.TestCase):
             self.assertEqual(c.load_file(c.ROOT / f'v1/{name}.example.json')['split'], 'development')
 
 
+class RetrievalV2Contracts(unittest.TestCase):
+    """T049 protocol mcpbench-retrieval-v2: v1 plus breadth domains and max_domains 3."""
+
+    def setUp(self):
+        self.v1 = r.load_protocol()
+        self.protocol = r.load_protocol(2)
+
+    def reject(self, value):
+        with self.assertRaises(c.ContractError):
+            r.validate('RetrievalProtocol', value, 2)
+
+    def test_manifest_hashes_and_examples(self):
+        m = c.load_file(c.ROOT / 'manifest.json')['retrieval_v2']
+        for f, h in [('schema_file', 'schema_sha256'), ('protocol_file', 'protocol_sha256')]:
+            self.assertEqual(m[h], hashlib.sha256((c.ROOT / m[f]).read_bytes()).hexdigest())
+        self.assertEqual(m['schema_id'], r.SCHEMA_V2['$id'])
+        self.assertEqual(set(m['entrypoints']), set(r.SCHEMA_V2['$defs']))
+        self.assertEqual({e['file'] for e in m['examples']},
+                         {str(p.relative_to(c.ROOT)) for p in (c.ROOT / 'retrieval/v2').glob('*.json')} - {m['schema_file']})
+        for e in m['examples']:
+            with self.subTest(file=e['file']):
+                r.validate(e['contract'], c.load_file(c.ROOT / e['file']), 2)
+        # v1 stays selectable and unchanged.
+        self.assertEqual(c.load_file(c.ROOT / 'manifest.json')['retrieval_v1']['protocol_sha256'],
+                         'b103edbf88fbf587ff23365969ea9be2d48089f36de3bb309c807b78c69e2445')
+
+    def test_frozen_v2_parameters(self):
+        p, h = self.protocol, self.protocol['hierarchy']
+        self.assertEqual((p['protocol_id'], h['max_domains']), ('mcpbench-retrieval-v2', 3))
+        self.assertEqual(h['core_domains'], self.v1['hierarchy']['core_domains'])
+        self.assertEqual(len(r.routing_domains(p)), 20)
+        self.assertIn('at most 3 tool domains', h['routing_system_prompt'])
+        self.assertEqual(p['catalogs']['scaled_dir'], 'catalog/scaled-v2')
+        for key in ('splits', 'k', 'keyword', 'fusion', 'vector', 'prefilter', 'embedders', 'tokenizer', 'tool_document'):
+            self.assertEqual(p[key], self.v1[key], key)
+
+    def test_breadth_domains_match_generated_catalog(self):
+        snap = c.load_file(c.ROOT.parent / 'catalog/scaled-v2/1000.snapshot.json')
+        self.assertEqual({t['domain'] for t in snap['tools']}, {d['domain_id'] for d in r.routing_domains(self.protocol)})
+        manifest = c.load_file(c.ROOT.parent / 'catalog/scaled-v2/1000.manifest.json')
+        self.assertEqual(sorted(manifest['breadth_domains']), [d['domain_id'] for d in self.protocol['hierarchy']['breadth_domains']])
+
+    def test_negative_v2_protocols(self):
+        def mutated(path, value):
+            p = deepcopy(self.protocol)
+            node = p
+            for key in path[:-1]:
+                node = node[key]
+            node[path[-1]] = value
+            return p
+        breadth = self.protocol['hierarchy']['breadth_domains']
+        for path, value in [
+            (('hierarchy', 'max_domains'), 2),
+            (('hierarchy', 'routing_system_prompt'), self.v1['hierarchy']['routing_system_prompt']),
+            (('hierarchy', 'breadth_domains'), breadth[:14]),
+            (('hierarchy', 'breadth_domains'), list(reversed(breadth))),
+            (('hierarchy', 'breadth_domains'), breadth[:14] + [{'domain_id': 'customers', 'description': 'x'}]),
+            (('hierarchy', 'routing_retries'), 1),
+            (('k', 'primary'), 3),
+            (('fusion', 'constant'), 61),
+            (('splits', 'salt'), 'mcpbench-retrieval-v2-split'),
+            (('catalogs', 'scaled_dir'), 'catalog/scaled'),
+            (('protocol_id',), 'mcpbench-retrieval-v1'),
+        ]:
+            with self.subTest(path=path):
+                self.reject(mutated(path, value))
+        # The v1 file is not a valid v2 protocol, and v2 is not valid as v1.
+        self.reject(self.v1)
+        with self.assertRaises(c.ContractError):
+            r.validate('RetrievalProtocol', self.protocol)
+
+    def test_v2_trace_protocol_id(self):
+        t = c.load_file(c.ROOT / 'retrieval/v2/selection-trace.example.json')
+        r.validate('SelectionTrace', t, 2)
+        with self.assertRaises(c.ContractError):
+            r.validate('SelectionTrace', {**t, 'protocol_id': 'mcpbench-retrieval-v9'}, 2)
+
+
 if __name__ == '__main__':
     unittest.main()

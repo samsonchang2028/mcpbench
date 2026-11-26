@@ -2797,7 +2797,10 @@
           "maximum": 86400000
         },
         "protocol_id": {
-          "const": "mcpbench-retrieval-v1"
+          "enum": [
+            "mcpbench-retrieval-v1",
+            "mcpbench-retrieval-v2"
+          ]
         },
         "strategy": {
           "$ref": "#/$defs/Strategy"
@@ -3646,7 +3649,7 @@
             "pattern": "^[a-z][a-z0-9_]{0,63}$"
           },
           "minItems": 0,
-          "maxItems": 2,
+          "maxItems": 3,
           "uniqueItems": true
         },
         "outcome": {

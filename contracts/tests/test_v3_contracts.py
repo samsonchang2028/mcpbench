@@ -142,6 +142,20 @@ class V3ContractTests(unittest.TestCase):
             with self.subTest(fn.__name__):
                 self.mutate("hierarchical", fn)
 
+    def test_hierarchical_protocol_v2_domains(self):
+        # T049: protocol v2 routes up to three of twenty domains (breadth IDs included).
+        e = deepcopy(self.event("hierarchical"))
+        d = e["data"]
+        d["protocol_id"] = "mcpbench-retrieval-v2"
+        d["detail"]["routing"]["offered_domains"] = sorted(d["detail"]["routing"]["offered_domains"] + ["calendar", "support_tickets"])
+        d["detail"]["routing"]["chosen_domains"] = ["customers", "invoices", "items"]
+        c.validate("Event", e)
+        d["detail"]["routing"]["chosen_domains"] = ["calendar", "customers", "invoices", "items"]
+        self.reject("Event", e)
+        d["detail"]["routing"]["chosen_domains"] = ["customers", "invoices", "items"]
+        d["protocol_id"] = "mcpbench-retrieval-v3"
+        self.reject("Event", e)
+
     def test_thousand_tool_full_context_and_bounds(self):
         event = self.event("full-context")
         d = event["data"]

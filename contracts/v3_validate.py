@@ -7,6 +7,8 @@ import json
 from . import validate as c
 
 PROTOCOL = json.loads((c.ROOT / 'retrieval/v1/protocol.json').read_text())
+# T049: retrieval.completed may name protocol v2 (breadth catalogs, max_domains 3).
+PROTOCOLS = {p['protocol_id']: p for p in (PROTOCOL, json.loads((c.ROOT / 'retrieval/v2/protocol.json').read_text()))}
 HOSTED = json.loads((c.ROOT / 'hosted/v1/schema.json').read_text())
 DEV_EMBEDDER = PROTOCOL['embedders']['development']
 _MANIFEST = json.loads((c.ROOT / 'manifest.json').read_text())['retrieval_embedder_production']
@@ -111,6 +113,7 @@ def _retrieval(d):
         rt = detail['routing']
         c._require(rt['offered_domains'] == sorted(rt['offered_domains']) and rt['chosen_domains'] == sorted(rt['chosen_domains']), 'domains unordered')
         c._require(set(rt['chosen_domains']) <= set(rt['offered_domains']), 'chosen domain not offered')
+        c._require(len(rt['chosen_domains']) <= PROTOCOLS[d['protocol_id']]['hierarchy']['max_domains'], 'more chosen domains than the protocol allows')
         c._require(rt['model_calls'] == cost['model_calls'] and rt['prompt_tokens'] == cost['routing_prompt_tokens'] and rt['completion_tokens'] == cost['routing_completion_tokens'], 'routing detail/cost mismatch')
         routed = rt['outcome'] == 'routed'
         c._require(routed == (rt['model_calls'] == 1) and routed == bool(rt['chosen_domains']) and routed == (rt['request_sha256'] != ''), 'routing outcome inconsistent')
