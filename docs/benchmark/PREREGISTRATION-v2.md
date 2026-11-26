@@ -1,9 +1,10 @@
-# MCPBench campaign v2 preregistration — DRAFT (not published)
+# MCPBench campaign v2 preregistration
 
-Status: **DRAFT for user approval, 2026-11-26.** Not a publication: hashes marked TBD are filled
-after T049 (catalog v2) and T050 (held-out v2 tasks) are integrated, and the file is published by
-committing it under its final name before any v2 held-out attempt. Campaign v1
-(`PREREGISTRATION.md`, T034) stays closed and unchanged.
+Status: **published 2026-11-26** by committing this file before any v2 held-out attempt and
+before any v2 index holds held-out query vectors. The user chose the design (Gemma P2, catalog v2,
+r = 3, serial, all cells) and the v2 real-tool descriptions. Addendum A (campaign index hashes)
+and the campaign manifest hash are appended after publication and before the first held-out
+attempt. Campaign v1 (`PREREGISTRATION.md`, T034) stays closed and unchanged.
 
 ## 0. Why a second campaign
 
@@ -26,20 +27,20 @@ domain routing compare on task success, tokens, latency and cost as the catalog 
 to 100 to 1000 tools, with equal permissions, fixtures, model, settings and budgets? Here the
 catalog grows in breadth (unrelated domains), with a fixed 10 % share of billing near-duplicates.
 
-## 2. Frozen identities (TBD values filled before publication)
+## 2. Frozen identities
 
 | Item | Value |
 |---|---|
 | Model / route | `google/gemma-4-31b-it` via OpenRouter, `provider.only=[deepinfra/fp8]`, no fallbacks, `require_parameters=true`, ZDR, `data_collection=deny`, `transforms: []` (profile P2) |
 | Settlement identity | generation model `google/gemma-4-31b-it` or exactly `google/gemma-4-31b-it-20260402` (BUG-080 allowlist) |
-| Hosted settings | P2: context 262 144, completion 4 096, reasoning low, temperature 0, 8 model requests, 12 tool calls, 1 transient retry, 300 s per call, 300 s per task; frozen-settings hash TBD |
-| Protocol | `contracts/retrieval/v2/protocol.json` sha256 TBD (20 domains, `max_domains` 3) |
+| Hosted settings | P2: context 262 144, completion 4 096, reasoning low, temperature 0, 8 model requests, 12 tool calls, 1 transient retry, 300 s per call, 300 s per task; frozen-settings hash (`eval/export/plan.py` `frozen_config_hash`) `6cda5692b7a5a921cf1878f9628ecf6a4f96d1c09a2576ee395d0e245862372a`; token rates $0.20/M prompt, $0.40/M completion |
+| Protocol | `contracts/retrieval/v2/protocol.json` sha256 `89ea0461080b02a526bcf359a05683b6881b454916915d188faeb01450bca574` (20 domains, `max_domains` 3) |
 | Embedder | unchanged production MiniLM pin, config sha256 `bfefeccb7abaadf81c859321491b344c269e3739f62abfe400481a2fc5afaba5` |
-| Catalogs | `catalog/scaled-v2/` 10/100/1000, generator version 2, seed 20261125; sha256 TBD |
-| Real-tool descriptions (v2 only) | Ten frozen descriptions (T049 pass 1, overlay sha256 TBD), written by the orchestrator before any v2 measurement after the offline exposure check showed one-line descriptions made the needed tools unexposable even at 10 tools. Served identically to every strategy; v1 descriptions unchanged |
+| Catalogs | `catalog/scaled-v2/` 10/100/1000, generator version 2, seed 20261125; catalog sha256 10 `5523abbd497b910922bc2124ce3ae26593b55a53f1ac0729e3ab5d98559352b4` (`billing-breadth-10`), 100 `9c7d05cd9705c5d4f9d863935c0ac12a3d4f07d9f1b39d4c693cfeeb3833dc94`, 1000 `a612741118a09ad39faf0ef34c60100c9cd2298b46f627a2e89f0840c6d7de01`; served via `billing-mcp --catalog-family 2` and agent `--protocol mcpbench-retrieval-v2` |
+| Real-tool descriptions (v2 only) | Ten frozen descriptions (T049 pass 1, overlay sha256 `aa198a92f04a6a2bc54819ecdea9f7a6cd3e74525c86d42a2dcdf3e921e5dba3`), written by the orchestrator before any v2 measurement after the offline exposure check showed one-line descriptions made the needed tools unexposable even at 10 tools. Served identically to every strategy; v1 descriptions unchanged |
 | Fixture | unchanged `eval/fixtures/v1/fixture.json` sha256 `d44eb33a…` |
 | Held-out corpus | `eval/fixtures/heldout-v2/manifest.json` sha256 `8cbc75ce692c4c79497450453c5f38f4a7d138ae6fd0705b058344d819f29c43` (T050); task files `tasks/advisory-timesheet-project-id.json` `293a5df1de174e7919f6399583d7c9a5b8f75295afaeaef9bf6d6ad7ea20c822`, `tasks/draft-studio-advisory-invoice-alt-f.json` `9d231c3d183294c0d96da82d101632a73adec19ec12e30e6daca33b486fbd6da`, `tasks/studio-billable-timesheet-ids.json` `56be42601d7a7982f474efff6484e734f5e28494b64f5db9c7d9e54f9c3ff83a` |
-| Campaign manifest | `docs/benchmark/campaign/t051-v2.json` sha256 TBD |
+| Campaign manifest | `docs/benchmark/campaign/t051-v2.json`, derived by `scripts/t051-campaign/run_t051.py freeze` from the seed below; its canonical hash is recorded in Addendum A |
 
 ## 3. Tasks
 
@@ -86,6 +87,21 @@ As v1 §5, plus:
 - Grants reconcile through the host verifiers before the next attempt (as v1).
 - The runner runs detached (survives SSH loss); the orchestrator session runs under tmux.
 
+## 5a. Predictions made before the campaign (offline, model-free)
+
+The offline exposure tool (`scripts/t049-exposure`, production selectors and indexes) was run on
+the v2 development tasks (the v1 held-out families) only. Cells in which every needed real tool
+is exposed: catalog v2 size 10: 15/27; size 100: 4/27 (hybrid 1/9, hierarchical 3/9); size
+1000: 0/27 (`billing_list_customers` never exposed). We therefore expect ranked strategies at
+1000 tools to fail mostly for retrieval reasons, and full context (about 113 K tokens at 1000
+tools, inside the 262 K window) to be the only strategy able to succeed there, subject to the
+300 s task timeout. These predictions do not change the design or the analysis; they are
+reported beside the results.
+
+**Disclosure.** While integrating T050 the T049 implementer saw the three held-out v2 prompts
+once in a `git diff`; nothing was computed on them and no parameter was chosen with them. The
+orchestrator wrote them. No v2 held-out task has been run or embedded.
+
 ## 6. Analysis plan
 
 Identical to v1 §6 (Wilson intervals, paired bootstrap vs full context, seed 20261126, 10 000
@@ -97,10 +113,9 @@ resamples, sensitivity with invalid rows as failures, descriptive interpretation
   are a known risk from the T048 probe).
 - v1 results are cited only as a separate near-duplicate stress condition.
 
-## 7. Open items before publication
+## 7. Steps after publication (before the first held-out attempt)
 
-1. T049 integrated (review APPROVE, tests PASS), v2 hashes filled.
-2. T050 held-out v2 tasks generated and registered by file hash.
+1. Done: T049 and T050 integrated (`ad8cbf6`, review APPROVE, `make check` PASS); hashes above.
 3. Key receipt re-verified at launch (existing key; remaining limit ≥ $2.50 and ≥ 12 h to expiry).
 4. Campaign runner `scripts/t051-campaign/` with the outage guard wired in; frozen manifest.
 4a. Addendum A (after publication, before any held-out attempt): for each N in 10/100/1000, with
@@ -111,4 +126,4 @@ resamples, sensitivity with invalid rows as failures, descriptive interpretation
    embedder, sockets refused); `catalog-build build ... --embedder prod --vectors ... $GATE`; then
    `catalog-build verify` with the same flags. Tool and development query vectors must stay
    byte-identical and exactly three held-out query vectors are added per index. `run_t051.py verify` refuses an index without them.
-5. User approval of this file.
+5. Analysis: `eval.export.campaign` then `python -m analysis run --protocol contracts/retrieval/v2/protocol.json --seed 20261126 --resamples 10000`, as v1 §6.
