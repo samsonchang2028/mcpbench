@@ -6,6 +6,14 @@ bytes and embedder_config_sha256 from the index manifest, cross-checked against
 the registered production pin or the protocol development embedder. The verified
 index bytes are kept in memory, so the mounted copy is bound to them rather
 than to a repository path that could change after selection.
+
+T049: ``protocol='mcpbench-retrieval-v2'`` selects the breadth catalog family
+(catalog/scaled-v2, internal/catalog/served/v2) and its committed indexes.
+Indexes of both protocols carry the v1 index-format protocol_id (v2 changes
+only hierarchy routing, which no index encodes). A v2 selection is verified
+here but is not launchable yet: the agent argv and the hosted request catalog
+mapping (launcher/hosted.py, cmd/agent) have no v2 wiring, so ``argv`` fails
+closed instead of silently running protocol v1. The default stays v1.
 """
 from dataclasses import dataclass, field
 import hashlib
@@ -26,16 +34,25 @@ SERVED_CATALOG_SIZES = frozenset({SERVED_CATALOG_SIZE}) | SCALED_CATALOG_SIZES
 UNSERVED_CATALOG_SIZES = frozenset()
 INDEX_LIMIT = 8 * 1024**2  # 1000-tool production index is ~4.5 MB; agent limit 64 MiB
 SELECTION_FIELDS = frozenset({'schema_version', 'kind', 'strategy', 'catalog_size', 'k', 'index_file', 'reported'})
+PROTOCOL_V1 = 'mcpbench-retrieval-v1'
+PROTOCOL_V2 = 'mcpbench-retrieval-v2'
+# protocol -> (protocol file, committed index folders, scaled catalog folder, served copy folder)
+PROTOCOLS = {
+    PROTOCOL_V1: ('contracts/retrieval/v1/protocol.json', ('catalog/v1', 'catalog/scaled'), 'catalog/scaled', 'internal/catalog/served'),
+    PROTOCOL_V2: ('contracts/retrieval/v2/protocol.json', ('catalog/v1', 'catalog/scaled-v2'), 'catalog/scaled-v2', 'internal/catalog/served/v2'),
+}
+# The index format (body protocol_id) every committed index records.
+INDEX_PROTOCOL_ID = PROTOCOL_V1
 
 
 def require(ok, code='hosted_retrieval_selection'):
     if not ok: raise ValueError(code)
 
 
-def committed_indexes(root=REPO):
-    """Repository-relative index path -> its committed catalog/v1 manifest."""
+def committed_indexes(root=REPO, protocol=PROTOCOL_V1):
+    """Repository-relative index path -> its committed index manifest."""
     found = {}
-    for folder in ('catalog/v1', 'catalog/scaled'):
+    for folder in PROTOCOLS[protocol][1]:
         for path in sorted((Path(root)/folder).glob('*-index.manifest.json')):
             manifest = load_file(path)
             name = manifest.get('index_file')
@@ -94,12 +111,15 @@ class RetrievalSelection:
     index_sha256: str | None
     embedder_config_sha256: str | None
     index_bytes: bytes | None = field(repr=False)
+    protocol_id: str = PROTOCOL_V1
 
     @property
     def ranked(self): return self.strategy != 'full_context'
 
     @property
-    def argv(self): return pinned_argv(self.strategy)
+    def argv(self):
+        require(self.protocol_id == PROTOCOL_V1, 'hosted_retrieval_protocol_unwired')
+        return pinned_argv(self.strategy)
 
     def pin(self):
         """contracts/hosted/v2 HostedRetrievalPin."""
@@ -111,52 +131,64 @@ class RetrievalSelection:
         require(self.ranked and raw == self.index_bytes and index_body_sha256(raw)[0] == self.index_sha256, 'hosted_retrieval_index_tampered')
 
 
-def catalog_sha256(size, root=REPO):
+def catalog_sha256(size, root=REPO, protocol=PROTOCOL_V1):
     """Catalog identity an index of this size must bind."""
     root = Path(root)
     if size == SERVED_CATALOG_SIZE:
         return hashlib.sha256((root/'contracts/v1/catalog.json').read_bytes()).hexdigest()
     require(size in SCALED_CATALOG_SIZES, 'hosted_retrieval_catalog_size')
-    manifest = load_file(root/f'catalog/scaled/{size}.manifest.json')
-    served = load_file(root/f'internal/catalog/served/{size}.manifest.json')
+    _, _, scaled, copies = PROTOCOLS[protocol]
+    manifest_raw = (root/f'{scaled}/{size}.manifest.json').read_bytes()
+    manifest = load_bytes(manifest_raw)
+    served_raw = (root/f'{copies}/{size}.manifest.json').read_bytes()
+    if protocol == PROTOCOL_V1:  # unchanged v1 rule
+        served_ok = load_bytes(served_raw).get('catalog_sha256') == manifest.get('catalog_sha256')
+    else:  # v2: the served copy is the committed manifest byte for byte
+        served_ok = served_raw == manifest_raw and manifest.get('generator_version') == '2'
     require(manifest.get('kind') == 'mcpbench.scaled-catalog-manifest' and manifest.get('size') == size
-            and served.get('catalog_sha256') == manifest.get('catalog_sha256'), 'hosted_retrieval_scaled_catalog')
+            and served_ok, 'hosted_retrieval_scaled_catalog')
     return manifest['catalog_sha256']
 
 
-def select_retrieval(strategy, *, catalog_size, k, index_file, reported, root=REPO):
+def select_retrieval(strategy, *, catalog_size, k, index_file, reported, root=REPO, protocol=PROTOCOL_V1):
+    require(protocol in PROTOCOLS, 'hosted_retrieval_protocol')
     require(strategy in STRATEGIES, 'hosted_retrieval_strategy')
     require(type(catalog_size) is int, 'hosted_retrieval_catalog_size')
     # Scaled catalogs are contract-labelled but the agent serves only ten tools.
     require(catalog_size in SERVED_CATALOG_SIZES, 'hosted_retrieval_catalog_size')
     require(type(reported) is bool, 'hosted_retrieval_reported')
+    root = Path(root)
+    spec = load_file(root/PROTOCOLS[protocol][0])
+    require(spec['protocol_id'] == protocol, 'hosted_retrieval_protocol')
     if strategy == 'full_context':
         require(k is None and index_file is None, 'hosted_retrieval_full_context_pins')
-        return RetrievalSelection(strategy, catalog_size, None, None, reported, None, None, None)
-    root = Path(root)
-    protocol = load_file(root/'contracts/retrieval/v1/protocol.json')
-    require(type(k) is int and k in protocol['k']['grid'], 'hosted_retrieval_k')
-    manifests = committed_indexes(root)
+        if protocol != PROTOCOL_V1:
+            catalog_sha256(catalog_size, root, protocol)
+        return RetrievalSelection(strategy, catalog_size, None, None, reported, None, None, None, protocol)
+    require(type(k) is int and k in spec['k']['grid'], 'hosted_retrieval_k')
+    manifests = committed_indexes(root, protocol)
     require(type(index_file) is str and index_file in manifests, 'hosted_retrieval_index_unregistered')
     manifest = manifests[index_file]
     raw = read_index(root/index_file)
     digest, body = index_body_sha256(raw)
     require(manifest['index_bytes'] == len(raw) and manifest['index_sha256'] == digest, 'hosted_retrieval_index_mismatch')
-    catalog = catalog_sha256(catalog_size, root)
-    require(manifest['catalog_sha256'] == body['catalog_hash'] == catalog and manifest['protocol_id'] == body['protocol_id'] == protocol['protocol_id'], 'hosted_retrieval_index_stale')
+    catalog = catalog_sha256(catalog_size, root, protocol)
+    require(manifest['catalog_sha256'] == body['catalog_hash'] == catalog and manifest['protocol_id'] == body['protocol_id'] == INDEX_PROTOCOL_ID, 'hosted_retrieval_index_stale')
     embedder = body['embedder']
     require(manifest['embedder'] == embedder and manifest['embedder_config_sha256'] == embedder['config_sha256'], 'hosted_retrieval_embedder_mismatch')
     production, development = embedder_pins(root)
     require(embedder in (production, development), 'hosted_retrieval_embedder_unpinned')
     require(not reported or embedder == production, 'hosted_retrieval_reported_requires_production')
-    return RetrievalSelection(strategy, catalog_size, k, index_file, reported, digest, embedder['config_sha256'], raw)
+    return RetrievalSelection(strategy, catalog_size, k, index_file, reported, digest, embedder['config_sha256'], raw, protocol)
 
 
 def load_selection(path, *, root=REPO):
     """Read a private operator selection file (same boundary as the operator file)."""
     from .hosted import private_bytes
     value = load_bytes(private_bytes(path))
-    require(isinstance(value, dict) and set(value) == SELECTION_FIELDS, 'hosted_retrieval_fields')
+    require(isinstance(value, dict) and set(value) in (SELECTION_FIELDS, SELECTION_FIELDS | {'protocol'}), 'hosted_retrieval_fields')
     require(type(value['schema_version']) is int and value['schema_version'] == 1 and value['kind'] == 'mcpbench.hosted-retrieval-selection')
+    protocol = value.get('protocol', PROTOCOL_V1)
+    require(type(protocol) is str and protocol in PROTOCOLS, 'hosted_retrieval_protocol')
     return select_retrieval(value['strategy'], catalog_size=value['catalog_size'], k=value['k'],
-                            index_file=value['index_file'], reported=value['reported'], root=root)
+                            index_file=value['index_file'], reported=value['reported'], root=root, protocol=protocol)

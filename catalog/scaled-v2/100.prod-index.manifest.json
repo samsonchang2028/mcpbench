@@ -1,0 +1,498 @@
+{
+  "admission_artifact": "artifacts/admission/embedder-20261120-02.json (orchestrator checkout; ignored by Git)",
+  "bm25": {
+    "b_milli": 750,
+    "idf": "ln_1_plus_n_minus_df_plus_half_over_df_plus_half",
+    "k1_milli": 1200
+  },
+  "build_limits": {
+    "max_dims": 4096,
+    "max_schema_bytes": 65536,
+    "max_tools": 1000
+  },
+  "catalog_id": "billing-breadth-100",
+  "catalog_sha256": "dd5c6cc44880690f89bc26cd8b70cb0a5068cc3ce83a6043e8a24c2e315a045e",
+  "catalog_version": "2",
+  "domains": [
+    "analytics",
+    "assets",
+    "calendar",
+    "contacts",
+    "customers",
+    "documents",
+    "expenses",
+    "hr_directory",
+    "inventory",
+    "invoices",
+    "issues",
+    "items",
+    "knowledge_base",
+    "marketing",
+    "messaging",
+    "projects",
+    "shipping",
+    "support_tickets",
+    "surveys",
+    "timesheets"
+  ],
+  "embedder": {
+    "model_id": "sentence-transformers/all-MiniLM-L6-v2",
+    "version": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "dimension": 384,
+    "normalization": "l2",
+    "config_sha256": "bfefeccb7abaadf81c859321491b344c269e3739f62abfe400481a2fc5afaba5"
+  },
+  "embedder_config_sha256": "bfefeccb7abaadf81c859321491b344c269e3739f62abfe400481a2fc5afaba5",
+  "embedder_use": "production_precomputed_lookup",
+  "held_out_queries": "not included: held-out query vectors are added only after T039 publishes docs/benchmark/PREREGISTRATION.md, producing a new index hash",
+  "index_bytes": 471736,
+  "index_file": "catalog/scaled-v2/100.prod-index.json",
+  "index_format": "mcpbench-index-v1-query-vectors",
+  "index_sha256": "7200b51f1d7ecda02f77f8a496e18fcfe8618b4858121f728a9b58c9ab4b4835",
+  "inputs_sha256": "c727e446410d2a76076040878ffcc946dc788197e2ace6a348de7a67ec5e5d70",
+  "kind": "mcpbench.index-manifest",
+  "memory_measurement": "UNRUN: T028 requires index memory measured after fresh T007 admission",
+  "notice": "Built with the pinned production embedder sentence-transformers/all-MiniLM-L6-v2 (revision and file hashes in internal/retrieval/embed/production.json). Tool and query vectors were precomputed offline by tools/embedder; the Go agent only looks query vectors up by SHA-256 and any unseen query fails as index_stale with no fallback.",
+  "permissions_in_index": false,
+  "protocol_id": "mcpbench-retrieval-v1",
+  "queries": [
+    {
+      "query_sha256": "09ebfa26aef330fc942da8be63953ba244eec8896d47ef1d9abf9d9d98d92825",
+      "task_ids": [
+        "baseline-invoice",
+        "draft-invoice-001",
+        "smoke-invoice"
+      ]
+    },
+    {
+      "query_sha256": "3b583044178001d84cc07921b889a86eecba3fb7c13badbd5cc09f413d9cab64",
+      "task_ids": [
+        "read-project-001"
+      ]
+    },
+    {
+      "query_sha256": "bf4d13f296830a4048878d311a1493017dd03d4b38c6ebe98b52053d353d2821",
+      "task_ids": [
+        "baseline-time"
+      ]
+    },
+    {
+      "query_sha256": "d58887ac1a4fc9ded30f479a9893b4f595432479bb98d2a2ce200834cae08d21",
+      "task_ids": [
+        "baseline-project"
+      ]
+    }
+  ],
+  "schema_sha256": "12a0353cb97eb1bdfab779de90a98a97b2616ef95d8b16a698c559bf8face223",
+  "schema_version": 1,
+  "semantic_findings": true,
+  "snapshot_file": "catalog/scaled-v2/100.snapshot.json",
+  "snapshot_sha256": "a90c49786d175a6dc19943c4a61ea9dd76769f1bafbae894f030d4c10d9343a5",
+  "tokenizer": "mcpbench-lex-v1",
+  "tool_schemas": [
+    {
+      "id": "agenda_export_bookings_shared",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "agenda_list_rooms",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "agile_lookup_issues",
+      "input_schema_sha256": "ed2cfa30c32fb7049d4a949f1f2dac0971277f4a29a61ed4f661fbe724fffc1e"
+    },
+    {
+      "id": "agile_summarize_issue_comments_recent",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "analytics_describe_cohorts_archived",
+      "input_schema_sha256": "b5b86812198cfdd9668d0df9161d551cc1318d5ff47455506e3f18bdaf51c7e2"
+    },
+    {
+      "id": "bi_export_metrics_shared",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "billing_create_draft_invoice",
+      "input_schema_sha256": "c48fecf59e6add3e07bc0e6372a3905276558c703870c4dcab7f0c48d6b19754"
+    },
+    {
+      "id": "billing_create_invoice_draft",
+      "input_schema_sha256": "8a8469d09e8d7a76b0fe132330bd49ae7bae9c23b7896fb130367dfe23f0ba41"
+    },
+    {
+      "id": "billing_get_customer",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "billing_get_invoice",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "billing_get_item",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "billing_get_project",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "billing_get_project_details",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "billing_get_timesheet",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "billing_list_customer",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "billing_list_customer_accounts",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "billing_list_customers",
+      "input_schema_sha256": "d746974fa9afd5e951f76f9af38954b0ad7f436f2120dc974da65e5ee39f856f"
+    },
+    {
+      "id": "billing_list_invoices",
+      "input_schema_sha256": "97a4054265cfa0c7c61594293d23da95f7777af143c0019a69403e4a87a0e43a"
+    },
+    {
+      "id": "billing_list_item_prices",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "billing_list_items",
+      "input_schema_sha256": "d746974fa9afd5e951f76f9af38954b0ad7f436f2120dc974da65e5ee39f856f"
+    },
+    {
+      "id": "billing_list_project",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "billing_list_projects",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "billing_list_time_entries",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "billing_list_timesheets",
+      "input_schema_sha256": "4c5449ac31135a2d94f661298e535ae66175d8ac3ce06c4efa7d60953297bdb0"
+    },
+    {
+      "id": "billing_prepare_draft_invoice",
+      "input_schema_sha256": "b9571674089683965b4e6741338202aa5b0c45684b1a156419ff21813a16700f"
+    },
+    {
+      "id": "bugs_find_epics_recent",
+      "input_schema_sha256": "675e17f13f28c39f6e0f839f4dbd51030a39bfccfed74315790bdd0d1aeff8f5"
+    },
+    {
+      "id": "cal_lookup_meetings_by_status",
+      "input_schema_sha256": "b9b3f7a9a3fba3f912691627ce50f4002116326b3da74db926fdbd6dd8e0137c"
+    },
+    {
+      "id": "cal_search_bookings_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "campaigns_fetch_audiences_archived",
+      "input_schema_sha256": "91389f76d874e9f92e83c45411d4b53be71aae5f822d412c224ab5bcabe42d59"
+    },
+    {
+      "id": "care_browse_macros_shared",
+      "input_schema_sha256": "a359e43dd14650376d97a09b580d05695c5a40b7444f5eb7526c6bb5674ccfda"
+    },
+    {
+      "id": "care_list_queues",
+      "input_schema_sha256": "aa6bd41c8ad4082c61e78f75f0bb03d445a5b234f0d713410c8e386cb7088f83"
+    },
+    {
+      "id": "care_preview_tickets_by_status",
+      "input_schema_sha256": "07af601f05733fb08de91152caa95d62784303b4b0d9d2977ebd6f6e306279a8"
+    },
+    {
+      "id": "channels_browse_channels_by_date",
+      "input_schema_sha256": "22aef8904a25e55ccaedb089bc6b5c524348d038545756462534f680e1e87fd1"
+    },
+    {
+      "id": "channels_find_mentions_shared",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "chat_preview_messages_recent",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "chat_preview_threads_shared",
+      "input_schema_sha256": "b16ebfdc95b11090c3a722791debbb916e5369e6a31b3aecfb63d0b81e73b2e4"
+    },
+    {
+      "id": "contacts_browse_labels_recent",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "contacts_get_postal_addresses_archived",
+      "input_schema_sha256": "44af14c9741ea6c80d38ea55dc04920a8bfa56091a5bb2826b64970f69628e7f"
+    },
+    {
+      "id": "desk_list_ticket_comments_archived",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "docs_count_file_versions_by_date",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "docs_fetch_attachments_by_date",
+      "input_schema_sha256": "5afd33d2d4090a385d9638f1f3e529eac354cbc390c96da85a43a258fe465ae1"
+    },
+    {
+      "id": "docs_fetch_file_versions_recent",
+      "input_schema_sha256": "5afd33d2d4090a385d9638f1f3e529eac354cbc390c96da85a43a258fe465ae1"
+    },
+    {
+      "id": "docs_find_attachments_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "docs_list_attachments_archived",
+      "input_schema_sha256": "bb29c52e04ffce9977cf6546c3d4e4a7b32dfdbf8e608071437b9e2739012470"
+    },
+    {
+      "id": "equip_find_checkouts",
+      "input_schema_sha256": "42b3bd12ef48a8605fa288f2fd68d1148d00c59bb08326be138bcdee2a82a736"
+    },
+    {
+      "id": "equip_summarize_devices_by_date",
+      "input_schema_sha256": "4f9e1a55d01a47cf15bd0e9eb65c55397314a3981912e7b387af13f5738af231"
+    },
+    {
+      "id": "feedback_summarize_polls_by_date",
+      "input_schema_sha256": "dcf382b61320ac6f05778f23ff4098cdc2223abf4405ba6228465a043d528959"
+    },
+    {
+      "id": "files_export_comments_recent",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "forms_export_polls",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "forms_find_questions_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "freight_get_tracking_events_shared",
+      "input_schema_sha256": "d6297cc54b7163fd94cfa8b1bc55e7d9f0d21f2a034a6c0d4f8ef1a2f6a47753"
+    },
+    {
+      "id": "guides_describe_runbooks_by_status",
+      "input_schema_sha256": "27bee8a3604e626f18b219947aa73cef6cff3679724e95caff064d3f25c692eb"
+    },
+    {
+      "id": "guides_find_article_feedback",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "guides_lookup_how_to_guides",
+      "input_schema_sha256": "5fee59075aa536b3d15aff2920c8bd871a63fd6e3e868c0907329d052addcdde"
+    },
+    {
+      "id": "help_list_faqs_shared",
+      "input_schema_sha256": "a8ff598ffc437b9c7429cc31d29c4f213f18c3140972132c76dcb55063b30783"
+    },
+    {
+      "id": "helpdesk_lookup_ticket_comments_by_date",
+      "input_schema_sha256": "f72d7fb6b5bd28d25048af4089eb66ce44e62dad245d26c4e369d83f9f6248d1"
+    },
+    {
+      "id": "hr_export_teams_recent",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "im_find_reactions_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "inv_lookup_suppliers_by_date",
+      "input_schema_sha256": "1a37af865399b7d37d305a9d7a33679685d1e8e04944a4d982da0e419329fd77"
+    },
+    {
+      "id": "inv_search_bins_archived",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "it_count_checkouts",
+      "input_schema_sha256": "abcfff63a3b1a40a1dbdc9084e371aa33ff707d0f48d71c9b9fcd243779c7f43"
+    },
+    {
+      "id": "it_fetch_warranties",
+      "input_schema_sha256": "5248340c17c24a0844bb4842cf080c90f235ccd56b1881a15dcd6cf78115eed5"
+    },
+    {
+      "id": "it_find_checkouts",
+      "input_schema_sha256": "42b3bd12ef48a8605fa288f2fd68d1148d00c59bb08326be138bcdee2a82a736"
+    },
+    {
+      "id": "kb_browse_categories_recent",
+      "input_schema_sha256": "eb2cb893f97af93ab9e71392f5f0c18ac4d47d026d09d5cfdb8d1b892410e412"
+    },
+    {
+      "id": "logistics_preview_delivery_routes_by_status",
+      "input_schema_sha256": "0ad5ac97192cfcc2944448c0a42bbaa69170210d836a5739b1496bccd5bca749"
+    },
+    {
+      "id": "meet_describe_recurrences",
+      "input_schema_sha256": "b9b3f7a9a3fba3f912691627ce50f4002116326b3da74db926fdbd6dd8e0137c"
+    },
+    {
+      "id": "metrics_export_page_views_by_date",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "metrics_preview_events_shared",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "mkt_browse_email_blasts",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "mkt_count_creatives_shared",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "msg_search_messages_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "newsletter_browse_utm_links_by_date",
+      "input_schema_sha256": "772591f11784e955b962a6d52dc8d7b30091261c7ad61bb539db9d7b0931cdec"
+    },
+    {
+      "id": "newsletter_find_landing_pages_by_date",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "org_browse_office_locations_by_date",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "org_fetch_leave_requests_by_status",
+      "input_schema_sha256": "91c5652df70aeceb7a66c6d7ca3d200151c71251a05d5370955e5bda22926de6"
+    },
+    {
+      "id": "org_list_office_locations_recent",
+      "input_schema_sha256": "130bd25fea8ebb509c21c730dba303b90827b2c37413fa3da0325e16d9286038"
+    },
+    {
+      "id": "parcel_count_carriers",
+      "input_schema_sha256": "82bd2541fa8c66499077129dc595ca6e62a15d69f8c045ad3da458376f16921f"
+    },
+    {
+      "id": "people_export_vcards_archived",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "people_ops_count_managers_archived",
+      "input_schema_sha256": "269c33e8d3ff5a10b3da4bc6a150b04a2c69ff27eec7e59d83887b8c18bf9887"
+    },
+    {
+      "id": "people_ops_get_leave_requests_by_date",
+      "input_schema_sha256": "91c5652df70aeceb7a66c6d7ca3d200151c71251a05d5370955e5bda22926de6"
+    },
+    {
+      "id": "people_summarize_phone_numbers_archived",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "poll_find_nps_scores_archived",
+      "input_schema_sha256": "fe965f6ccfb78a3241d0f1ff8b1288cb9e4e25c3caaadd38f9bac6114a5c240d"
+    },
+    {
+      "id": "rolodex_describe_contacts_by_date",
+      "input_schema_sha256": "44af14c9741ea6c80d38ea55dc04920a8bfa56091a5bb2826b64970f69628e7f"
+    },
+    {
+      "id": "rolodex_summarize_postal_addresses",
+      "input_schema_sha256": "d37ce725a05a90ad993f97041505ef14c0b8cc25049df2aba45d2ac74366a000"
+    },
+    {
+      "id": "sched_browse_rooms_recent",
+      "input_schema_sha256": "e942aa30f3becfc0236384d187eeedff747281c481eb558b110b76712018c4b6"
+    },
+    {
+      "id": "ship_browse_labels_shared",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "ship_fetch_pickups_recent",
+      "input_schema_sha256": "41a9494e8f0fc9b70594d75be5177e1ee5fa3fe45e6ac2f87bbdabf5fafc5d75"
+    },
+    {
+      "id": "spend_search_per_diems_archived",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "stats_browse_charts",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "stock_summarize_stock_levels_archived",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "supply_find_bins_by_status",
+      "input_schema_sha256": "e0297166dcde13f5d040a6acc727621c414ce62a809d4dd1814a0bb8e3e71676"
+    },
+    {
+      "id": "supply_search_bins",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "support_fetch_agents_shared",
+      "input_schema_sha256": "c566d63c59250815902349a89ae62d24c3b5618858a478f900038a50a2d0a865"
+    },
+    {
+      "id": "survey_count_surveys_by_status",
+      "input_schema_sha256": "88dead353a135545f0b08238e89666c21cb52bcf3c90787ee962eef449199257"
+    },
+    {
+      "id": "tracker_find_epics_shared",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "tracker_find_sprints_archived",
+      "input_schema_sha256": "675e17f13f28c39f6e0f839f4dbd51030a39bfccfed74315790bdd0d1aeff8f5"
+    },
+    {
+      "id": "travel_count_expenses_by_date",
+      "input_schema_sha256": "9df57bdcb1b95b1265f1b5aa8a20aa089300c7d2af5cb9126d85e6445c2b023f"
+    },
+    {
+      "id": "travel_count_mileage_claims_by_status",
+      "input_schema_sha256": "9df57bdcb1b95b1265f1b5aa8a20aa089300c7d2af5cb9126d85e6445c2b023f"
+    },
+    {
+      "id": "travel_list_per_diems_recent",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "travel_search_mileage_claims",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    }
+  ],
+  "tools_sha256": "680a36c96bdda3a7d00c09c6278414830f973b100e50bd24a91a4cef24a53530",
+  "vector_storage": "in_process",
+  "vectors_file": "catalog/scaled-v2/100.prod-vectors.json",
+  "vectors_sha256": "7ed4ecba37f4253a37744c31c5fc79675d4faadaba5b0a7bfefd7553c41b7002"
+}

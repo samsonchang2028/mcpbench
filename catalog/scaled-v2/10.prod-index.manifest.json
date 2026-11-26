@@ -1,0 +1,123 @@
+{
+  "admission_artifact": "artifacts/admission/embedder-20261120-02.json (orchestrator checkout; ignored by Git)",
+  "bm25": {
+    "b_milli": 750,
+    "idf": "ln_1_plus_n_minus_df_plus_half_over_df_plus_half",
+    "k1_milli": 1200
+  },
+  "build_limits": {
+    "max_dims": 4096,
+    "max_schema_bytes": 65536,
+    "max_tools": 1000
+  },
+  "catalog_id": "billing-baseline",
+  "catalog_sha256": "64e6b0ec54b2242747373ef1a567d9ec8c59f033f47c02afbe715d184a31ae36",
+  "catalog_version": "1",
+  "domains": [
+    "customers",
+    "invoices",
+    "items",
+    "projects",
+    "timesheets"
+  ],
+  "embedder": {
+    "model_id": "sentence-transformers/all-MiniLM-L6-v2",
+    "version": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "dimension": 384,
+    "normalization": "l2",
+    "config_sha256": "bfefeccb7abaadf81c859321491b344c269e3739f62abfe400481a2fc5afaba5"
+  },
+  "embedder_config_sha256": "bfefeccb7abaadf81c859321491b344c269e3739f62abfe400481a2fc5afaba5",
+  "embedder_use": "production_precomputed_lookup",
+  "held_out_queries": "not included: held-out query vectors are added only after T039 publishes docs/benchmark/PREREGISTRATION.md, producing a new index hash",
+  "index_bytes": 62594,
+  "index_file": "catalog/scaled-v2/10.prod-index.json",
+  "index_format": "mcpbench-index-v1-query-vectors",
+  "index_sha256": "838223be20f3af547b181a7e3811f09f4ca37874b9f4c46aec0bd54190f56fe7",
+  "inputs_sha256": "85c4538aeebb593608326b4ae985095254f98b06702171f94dbf4e26df1ddf18",
+  "kind": "mcpbench.index-manifest",
+  "memory_measurement": "UNRUN: T028 requires index memory measured after fresh T007 admission",
+  "notice": "Built with the pinned production embedder sentence-transformers/all-MiniLM-L6-v2 (revision and file hashes in internal/retrieval/embed/production.json). Tool and query vectors were precomputed offline by tools/embedder; the Go agent only looks query vectors up by SHA-256 and any unseen query fails as index_stale with no fallback.",
+  "permissions_in_index": false,
+  "protocol_id": "mcpbench-retrieval-v1",
+  "queries": [
+    {
+      "query_sha256": "09ebfa26aef330fc942da8be63953ba244eec8896d47ef1d9abf9d9d98d92825",
+      "task_ids": [
+        "baseline-invoice",
+        "draft-invoice-001",
+        "smoke-invoice"
+      ]
+    },
+    {
+      "query_sha256": "3b583044178001d84cc07921b889a86eecba3fb7c13badbd5cc09f413d9cab64",
+      "task_ids": [
+        "read-project-001"
+      ]
+    },
+    {
+      "query_sha256": "bf4d13f296830a4048878d311a1493017dd03d4b38c6ebe98b52053d353d2821",
+      "task_ids": [
+        "baseline-time"
+      ]
+    },
+    {
+      "query_sha256": "d58887ac1a4fc9ded30f479a9893b4f595432479bb98d2a2ce200834cae08d21",
+      "task_ids": [
+        "baseline-project"
+      ]
+    }
+  ],
+  "schema_sha256": "12a0353cb97eb1bdfab779de90a98a97b2616ef95d8b16a698c559bf8face223",
+  "schema_version": 1,
+  "semantic_findings": true,
+  "snapshot_file": "catalog/scaled-v2/10.snapshot.json",
+  "snapshot_sha256": "4b596db1a605ae2167a39b7306aa7dd965b6baec694fef8cf2b9888539256e5d",
+  "tokenizer": "mcpbench-lex-v1",
+  "tool_schemas": [
+    {
+      "id": "billing_create_draft_invoice",
+      "input_schema_sha256": "c48fecf59e6add3e07bc0e6372a3905276558c703870c4dcab7f0c48d6b19754"
+    },
+    {
+      "id": "billing_get_customer",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "billing_get_invoice",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "billing_get_project",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "billing_get_timesheet",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "billing_list_customers",
+      "input_schema_sha256": "d746974fa9afd5e951f76f9af38954b0ad7f436f2120dc974da65e5ee39f856f"
+    },
+    {
+      "id": "billing_list_invoices",
+      "input_schema_sha256": "97a4054265cfa0c7c61594293d23da95f7777af143c0019a69403e4a87a0e43a"
+    },
+    {
+      "id": "billing_list_items",
+      "input_schema_sha256": "d746974fa9afd5e951f76f9af38954b0ad7f436f2120dc974da65e5ee39f856f"
+    },
+    {
+      "id": "billing_list_projects",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "billing_list_timesheets",
+      "input_schema_sha256": "4c5449ac31135a2d94f661298e535ae66175d8ac3ce06c4efa7d60953297bdb0"
+    }
+  ],
+  "tools_sha256": "673775f6af63b4e7c1b76edbd8449523c524bd2303d935c304178d366944b3b9",
+  "vector_storage": "in_process",
+  "vectors_file": "catalog/scaled-v2/10.prod-vectors.json",
+  "vectors_sha256": "589d820fb076040479ceb3ede1bbabbf3c6664b5ce559f4a1cb319d7f97fa1fd"
+}
