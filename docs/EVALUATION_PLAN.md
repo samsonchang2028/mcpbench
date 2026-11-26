@@ -387,7 +387,8 @@ uncertainty. A smoke task establishes neither a winner nor deterministic inferen
 
 A second catalog family, `catalog/scaled-v2` under protocol
 `mcpbench-retrieval-v2` (see ARCHITECTURE.md "breadth catalog family v2"), tests
-growth in breadth (15 unrelated workspace domains, 90 % of generated tools)
+growth in breadth (15 unrelated workspace domains, 90 % of generated tools,
+real tools with the frozen v2 description overlay at every size, 10 included)
 beside the v1 near-duplicate stress case, which stays frozen and reproducible
 for T034/T037. Any v2 campaign needs its own preregistration
 (`docs/benchmark/PREREGISTRATION-v2.md`), held-out v2 tasks (T050) and a

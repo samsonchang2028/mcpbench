@@ -206,14 +206,17 @@ the pilot used the earlier hashes in the table above. `catalog/scaled/10` is unc
 ## Breadth catalog v2 indexes (T049, 2026-11-26)
 
 No new dependency. `catalog/scaled-v2/{10,100,1000}` production vectors and
-indexes were built with the pinned embedder above (same model revision,
-`config_sha256` and uv `embed` group; CPU, sockets refused), development queries
-only (4 prompts); held-out v2 query vectors are a later campaign addendum through
-`--held-out-after docs/benchmark/PREREGISTRATION-v2.md`. `catalog-build verify`
-passes for all three.
+indexes (real tools with the v2 description overlay) were built with the pinned
+embedder above (same model revision, `config_sha256` and uv `embed` group; CPU,
+sockets refused), development queries only (4 prompts), with
+`catalog-build --protocol mcpbench-retrieval-v2` (index `protocol_id` v2).
+Held-out v2 query vectors are a later campaign addendum through
+`--held-out-after docs/benchmark/PREREGISTRATION-v2.md` (the only file the v2
+gate accepts). `catalog-build verify --protocol mcpbench-retrieval-v2` passes
+for all three.
 
 | Index | index_sha256 | Index bytes | Vectors bytes |
 | --- | --- | --- | --- |
-| `catalog/scaled-v2/10.prod-index.json` (= ten-tool) | `838223be20f3af547b181a7e3811f09f4ca37874b9f4c46aec0bd54190f56fe7` | 62594 | 58798 |
-| `catalog/scaled-v2/100.prod-index.json` | `7200b51f1d7ecda02f77f8a496e18fcfe8618b4858121f728a9b58c9ab4b4835` | 471736 | 433738 |
-| `catalog/scaled-v2/1000.prod-index.json` | `4ea75ff9f5ce079b266c9eefaadf80f6da1a4bd78e3c4bed83539634e4bb9690` | 4537793 | 4183138 |
+| `catalog/scaled-v2/10.prod-index.json` | `a514618ae172326a1620edaaf1c1e6dbb6742d9120ed595acc7d595413fd2ff5` | 64047 | 58798 |
+| `catalog/scaled-v2/100.prod-index.json` | `c5ae5f26280d1ef5f4a01f1b62c6dd89299ec816f58e36520fef209d3c4cc0b8` | 473151 | 433738 |
+| `catalog/scaled-v2/1000.prod-index.json` | `95ef8d2847db1d8c271b6601f88f178785ddf0b6f838fd19f735ece8aa192b42` | 4539118 | 4183138 |

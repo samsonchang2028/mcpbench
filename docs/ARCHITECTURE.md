@@ -43,47 +43,60 @@ implemented or runtime-validated system. The [shared assumptions](WAVE1_CONTRACT
 govern this wave; T006 freezes versioned schemas and exact launch/auth transport.
 Recorded host/API metadata is distinguished from proposed deployment below.
 
-## Decision — breadth catalog family v2 and retrieval protocol v2 (T049, 2026-11-25)
+## Decision — breadth catalog family v2 and retrieval protocol v2 (T049, 2026-11-25; amended 2026-11-26)
 
 Decided before any measurement (frozen in `state/task-context/T049.md`). The v1
 scaled catalogs (`catalog/scaled/`) add distractors only inside the five billing
 domains, many near-copies of the real tools; real catalogs grow mostly in breadth.
-A second family is added beside v1, which stays intact and reproducible:
+A second family is added beside v1, which stays intact and byte-identical:
 
 - **Catalogs** `catalog/scaled-v2/` (generator version 2, seed 20261125,
-  `cmd/catalog-gen --version 2`). Size 10 is the real ten-tool snapshot byte for
-  byte; 10 ⊂ 100 ⊂ 1000. Generated position p is a billing near-duplicate iff
-  p % 10 == 9 (v1 vocabulary and algorithm, curated near-copies first), otherwise
-  a breadth tool round-robin over 15 fictional workspace domains (calendar,
-  contacts, support_tickets, documents, messaging, hr_directory, inventory,
-  shipping, marketing, analytics, issues, expenses, assets, knowledge_base,
-  surveys): 9 + 81 at size 100, 99 + 891 at size 1000, within ±1 of 10 % in
-  every prefix. Breadth tools are read-only typed mocks with permission
-  `workspace:read` and never use the billing nouns (unit-tested).
-  Real tool descriptions are unchanged.
+  `cmd/catalog-gen --version 2`), sizes 10 ⊂ 100 ⊂ 1000. Generated position p is
+  a billing near-duplicate iff p % 10 == 9 (v1 vocabulary and algorithm, curated
+  near-copies first), otherwise a breadth tool round-robin over 15 fictional
+  workspace domains (calendar, contacts, support_tickets, documents, messaging,
+  hr_directory, inventory, shipping, marketing, analytics, issues, expenses,
+  assets, knowledge_base, surveys): 9 + 81 at size 100, 99 + 891 at size 1000,
+  within ±1 of 10 % in every prefix. Breadth tools are read-only typed mocks with
+  permission `workspace:read` and never use the billing nouns (unit-tested).
+- **Real-tool description overlay (amendment, catalog v2 only).** The ten real
+  tools carry the orchestrator-frozen v2 descriptions
+  (`internal/catalog/scaled.RealDescriptionsV2`, verbatim; no fact correction
+  was needed); input schemas, domains and permissions are unchanged. Every v2
+  manifest records the overlay SHA-256 (`real_description_overlay`). Because of
+  the overlay, v2 size 10 is its own catalog (`billing-breadth-10`), not the v1
+  ten-tool snapshot. The generator version stays "2": no v2 artifact had been
+  used before the overlay, and the catalog hashes change anyway. Snapshots,
+  indexes, the MCP server listing and the agent's exposed schemas all use the
+  overlay, so every v2 strategy (full context included) sees identical tools.
 - **Protocol** `mcpbench-retrieval-v2` (`contracts/retrieval/v2/`): identical to
   v1 except hierarchy domains (5 core + 15 declared breadth) and `max_domains` 3
   with the matching routing prompt, plus its identity and catalogs fields
-  (enforced field by field by `contracts/retrieval_validate.py`). Indexes keep the
-  v1 index-format `protocol_id` because v2 changes nothing an index encodes; the
-  run protocol is trusted launch configuration (`retrieval.Request.Protocol`,
-  `hierarchical.Config.Protocol`, `agent.PinnedExposureProtocol`) and is recorded
-  in traces and Event v3 `protocol_id` (enum v1|v2).
-- **Serving**: `internal/catalog/served` family "2" (hash-pinned copies);
-  `agent.V2Grants` adds `workspace:read` to both principals in v2 runs only.
-  `launcher/hosted_retrieval.select_retrieval(protocol=...)` verifies v2
-  selections but their `argv` fails closed until `cmd/agent`, `cmd/billing-mcp`
-  (family flag, server-side `workspace:read` grants) and `launcher/hosted.py`
-  (request catalog mapping) are wired by a later task. Every v1 default is unchanged.
+  (enforced field by field by `contracts/retrieval_validate.py`). v2 indexes
+  record `protocol_id` v2 (`index.BuildFor`, `catalog-build --protocol`); the
+  agent requires the index protocol to equal its trusted run protocol
+  (`agent.PinnedExposureProtocol`), and traces and Event v3 record it.
+- **Serving and launch**: `internal/catalog/served` family "2" (hash-pinned copies,
+  sizes 10/100/1000; descriptions checked against the overlay);
+  `billing-mcp --catalog-family 2 --catalog-size N` serves the overlay
+  descriptions and grants `workspace:read` for breadth mocks to every
+  authenticated principal (run-level grant; billing permissions and task
+  `permitted_tools`/RunMapping `allowed_tools` are unchanged, so the oracle's
+  mapping check needs no change). `agent ... --protocol mcpbench-retrieval-v2`
+  selects the v2 exposure; `launcher/hosted_retrieval.select_retrieval(protocol=...)`
+  produces that argv, the MCP `--catalog-family 2` arguments
+  (`launcher/transport.mcp_catalog_args`) and the request catalog identity
+  (`eval/runner/hosted.request_catalog(size, family)`). Every v1 default is unchanged.
 - **Indexes**: v2 production indexes for 10/100/1000 hold development queries
-  only; held-out v2 query vectors are added later by the same
-  `--held-out-after` gate pointing at a future `docs/benchmark/PREREGISTRATION-v2.md`.
+  only; held-out v2 query vectors are added later by the same `--held-out-after`
+  gate, which under `--protocol mcpbench-retrieval-v2` accepts only
+  `docs/benchmark/PREREGISTRATION-v2.md`.
 
-Observed (offline, `go run ./scripts/t049-exposure`): v1 reproduces 0/27
-complete-exposure cells at 100 and 1000; v2 gives 3/27 at 100 (hierarchical
-k=10 only) and 0/27 at 1000. Full-context tools arrays (bytes, estimated tokens
-= ceil(bytes/4)): v2 100 reader 44819 / 11205, drafter 46589 / 11648; v2 1000
-reader 451133 / 112784, drafter 452903 / 113226 (recorded in the manifests).
+Observed (offline, `go run ./scripts/t049-exposure`, development tasks for v2):
+v1 reproduces 0/27 complete-exposure cells at 100 and 1000. v2 with the overlay:
+15/27 at 10, 4/27 at 100, 0/27 at 1000 (before the overlay: 11/27, 3/27, 0/27).
+Full-context tools arrays (bytes, estimated tokens = ceil(bytes/4)) are recorded
+in the v2 manifests.
 
 ## Components and trust boundaries
 
