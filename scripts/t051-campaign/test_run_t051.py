@@ -1,0 +1,120 @@
+"""Offline tests for the T051 campaign runner: design counts, seeded order and run control flow."""
+import collections
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import run_t051 as t051  # noqa: E402
+
+
+class DesignTest(unittest.TestCase):
+    def test_counts_and_blocks(self):
+        attempts = t051.planned_attempts()
+        self.assertEqual(len(t051.cells()), 90)
+        self.assertEqual(len(attempts), 270)
+        self.assertEqual(len({a['run_id'] for a in attempts}), 270)
+        self.assertEqual([a['order_index'] for a in attempts], list(range(1, 271)))
+        for block in (1, 2, 3):
+            rows = [(a['strategy'], a['catalog_size'], a['task_id'], a['k']) for a in attempts if a['block'] == block]
+            self.assertEqual(sorted(rows, key=repr), sorted(t051.cells(), key=repr))
+        per_cell = collections.Counter((a['strategy'], a['catalog_size'], a['task_id'], a['k']) for a in attempts)
+        self.assertEqual(set(per_cell.values()), {3})
+
+    def test_order_is_seeded_and_stable(self):
+        self.assertEqual(t051.planned_attempts(), t051.planned_attempts())
+        self.assertEqual(t051.manifest_document('2026-11-26T00:00:00Z'), t051.manifest_document('2026-11-26T00:00:00Z'))
+        first = [a for a in t051.planned_attempts() if a['block'] == 1]
+        self.assertNotEqual([(a['strategy'], a['catalog_size'], a['task_id'], a['k']) for a in first], t051.cells())
+
+    def test_selection_is_protocol_v2(self):
+        for a in t051.planned_attempts():
+            sel = a['selection']
+            self.assertEqual(sel['protocol'], 'mcpbench-retrieval-v2')
+            ranked = a['strategy'] != 'full_context'
+            self.assertEqual(sel['reported'], ranked)
+            self.assertEqual(sel['k'] is None, not ranked)
+            self.assertEqual(sel['index_file'], f"catalog/scaled-v2/{a['catalog_size']}.prod-index.json" if ranked else None)
+
+    def test_tasks_are_the_heldout_v2_corpus(self):
+        t051.heldout_v2_only(t051.TASKS)
+        with self.assertRaises(SystemExit):
+            t051.heldout_v2_only(['baseline-invoice'])
+
+    def test_addendum_block_parse(self):
+        text = 'x\n<!-- campaign-indexes\n{"catalog/scaled-v2/10.prod-index.json": "ab"}\n-->\n'
+        self.assertEqual(t051.registered_index_hashes(text), {'catalog/scaled-v2/10.prod-index.json': 'ab'})
+        with self.assertRaises(SystemExit):
+            t051.registered_index_hashes('no block')
+
+
+class RunFlowTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        base = Path(self.tmp.name)
+        self.saved = (t051.RUNS, t051.MANIFEST)
+        t051.RUNS = base / 'attempts'
+        t051.RUNS.mkdir()
+        rows = t051.planned_attempts()[:5]
+        t051.MANIFEST = base / 'manifest.json'
+        t051.MANIFEST.write_text(json.dumps(dict(attempts=rows)))
+        self.launched, self.logs = [], []
+
+    def tearDown(self):
+        t051.RUNS, t051.MANIFEST = self.saved
+        self.tmp.cleanup()
+
+    def log(self, msg, **_):
+        self.logs.append(msg)
+
+    def runner(self, outage=(), refuse=()):
+        refused = set(refuse)
+
+        def go(cfg):
+            run_id = cfg.planned_run['run_id']
+            self.launched.append(run_id)
+            if run_id in refused:
+                refused.discard(run_id)  # refused once, then starts
+                return 3
+            d = t051.RUNS / run_id / 'agent-output/transport'
+            d.mkdir(parents=True)
+            usage = [dict(status='error', error_kind='transport_unknown')] if run_id in outage else [dict(status='success')]
+            (d / 'hosted-result.json').write_text(json.dumps(dict(usage=usage)))
+            return 0
+        return go
+
+    def test_serial_order_and_skip_existing(self):
+        (t051.RUNS / 'run-t051-001').mkdir()
+        code = t051.run_all(runner=self.runner(), blocked=lambda: False, settle=lambda r: True, guard=lambda: True, log=self.log)
+        self.assertEqual(code, 0)
+        self.assertEqual(self.launched, [f'run-t051-{i:03d}' for i in range(2, 6)])
+
+    def test_outage_pauses_then_continues(self):
+        calls = []
+        code = t051.run_all(runner=self.runner(outage={'run-t051-002'}), blocked=lambda: False, settle=lambda r: True,
+                            guard=lambda: calls.append(1) or True, log=self.log)
+        self.assertEqual((code, len(calls), len(self.launched)), (0, 1, 5))
+
+    def test_outage_guard_gives_up_stops(self):
+        code = t051.run_all(runner=self.runner(outage={'run-t051-002'}), blocked=lambda: False, settle=lambda r: True,
+                            guard=lambda: False, log=self.log)
+        self.assertEqual(code, 1)
+        self.assertEqual(self.launched, ['run-t051-001', 'run-t051-002'])
+        self.assertIn('outage_guard_gave_up', self.logs[-1])
+
+    def test_not_started_runs_once_at_end(self):
+        code = t051.run_all(runner=self.runner(refuse={'run-t051-002'}), blocked=lambda: False, settle=lambda r: True,
+                            guard=lambda: True, log=self.log)
+        self.assertEqual(code, 0)
+        self.assertEqual(self.launched, ['run-t051-001', 'run-t051-002', 'run-t051-003', 'run-t051-004', 'run-t051-005',
+                                         'run-t051-002'])
+
+    def test_unsettled_ledger_stops(self):
+        code = t051.run_all(runner=self.runner(), blocked=lambda: True, settle=lambda r: False, guard=lambda: True, log=self.log)
+        self.assertEqual((code, self.launched), (1, []))
+
+
+if __name__ == '__main__':
+    unittest.main()
