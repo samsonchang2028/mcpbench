@@ -1,5 +1,14 @@
 # Current state — deterministic vertical slice accepted
 
+## Active — 2026-11-26 (campaign v2)
+
+T049 (breadth catalog v2 + protocol v2 + v2 description overlay + v2 wiring) and T050
+(held-out v2 corpus) DONE, integrated at ad8cbf6 after independent review (APPROVE after one fix
+pass). T051 IN_PROGRESS: runner ready; next publish PREREGISTRATION-v2.md, Addendum A indexes,
+freeze, admission, detached run. Key: existing OpenRouter key, $4.71 left, expires
+2026-11-28T17:03Z. Offline prediction (development tasks): ranked strategies cannot expose the
+full needed set at 1000 tools (0/27); reported to the user before launch.
+
 ## Active resume — 2026-11-21
 
 **34 / 46 DONE** per `docs/TASK_GRAPH.md`. T020 live proof, T046, T032, T035, LV2/SCALE

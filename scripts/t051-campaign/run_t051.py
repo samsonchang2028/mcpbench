@@ -53,6 +53,8 @@ KS = (3, 5, 10)
 TASKS = ('draft-studio-advisory-invoice-alt-f', 'advisory-timesheet-project-id', 'studio-billable-timesheet-ids')
 REPETITIONS = 3
 SEED = 20261126
+# frozen_config_hash (eval/export/plan.py) of the P2 HostedConfig; equal in all 31 T048 probe bundles.
+P2_CONFIG_HASH = '6cda5692b7a5a921cf1878f9628ecf6a4f96d1c09a2576ee395d0e245862372a'
 BASE = dataclasses.replace(probe.BASE, out_dir=ROOT / 'artifacts/admission/t051-latest', image_tag='t051-v2',
                            admit_scope='T051 campaign', private_dir_prefix=PRIVATE_PREFIX, artifacts_parent=RUNS)
 
@@ -96,6 +98,7 @@ def manifest_document(frozen_at):
     attempts = planned_attempts()
     return dict(schema_version=1, kind='mcpbench.campaign-manifest', campaign_id=CAMPAIGN_ID, frozen_at=frozen_at,
                 purpose='campaign', held_out=True, seed=SEED, model_id=probe.MODEL_ID, provider_slug=probe.PROVIDER_SLUG,
+                hosted_config_hash=P2_CONFIG_HASH,
                 protocol=PROTOCOL, ks=list(KS), strategies=list(STRATEGIES), catalog_sizes=list(SIZES), tasks=list(TASKS),
                 repetitions=REPETITIONS, cells_per_repetition=len(cells()), budgets=BASE.budgets,
                 attempt_count=len(attempts), attempts=attempts)

@@ -29,6 +29,11 @@ class DesignTest(unittest.TestCase):
         first = [a for a in t051.planned_attempts() if a['block'] == 1]
         self.assertNotEqual([(a['strategy'], a['catalog_size'], a['task_id'], a['k']) for a in first], t051.cells())
 
+    def test_manifest_pins_p2_config_hash(self):
+        doc = t051.manifest_document('2026-11-26T00:00:00Z')
+        self.assertEqual(doc['hosted_config_hash'], t051.P2_CONFIG_HASH)
+        self.assertEqual((doc['model_id'], doc['provider_slug']), ('google/gemma-4-31b-it', 'deepinfra/fp8'))
+
     def test_selection_is_protocol_v2(self):
         for a in t051.planned_attempts():
             sel = a['selection']
