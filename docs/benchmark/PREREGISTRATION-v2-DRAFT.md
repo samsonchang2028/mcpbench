@@ -35,17 +35,29 @@ catalog grows in breadth (unrelated domains), with a fixed 10 % share of billing
 | Hosted settings | P2: context 262 144, completion 4 096, reasoning low, temperature 0, 8 model requests, 12 tool calls, 1 transient retry, 300 s per call, 300 s per task; frozen-settings hash TBD |
 | Protocol | `contracts/retrieval/v2/protocol.json` sha256 TBD (20 domains, `max_domains` 3) |
 | Embedder | unchanged production MiniLM pin, config sha256 `bfefeccb7abaadf81c859321491b344c269e3739f62abfe400481a2fc5afaba5` |
-| Catalogs | `catalog/scaled-v2/` 10/100/1000 (10 = real ten-tool snapshot), generator version 2, seed 20261125; sha256 TBD |
+| Catalogs | `catalog/scaled-v2/` 10/100/1000, generator version 2, seed 20261125; sha256 TBD |
+| Real-tool descriptions (v2 only) | Ten frozen descriptions (T049 pass 1, overlay sha256 TBD), written by the orchestrator before any v2 measurement after the offline exposure check showed one-line descriptions made the needed tools unexposable even at 10 tools. Served identically to every strategy; v1 descriptions unchanged |
 | Fixture | unchanged `eval/fixtures/v1/fixture.json` sha256 `d44eb33a…` |
-| Held-out corpus | `eval/fixtures/heldout-v2/manifest.json` sha256 TBD (T050) |
+| Held-out corpus | `eval/fixtures/heldout-v2/manifest.json` sha256 `8cbc75ce692c4c79497450453c5f38f4a7d138ae6fd0705b058344d819f29c43` (T050); task files `tasks/advisory-timesheet-project-id.json` `293a5df1de174e7919f6399583d7c9a5b8f75295afaeaef9bf6d6ad7ea20c822`, `tasks/draft-studio-advisory-invoice-alt-f.json` `9d231c3d183294c0d96da82d101632a73adec19ec12e30e6daca33b486fbd6da`, `tasks/studio-billable-timesheet-ids.json` `56be42601d7a7982f474efff6484e734f5e28494b64f5db9c7d9e54f9c3ff83a` |
 | Campaign manifest | `docs/benchmark/campaign/t051-v2.json` sha256 TBD |
 
 ## 3. Tasks
 
-Three new held-out families (T050) with the same structure as v1: one draft invoice that names the
-customer and item in prose (drafter), one project-ID lookup and one timesheet-ID lookup (reader).
-They are multi-step by construction (name → ID → record). Expected answers re-derived from the
-seed by independent predicates. Limitation: three tasks on one synthetic fixture.
+Three new held-out families (T050), on the unchanged fixture, each multi-step by construction:
+
+- `draft-studio-advisory-invoice-alt-f` (drafter): draft invoice for Juniper Lantern Studio, three
+  hours of advisory consulting, 2026-11-16 / 2026-11-30 (customer and item named in prose).
+- `advisory-timesheet-project-id` (reader): the project that has a billable advisory-consulting
+  timesheet dated 2026-11-06 (item name → item → timesheet → project).
+- `studio-billable-timesheet-ids` (reader): billable timesheets dated 2026-11-06 on any project
+  of Juniper Lantern Studio (customer name → customer → timesheets).
+
+Families were written before their split was computed; one that hashed to development took the
+first suffix of `-alt`, `-alt-b`, … that hashes to held_out under the unchanged split rule (only
+the invoice family needed one). Expected answers are re-derived from the seed by independent
+predicates (`eval/fixtures/heldout.py`). The read answers coincide with records used by
+development or v1 tasks (the fixture has two of each record), but the prompts and lookup paths
+are new. Limitation: three tasks on one synthetic fixture.
 
 ## 4. Design and counts
 
@@ -55,8 +67,9 @@ seed by independent predicates. Limitation: three tasks on one synthetic fixture
 - Order: 3 blocks, each containing every cell once, shuffled with `random.Random(20261126 + block)`.
 - Time estimate from the T048 probe (P2, development tasks): per-attempt wall p90 ≈ 180 s plus
   settlement and admission overhead → about 10–11 h. Spend estimate ≈ $0.40 per block (full
-  context at 1000 tools ≈ $0.03–0.09 per attempt; ranked ≈ $0.001–0.004), ≈ $1.20 total; key
-  limit $10 (new key, user-created).
+  context at 1000 tools ≈ $0.03–0.09 per attempt; ranked ≈ $0.001–0.004), ≈ $1.20 total. Key:
+  the existing key (limit $5, $4.71 remaining on 2026-11-26, expires 2026-11-28T17:03Z); if the
+  campaign cannot finish before expiry it stops under the stop rule and resumes on a new key.
 
 ## 5. Execution rules and exclusions
 
@@ -86,6 +99,6 @@ resamples, sensitivity with invalid rows as failures, descriptive interpretation
 
 1. T049 integrated (review APPROVE, tests PASS), v2 hashes filled.
 2. T050 held-out v2 tasks generated and registered by file hash.
-3. New OpenRouter key with a $10 limit (user); key receipt re-verified.
+3. Key receipt re-verified at launch (existing key; remaining limit ≥ $2.50 and ≥ 12 h to expiry).
 4. Campaign runner `scripts/t051-campaign/` with the outage guard wired in; frozen manifest.
 5. User approval of this file.
