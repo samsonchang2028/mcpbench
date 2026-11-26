@@ -1,0 +1,7 @@
+{
+  "catalog_id": "billing-breadth-10",
+  "catalog_sha256": "5523abbd497b910922bc2124ce3ae26593b55a53f1ac0729e3ab5d98559352b4",
+  "kind": "mcpbench.scaled-catalog-mocks",
+  "schema_version": 1,
+  "tools": []
+}

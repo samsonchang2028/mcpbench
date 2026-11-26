@@ -1,6 +1,6 @@
 {
   "catalog_id": "billing-breadth-1000",
-  "catalog_sha256": "55c6a83457426cc70586378ff07c95e586d5ad1d79836c4bd22339ad8792ca38",
+  "catalog_sha256": "a612741118a09ad39faf0ef34c60100c9cd2298b46f627a2e89f0840c6d7de01",
   "kind": "mcpbench.scaled-catalog-mocks",
   "schema_version": 1,
   "tools": [

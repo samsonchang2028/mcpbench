@@ -62,8 +62,11 @@ func TestV2DeterministicAndSizeTenIsReal(t *testing.T) {
 	if err != nil || !bytes.Equal(a.Snapshot, b.Snapshot) || !bytes.Equal(a.Mocks, b.Mocks) || !bytes.Equal(a.Manifest, b.Manifest) {
 		t.Fatalf("v2 generation not deterministic: %v", err)
 	}
-	if !bytes.Equal(genV2(t, 10).Snapshot, readRepo(t, realPath)) {
-		t.Fatal("v2 size 10 is not the real snapshot byte for byte")
+	// Size 10 is the real ten tools with the v2 description overlay: its own
+	// catalog identity, never the v1 snapshot bytes.
+	s10, c10, err := index.ParseSnapshot(genV2(t, 10).Snapshot, index.DefaultLimits())
+	if err != nil || len(c10.Tools) != 10 || s10.CatalogID != "billing-breadth-10" || bytes.Equal(genV2(t, 10).Snapshot, readRepo(t, realPath)) {
+		t.Fatalf("v2 size 10: %v %s", err, s10.CatalogID)
 	}
 	if bytes.Equal(genV2(t, 100).Snapshot, gen(t, 100).Snapshot) {
 		t.Fatal("v2 size 100 equals v1")
@@ -97,10 +100,14 @@ func TestV2NestingAndRealSubset(t *testing.T) {
 		for _, tl := range s.Tools {
 			ids[n][tl.ID] = true
 			if r, ok := realByID[tl.ID]; ok {
-				a, _ := json.Marshal(r)
+				// Everything but the description is the frozen real tool; the
+				// description is exactly the v2 overlay.
+				want := r
+				want.Description = scaled.RealDescriptionsV2[tl.ID]
+				a, _ := json.Marshal(want)
 				b, _ := json.Marshal(tl)
-				if !bytes.Equal(a, b) {
-					t.Errorf("size %d: real tool %s not byte-equal", n, tl.ID)
+				if !bytes.Equal(a, b) || want.Description == "" || want.Description == r.Description {
+					t.Errorf("size %d: real tool %s differs from overlay of the frozen tool", n, tl.ID)
 				}
 			}
 		}
@@ -339,6 +346,26 @@ func TestV2BreadthDescriptionsAndLength(t *testing.T) {
 	}
 	if mean := total / n; mean < 40 || mean > 80 {
 		t.Errorf("mean breadth description length %d", mean)
+	}
+}
+
+func TestV2RealOverlayRecorded(t *testing.T) {
+	if len(scaled.RealDescriptionsV2) != 10 {
+		t.Fatal("overlay must cover the ten real tools")
+	}
+	for _, n := range scaled.Sizes {
+		var m struct {
+			Overlay struct {
+				SHA256 string `json:"sha256"`
+			} `json:"real_description_overlay"`
+		}
+		if err := json.Unmarshal(genV2(t, n).Manifest, &m); err != nil || m.Overlay.SHA256 != scaled.RealDescriptionOverlayV2SHA256() {
+			t.Fatalf("size %d overlay hash: %v %+v", n, err, m)
+		}
+	}
+	// v1 generation is untouched by the overlay.
+	if bytes.Contains(gen(t, 100).Snapshot, []byte(scaled.RealDescriptionsV2["billing_list_items"])) {
+		t.Fatal("v1 catalog carries a v2 description")
 	}
 }
 

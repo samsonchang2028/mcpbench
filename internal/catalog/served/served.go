@@ -56,11 +56,18 @@ const (
 
 // pinnedManifestSHA256V2 is the SHA-256 of the committed catalog/scaled-v2/N.manifest.json.
 var pinnedManifestSHA256V2 = map[int]string{
-	100:  "5546d587adecbc84202d646a0c82ae5b1ab40e1254fe8fa0c52428fc3ee29c6c",
-	1000: "80156d10eec35984920a99bb61203f4d6b1d4b0effa66060ba68d6a8db50f630",
+	10:   "18f9e0cae65854db42dd46a4c9b177f31265388836af916900bcc8898d745aa4",
+	100:  "ddc1369b84b7ce5d1e3eeff31a3b6ee6a63643e0b0133bf052e043b51b6aab22",
+	1000: "3b1c39ccda55ce656de48a1faa56570df27ff9de75d8f92b0603590fc32bc0be",
 }
 
 var (
+	//go:embed v2/10.manifest.json
+	manifestV210 []byte
+	//go:embed v2/10.snapshot.json
+	snapshotV210 []byte
+	//go:embed v2/10.mocks.json
+	mocksV210 []byte
 	//go:embed v2/100.manifest.json
 	manifestV2100 []byte
 	//go:embed v2/100.snapshot.json
@@ -83,6 +90,8 @@ func FilesFamily(family string, n int) (manifest, snapshot, mocks []byte, err er
 	switch {
 	case family == FamilyV1:
 		return Files(n)
+	case family == FamilyV2 && n == 10:
+		return manifestV210, snapshotV210, mocksV210, nil
 	case family == FamilyV2 && n == 100:
 		return manifestV2100, snapshotV2100, mocksV2100, nil
 	case family == FamilyV2 && n == 1000:
@@ -117,8 +126,20 @@ func Files(n int) (manifest, snapshot, mocks []byte, err error) {
 	return nil, nil, nil, ErrUnsupported
 }
 
-// Sizes are the scaled sizes this package serves.
+// Sizes are the family-1 scaled sizes this package serves.
 func Sizes() []int { return []int{100, 1000} }
+
+// SizesFamily are the sizes this package serves for family. Family 2 also
+// serves size 10 (the ten real tools with the v2 description overlay).
+func SizesFamily(family string) []int {
+	switch family {
+	case FamilyV1:
+		return Sizes()
+	case FamilyV2:
+		return []int{10, 100, 1000}
+	}
+	return nil
+}
 
 // Catalog is one verified scaled catalog.
 type Catalog struct {
@@ -248,6 +269,14 @@ func VerifyFamily(family string, n int, manifestRaw, snapshotRaw, mocksRaw []byt
 	}
 	if len(real) != scaled.RealCount || scaled.ToolsSHA256(realTools) != m.RealSubsetSHA256 {
 		return fail("real subset")
+	}
+	if family == FamilyV2 {
+		// The served real-tool descriptions are exactly the v2 overlay.
+		for _, t := range realTools {
+			if t.Description != scaled.RealDescriptionsV2[t.ID] {
+				return fail("real description overlay")
+			}
+		}
 	}
 	reg, err := mocktools.New(mf, scaled.MockTools(cat), real)
 	if err != nil {

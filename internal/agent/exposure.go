@@ -188,7 +188,7 @@ type servedCatalog struct {
 }
 
 func catalogFor(family string, size int) (servedCatalog, error) {
-	if size == DefaultCatalogSize {
+	if family == served.FamilyV1 && size == DefaultCatalogSize {
 		entries, e := tenCatalog()
 		return servedCatalog{entries: entries, snapshot: snapshotCatalog, requestHash: catalogCanonicalHash(), hash: CatalogSHA256(),
 			mock: func(string) bool { return false }}, e
@@ -289,7 +289,8 @@ func selectTools(ctx context.Context, x Exposure, q AgentRequest, listed []Tool,
 	}
 	permitted := func(n string) bool { c, ok := catalog[n]; return ok && grants[c.Permission] }
 	ranked := x.pinned && x.Name != ExposureFullContext
-	scaled := x.pinned && size != DefaultCatalogSize
+	// Family 2 serves every size, 10 included, from its hash-pinned catalog.
+	scaled := x.pinned && (size != DefaultCatalogSize || x.catalogFamily() != served.FamilyV1)
 	// A scaled listing that is not the pinned snapshot (for example a server
 	// launched with another --catalog-size) is a catalog mismatch: index_stale
 	// for ranked exposures, protocol_error for full context (no index).

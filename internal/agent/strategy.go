@@ -51,10 +51,10 @@ func servedCatalogSize(n int) bool {
 // catalogSizeOf returns the size of the family's served catalog whose catalog
 // hash (snapshot catalog_sha256, the identity indexes bind) is h, or 0.
 func catalogSizeOf(family, h string) int {
-	if h == CatalogSHA256() {
+	if family == served.FamilyV1 && h == CatalogSHA256() {
 		return DefaultCatalogSize
 	}
-	for _, n := range served.Sizes() {
+	for _, n := range served.SizesFamily(family) {
 		if c, e := served.LoadFamily(family, n); e == nil && c.SHA256 == h {
 			return n
 		}
@@ -65,7 +65,7 @@ func catalogSizeOf(family, h string) int {
 // catalogOfHash finds the served scaled catalog (any family) whose hash is h.
 func catalogOfHash(h string) *served.Catalog {
 	for _, f := range served.Families() {
-		for _, n := range served.Sizes() {
+		for _, n := range served.SizesFamily(f) {
 			if c, e := served.LoadFamily(f, n); e == nil && c.SHA256 == h {
 				return c
 			}
@@ -106,9 +106,10 @@ func PinnedExposure(name string, idx *index.Index, emb embed.Embedder, loadErr e
 
 // PinnedExposureProtocol is PinnedExposure under a trusted run protocol:
 // mcpbench-retrieval-v1 (exactly PinnedExposure: catalog family 1, default
-// grants) or mcpbench-retrieval-v2 (T049: catalog family 2 at sizes 100/1000,
-// V2Grants, v2 hierarchy domains and max_domains, protocol_id v2 in traces
-// and events). Size 10 is the same ten-tool catalog under both protocols.
+// grants) or mcpbench-retrieval-v2 (T049: catalog family 2 at sizes
+// 10/100/1000, whose real tools carry the v2 description overlay, V2Grants,
+// v2 hierarchy domains and max_domains, protocol_id v2 in traces and events).
+// A ranked exposure's index must record the same protocol.
 func PinnedExposureProtocol(protocol, name string, idx *index.Index, emb embed.Embedder, loadErr error) (Exposure, error) {
 	x := Exposure{Name: name, Grants: DefaultGrants(), pinned: true}
 	switch protocol {
@@ -133,6 +134,9 @@ func PinnedExposureProtocol(protocol, name string, idx *index.Index, emb embed.E
 		return Exposure{}, invalid
 	}
 	if idx != nil {
+		if idx.ProtocolID() != x.Protocol() {
+			return Exposure{}, invalid
+		}
 		if x.catalogSize = catalogSizeOf(x.catalogFamily(), idx.CatalogHash()); x.catalogSize == 0 {
 			return Exposure{}, invalid
 		}

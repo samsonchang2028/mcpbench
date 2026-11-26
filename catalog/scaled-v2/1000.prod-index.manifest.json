@@ -11,7 +11,7 @@
     "max_tools": 1000
   },
   "catalog_id": "billing-breadth-1000",
-  "catalog_sha256": "55c6a83457426cc70586378ff07c95e586d5ad1d79836c4bd22339ad8792ca38",
+  "catalog_sha256": "a612741118a09ad39faf0ef34c60100c9cd2298b46f627a2e89f0840c6d7de01",
   "catalog_version": "2",
   "domains": [
     "analytics",
@@ -44,17 +44,17 @@
   },
   "embedder_config_sha256": "bfefeccb7abaadf81c859321491b344c269e3739f62abfe400481a2fc5afaba5",
   "embedder_use": "production_precomputed_lookup",
-  "held_out_queries": "not included: held-out query vectors are added only after T039 publishes docs/benchmark/PREREGISTRATION.md, producing a new index hash",
-  "index_bytes": 4537793,
+  "held_out_queries": "not included: held-out v2 query vectors are added only after docs/benchmark/PREREGISTRATION-v2.md is published (campaign-v2 addendum), producing a new index hash",
+  "index_bytes": 4539118,
   "index_file": "catalog/scaled-v2/1000.prod-index.json",
   "index_format": "mcpbench-index-v1-query-vectors",
-  "index_sha256": "4ea75ff9f5ce079b266c9eefaadf80f6da1a4bd78e3c4bed83539634e4bb9690",
-  "inputs_sha256": "a06155b7c9f215116f0d0b670fec4e852c8d6f543f41e1e01301d04c1181be8a",
+  "index_sha256": "95ef8d2847db1d8c271b6601f88f178785ddf0b6f838fd19f735ece8aa192b42",
+  "inputs_sha256": "0617e82ed82721ad3600022afbda1aaa5cf46da620440c5764889b33091753f4",
   "kind": "mcpbench.index-manifest",
   "memory_measurement": "UNRUN: T028 requires index memory measured after fresh T007 admission",
   "notice": "Built with the pinned production embedder sentence-transformers/all-MiniLM-L6-v2 (revision and file hashes in internal/retrieval/embed/production.json). Tool and query vectors were precomputed offline by tools/embedder; the Go agent only looks query vectors up by SHA-256 and any unseen query fails as index_stale with no fallback.",
   "permissions_in_index": false,
-  "protocol_id": "mcpbench-retrieval-v1",
+  "protocol_id": "mcpbench-retrieval-v2",
   "queries": [
     {
       "query_sha256": "09ebfa26aef330fc942da8be63953ba244eec8896d47ef1d9abf9d9d98d92825",
@@ -87,7 +87,7 @@
   "schema_version": 1,
   "semantic_findings": true,
   "snapshot_file": "catalog/scaled-v2/1000.snapshot.json",
-  "snapshot_sha256": "1afd0ffca556191fbae6ec691a31e2b24ae362559d2c34817a286d952e983bda",
+  "snapshot_sha256": "2ad1a13437c4007a1eaeafca36dab4ac32a5383a769bc7b19cca464d54b15eba",
   "tokenizer": "mcpbench-lex-v1",
   "tool_schemas": [
     {
@@ -4091,8 +4091,8 @@
       "input_schema_sha256": "a8ff598ffc437b9c7429cc31d29c4f213f18c3140972132c76dcb55063b30783"
     }
   ],
-  "tools_sha256": "0c3f24d1f94db64df1cd7994636ffd63bb4ce6127c328692c6337fa4454d2de1",
+  "tools_sha256": "e64d0be3765fcc57e6a43adb2043095ac7b0182d4ad4f3208533b598c24469d1",
   "vector_storage": "in_process",
   "vectors_file": "catalog/scaled-v2/1000.prod-vectors.json",
-  "vectors_sha256": "17fdfcc54a39cd58f3d475fe74deadd3b8590cd732e10a9b0f7d5e8723eebb29"
+  "vectors_sha256": "0c217b0a991687cb7a9aec7ef4800eed2ef9bda763f3c3d33f242305d1d6a53e"
 }

@@ -3,7 +3,9 @@ package scaled
 // Generator version 2 (T049): the breadth catalog family catalog/scaled-v2.
 //
 // Frozen design (state/task-context/T049.md, decided before any measurement):
-// size 10 is the real ten-tool snapshot byte for byte; larger sizes add
+// every size carries the ten real tools with the v2 description overlay
+// (RealDescriptionsV2; schemas, domains and permissions unchanged), so size 10
+// is its own catalog (billing-breadth-10), not the v1 snapshot; larger sizes add
 // (size - 10) generated tools in one seeded sequence, so 10 ⊂ 100 ⊂ 1000. In
 // that sequence every tenth position (index p with p%10 == 9) is a billing
 // near-duplicate drawn from the generator-v1 vocabulary and algorithm (curated
@@ -23,6 +25,7 @@ import (
 	"strings"
 
 	"mcpbench/internal/mcp/mocktools"
+	"mcpbench/internal/retrieval"
 	"mcpbench/internal/retrieval/embed"
 	"mcpbench/internal/retrieval/index"
 )
@@ -41,6 +44,48 @@ const (
 	// breadthSeedSalt separates the breadth rng stream from the near-duplicate one ("breadth2").
 	breadthSeedSalt uint64 = 0x6272656164746832
 )
+
+// RealDescriptionsV2 is the catalog-v2 real-tool description overlay (frozen
+// parameter 7 as amended by the orchestrator for catalog v2 only, before any
+// measurement). Input schemas, domains and permissions are unchanged; v1
+// catalogs keep contracts/v1/catalog.json descriptions byte for byte.
+var RealDescriptionsV2 = map[string]string{
+	"billing_list_customers":       "List customers in the billing account with their customer IDs, names and active status. Use it to find a customer's ID from the customer name.",
+	"billing_get_customer":         "Get one billing customer by customer ID, including name and active status.",
+	"billing_list_items":           "List billable items and services, such as consulting hours, with item IDs, names, units and unit prices in cents. Use it to find an item ID from the item or service name.",
+	"billing_create_draft_invoice": "Create a draft invoice (not sent) for a customer ID with an invoice date, a due date and lines of item ID and quantity. The server prices the lines and returns the saved invoice ID.",
+	"billing_list_projects":        "List customer projects with project IDs, names, owning customer ID and active status, optionally filtered by customer ID. Use it to find a project ID from the project name.",
+	"billing_get_project":          "Get one project by project ID, including its name, customer ID and active status.",
+	"billing_list_timesheets":      "List timesheet entries with timesheet IDs, project ID, item ID, work date, minutes and billable flag, optionally filtered by customer ID, project ID or date range.",
+	"billing_get_timesheet":        "Get one timesheet entry by timesheet ID, including its project, item, work date, minutes and billable flag.",
+	"billing_list_invoices":        "List invoices with invoice IDs, customer ID, dates, status and totals in cents, optionally filtered by customer ID.",
+	"billing_get_invoice":          "Get one invoice by invoice ID with its lines, status and totals in cents.",
+}
+
+// RealDescriptionOverlayV2SHA256 is the SHA-256 of the canonical JSON object
+// {tool_id: description} of RealDescriptionsV2 (sorted keys, compact).
+func RealDescriptionOverlayV2SHA256() string {
+	b, _ := json.Marshal(RealDescriptionsV2)
+	c, _ := index.Canonical(b)
+	return sum(c)
+}
+
+// OverlayRealV2 returns the real tools with the v2 description overlay applied.
+// Every real tool must have exactly one overlay entry.
+func OverlayRealV2(tools []index.SnapshotTool) ([]index.SnapshotTool, error) {
+	out := append([]index.SnapshotTool(nil), tools...)
+	if len(out) != len(RealDescriptionsV2) {
+		return nil, fmt.Errorf("%w: overlay covers %d of %d real tools", ErrInvalid, len(RealDescriptionsV2), len(out))
+	}
+	for i := range out {
+		d, ok := RealDescriptionsV2[out[i].ID]
+		if !ok {
+			return nil, fmt.Errorf("%w: no v2 description for %s", ErrInvalid, out[i].ID)
+		}
+		out[i].Description = d
+	}
+	return out, nil
+}
 
 // Kinds of generated v2 tools.
 const (
@@ -254,8 +299,17 @@ type DistractorMixV2 struct {
 	NearDuplicates        int            `json:"near_duplicates"`
 }
 
+// RealOverlayV2 records the real-tool description overlay of a v2 manifest.
+type RealOverlayV2 struct {
+	Rule                   string `json:"rule"`
+	SHA256                 string `json:"sha256"`
+	SourceRealSubsetSHA256 string `json:"source_real_subset_sha256"`
+	Unchanged              string `json:"unchanged"`
+}
+
 type manifestV2 struct {
 	manifest
+	RealOverlay      RealOverlayV2       `json:"real_description_overlay"`
 	BillingNounRule  string              `json:"billing_noun_rule"`
 	BreadthDomains   []string            `json:"breadth_domains"`
 	DistractorMix    DistractorMixV2     `json:"distractor_mix"`
@@ -272,39 +326,46 @@ func GenerateV2(ctx context.Context, realRaw []byte, realPath, dir string, seed 
 	if n < RealCount || n > index.DefaultLimits().MaxTools {
 		return Output{}, fmt.Errorf("%w: size %d", ErrInvalid, n)
 	}
-	real, realSHA, err := RealSubset(realRaw)
+	real, sourceSHA, err := RealSubset(realRaw)
 	if err != nil {
 		return Output{}, err
+	}
+	again, err := index.EncodeSnapshot(real)
+	if err != nil || !bytes.Equal(again, realRaw) {
+		return Output{}, fmt.Errorf("%w: real snapshot is not canonical", ErrInvalid)
 	}
 	realIDs := map[string]bool{}
 	for _, t := range real.Tools {
 		realIDs[t.ID] = true
 	}
+	overlaid, err := OverlayRealV2(real.Tools)
+	if err != nil {
+		return Output{}, err
+	}
+	realSHA := ToolsSHA256(overlaid)
 	gs, err := DistractorsV2(seed, n-RealCount, realIDs)
 	if err != nil {
 		return Output{}, err
 	}
 	snapPath, mocksPath, idxPath, _ := Paths(dir, n)
+	// Every v2 size, size 10 included, is its own catalog identity: the real
+	// tools carry the v2 description overlay.
 	snap := real
-	if n > RealCount {
-		snap.Tools = append([]index.SnapshotTool(nil), real.Tools...)
-		for _, g := range gs {
-			snap.Tools = append(snap.Tools, g.Tool)
-		}
-		snap.CatalogID = fmt.Sprintf("billing-breadth-%d", n)
-		snap.CatalogVersion = GeneratorVersionV2
-		snap.CatalogSHA256 = catalogSHA(GeneratorVersionV2, seed, n, realSHA, snap.Tools)
-		snap.Source = index.SnapshotSource{
-			CatalogFile: fmt.Sprintf("generated:%s/%s?seed=%d&size=%d&real=%s", Generator, GeneratorVersionV2, seed, n, realPath),
-			SchemaFile:  real.Source.SchemaFile,
-		}
+	snap.Tools = append([]index.SnapshotTool(nil), overlaid...)
+	for _, g := range gs {
+		snap.Tools = append(snap.Tools, g.Tool)
+	}
+	snap.CatalogID = fmt.Sprintf("billing-breadth-%d", n)
+	snap.CatalogVersion = GeneratorVersionV2
+	snap.CatalogSHA256 = catalogSHA(GeneratorVersionV2, seed, n, realSHA, snap.Tools)
+	snap.Source = index.SnapshotSource{
+		CatalogFile: fmt.Sprintf("generated:%s/%s?seed=%d&size=%d&real=%s&descriptions=%s", Generator, GeneratorVersionV2, seed, n, realPath,
+			RealDescriptionOverlayV2SHA256()),
+		SchemaFile: real.Source.SchemaFile,
 	}
 	snapRaw, err := index.EncodeSnapshot(snap)
 	if err != nil {
 		return Output{}, err
-	}
-	if n == RealCount && !bytes.Equal(snapRaw, realRaw) {
-		return Output{}, fmt.Errorf("%w: real snapshot is not canonical", ErrInvalid)
 	}
 	parsed, cat, err := index.ParseSnapshot(snapRaw, index.DefaultLimits())
 	if err != nil {
@@ -332,7 +393,7 @@ func GenerateV2(ctx context.Context, realRaw []byte, realPath, dir string, seed 
 	if _, err := mocktools.New(mf, MockTools(cat), realIDs); err != nil {
 		return Output{}, err
 	}
-	idx, err := index.Build(ctx, cat, embed.Dev{}, index.DefaultLimits())
+	idx, err := index.BuildFor(ctx, retrieval.ProtocolV2ID, cat, embed.Dev{}, index.DefaultLimits())
 	if err != nil {
 		return Output{}, err
 	}
@@ -362,13 +423,15 @@ func GenerateV2(ctx context.Context, realRaw []byte, realPath, dir string, seed 
 		BreadthDomains:  BreadthDomainIDs(), DistractorMix: mix, FullContext: fc,
 		Permissions: map[string]string{KindBreadth: PermWorkspaceRead, KindNearDuplicate: PermRead + " or " + PermDraft + " (generator-v1 rule)",
 			"real": "contracts/v1/catalog.json permissions (unchanged)"},
-		RetrievalProto: "mcpbench-retrieval-v2", TokenEstimate: TokenEstimateRule, PrincipalGrantV2: grants,
+		RetrievalProto: retrieval.ProtocolV2ID, TokenEstimate: TokenEstimateRule, PrincipalGrantV2: grants,
+		RealOverlay: RealOverlayV2{
+			Rule:                   "sha256 of the canonical JSON object {tool_id: description} of the ten v2 real-tool descriptions (internal/catalog/scaled RealDescriptionsV2)",
+			SHA256:                 RealDescriptionOverlayV2SHA256(),
+			SourceRealSubsetSHA256: sourceSHA,
+			Unchanged:              "input schemas, domains and permissions of the real tools; real_subset_sha256 covers the overlaid descriptions",
+		},
 	}
-	if n > RealCount {
-		m.CatalogSHA256Rule = "sha256(canonical{generator,generator_version,real_subset_sha256,seed,size,tools:[{description,domain,id,input_schema_sha256,permission}] by id})"
-	} else {
-		m.CatalogSHA256Rule = "real ten-tool snapshot catalog_sha256 (contracts manifest hash)"
-	}
+	m.CatalogSHA256Rule = "sha256(canonical{generator,generator_version,real_subset_sha256,seed,size,tools:[{description,domain,id,input_schema_sha256,permission}] by id})"
 	manRaw, err := encodeIndented(m)
 	if err != nil {
 		return Output{}, err

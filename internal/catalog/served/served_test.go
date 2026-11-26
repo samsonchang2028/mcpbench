@@ -2,8 +2,10 @@ package served
 
 import (
 	"bytes"
+
 	"errors"
 	"fmt"
+	"mcpbench/internal/catalog/scaled"
 	"os"
 	"testing"
 )
@@ -79,7 +81,7 @@ func TestTamperFailsClosed(t *testing.T) {
 }
 
 func TestFamilyV2EmbeddedCopiesAndLoad(t *testing.T) {
-	for _, n := range Sizes() {
+	for _, n := range SizesFamily(FamilyV2) {
 		m, s, k, err := FilesFamily(FamilyV2, n)
 		if err != nil {
 			t.Fatal(err)
@@ -94,18 +96,24 @@ func TestFamilyV2EmbeddedCopiesAndLoad(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		v1, err := Load(n)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if c.Family != FamilyV2 || v1.Family != FamilyV1 || c.SHA256 == v1.SHA256 || len(c.Catalog.Tools) != n ||
+		if c.Family != FamilyV2 || len(c.Catalog.Tools) != n ||
 			c.ID != fmt.Sprintf("billing-breadth-%d", n) || len(c.Real) != 10 || len(c.Mocks.IDs()) != n-10 {
 			t.Fatalf("v2 size %d: %+v", n, c)
 		}
 		for id := range c.Real {
-			if _, ok := v1.Real[id]; !ok {
-				t.Fatalf("real sets differ: %s", id)
+			if tl, _ := c.Tool(id); tl.Description != scaled.RealDescriptionsV2[id] {
+				t.Fatalf("real %s not overlaid", id)
 			}
+		}
+		if n == 10 {
+			if _, err := Load(10); !errors.Is(err, ErrUnsupported) {
+				t.Fatal("family 1 serves size 10")
+			}
+			continue
+		}
+		v1, err := Load(n)
+		if err != nil || c.SHA256 == v1.SHA256 {
+			t.Fatalf("v1 size %d: %v", n, err)
 		}
 		// A v1 manifest is not a v2 catalog, and vice versa.
 		mv1, sv1, kv1, _ := Files(n)
@@ -121,7 +129,13 @@ func TestFamilyV2EmbeddedCopiesAndLoad(t *testing.T) {
 			t.Fatalf("family %q: %v", f, err)
 		}
 	}
-	if _, err := LoadFamily(FamilyV2, 10); !errors.Is(err, ErrUnsupported) {
-		t.Fatal("v2 size 10 served from here")
+	if _, err := LoadFamily(FamilyV2, 50); !errors.Is(err, ErrUnsupported) {
+		t.Fatal("v2 size 50 served")
+	}
+	// Tampering with a real description is an integrity failure.
+	m, snap, k, _ := FilesFamily(FamilyV2, 10)
+	bad := bytes.Replace(snap, []byte("List customers in the billing account"), []byte("List customers in the billing accounts"), 1)
+	if _, err := VerifyFamily(FamilyV2, 10, m, bad, k); !errors.Is(err, ErrIntegrity) {
+		t.Fatalf("tampered description: %v", err)
 	}
 }

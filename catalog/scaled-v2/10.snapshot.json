@@ -1,17 +1,17 @@
 {
-  "catalog_id": "billing-baseline",
-  "catalog_sha256": "64e6b0ec54b2242747373ef1a567d9ec8c59f033f47c02afbe715d184a31ae36",
-  "catalog_version": "1",
+  "catalog_id": "billing-breadth-10",
+  "catalog_sha256": "5523abbd497b910922bc2124ce3ae26593b55a53f1ac0729e3ab5d98559352b4",
+  "catalog_version": "2",
   "kind": "mcpbench.catalog-snapshot",
   "schema_sha256": "12a0353cb97eb1bdfab779de90a98a97b2616ef95d8b16a698c559bf8face223",
   "schema_version": 1,
   "source": {
-    "catalog_file": "contracts/v1/catalog.json",
+    "catalog_file": "generated:mcpbench-catalog-gen/2?seed=20261125&size=10&real=catalog/v1/ten-tool.snapshot.json&descriptions=aa198a92f04a6a2bc54819ecdea9f7a6cd3e74525c86d42a2dcdf3e921e5dba3",
     "schema_file": "contracts/v1/schema.json"
   },
   "tools": [
     {
-      "description": "Create a fictional draft invoice; never send or pay.",
+      "description": "Create a draft invoice (not sent) for a customer ID with an invoice date, a due date and lines of item ID and quantity. The server prices the lines and returns the saved invoice ID.",
       "domain": "invoices",
       "id": "billing_create_draft_invoice",
       "input_schema": {
@@ -72,7 +72,7 @@
       "permission": "billing:draft"
     },
     {
-      "description": "Get one fictional customer.",
+      "description": "Get one billing customer by customer ID, including name and active status.",
       "domain": "customers",
       "id": "billing_get_customer",
       "input_schema": {
@@ -94,7 +94,7 @@
       "permission": "billing:read"
     },
     {
-      "description": "Get one fictional draft invoice and its lines.",
+      "description": "Get one invoice by invoice ID with its lines, status and totals in cents.",
       "domain": "invoices",
       "id": "billing_get_invoice",
       "input_schema": {
@@ -116,7 +116,7 @@
       "permission": "billing:read"
     },
     {
-      "description": "Get one fictional project.",
+      "description": "Get one project by project ID, including its name, customer ID and active status.",
       "domain": "projects",
       "id": "billing_get_project",
       "input_schema": {
@@ -138,7 +138,7 @@
       "permission": "billing:read"
     },
     {
-      "description": "Get one fictional timesheet.",
+      "description": "Get one timesheet entry by timesheet ID, including its project, item, work date, minutes and billable flag.",
       "domain": "timesheets",
       "id": "billing_get_timesheet",
       "input_schema": {
@@ -160,7 +160,7 @@
       "permission": "billing:read"
     },
     {
-      "description": "List fictional customers.",
+      "description": "List customers in the billing account with their customer IDs, names and active status. Use it to find a customer's ID from the customer name.",
       "domain": "customers",
       "id": "billing_list_customers",
       "input_schema": {
@@ -173,7 +173,7 @@
       "permission": "billing:read"
     },
     {
-      "description": "List fictional draft invoices.",
+      "description": "List invoices with invoice IDs, customer ID, dates, status and totals in cents, optionally filtered by customer ID.",
       "domain": "invoices",
       "id": "billing_list_invoices",
       "input_schema": {
@@ -224,7 +224,7 @@
       "permission": "billing:read"
     },
     {
-      "description": "List fictional catalog items and canonical USD prices.",
+      "description": "List billable items and services, such as consulting hours, with item IDs, names, units and unit prices in cents. Use it to find an item ID from the item or service name.",
       "domain": "items",
       "id": "billing_list_items",
       "input_schema": {
@@ -237,7 +237,7 @@
       "permission": "billing:read"
     },
     {
-      "description": "List fictional projects.",
+      "description": "List customer projects with project IDs, names, owning customer ID and active status, optionally filtered by customer ID. Use it to find a project ID from the project name.",
       "domain": "projects",
       "id": "billing_list_projects",
       "input_schema": {
@@ -275,7 +275,7 @@
       "permission": "billing:read"
     },
     {
-      "description": "List fictional timesheets.",
+      "description": "List timesheet entries with timesheet IDs, project ID, item ID, work date, minutes and billable flag, optionally filtered by customer ID, project ID or date range.",
       "domain": "timesheets",
       "id": "billing_list_timesheets",
       "input_schema": {
