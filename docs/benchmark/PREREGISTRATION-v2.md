@@ -150,3 +150,7 @@ hashes match the committed indexes and each index manifest holds the three held-
 <!-- campaign-indexes
 {"catalog/scaled-v2/10.prod-index.json": "d4e64b42ebcb980f53241f44e71cbb458c8035e9d88187190a6e412fe58bd00e", "catalog/scaled-v2/100.prod-index.json": "facf54ea8b64f45f79061647c9e65019c0c8d832c808c732d1bf93fa66cccd42", "catalog/scaled-v2/1000.prod-index.json": "52735286f64c958fe35dc21c16cbc3772c9b3e44ffe824097d089f1681eaf37f"}
 -->
+
+Campaign manifest (frozen after Addendum A, commit `3418a85`): `docs/benchmark/campaign/t051-v2.json`,
+canonical hash `77172ac8d70f2e7a23cb521e58c3d0bc4dc7592dd58ba4ec23d2cae03e0e5784`, 270 attempts
+`run-t051-001…270`, P2 frozen-settings hash `6cda5692…` recorded as `hosted_config_hash`.
