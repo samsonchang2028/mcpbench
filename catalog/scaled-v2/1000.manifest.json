@@ -1,0 +1,142 @@
+{
+  "billing_noun_rule": "breadth tool IDs, descriptions and input property names never contain customer, invoice, item, project, timesheet; no cross-references declared",
+  "breadth_domains": [
+    "calendar",
+    "contacts",
+    "support_tickets",
+    "documents",
+    "messaging",
+    "hr_directory",
+    "inventory",
+    "shipping",
+    "marketing",
+    "analytics",
+    "issues",
+    "expenses",
+    "assets",
+    "knowledge_base",
+    "surveys"
+  ],
+  "build_command": "go run ./cmd/catalog-gen generate --version 2 --real catalog/v1/ten-tool.snapshot.json --out-dir catalog/scaled-v2 --seed 20261125 --sizes 1000",
+  "catalog_id": "billing-breadth-1000",
+  "catalog_sha256": "55c6a83457426cc70586378ff07c95e586d5ad1d79836c4bd22339ad8792ca38",
+  "catalog_sha256_rule": "sha256(canonical{generator,generator_version,real_subset_sha256,seed,size,tools:[{description,domain,id,input_schema_sha256,permission}] by id})",
+  "catalog_version": "2",
+  "distractor_mix": {
+    "breadth_domain_counts": {
+      "analytics": 59,
+      "assets": 59,
+      "calendar": 60,
+      "contacts": 60,
+      "documents": 60,
+      "expenses": 59,
+      "hr_directory": 60,
+      "inventory": 59,
+      "issues": 59,
+      "knowledge_base": 59,
+      "marketing": 59,
+      "messaging": 60,
+      "shipping": 59,
+      "support_tickets": 60,
+      "surveys": 59
+    },
+    "breadth_tools": 891,
+    "near_duplicate_domain_counts": {
+      "customers": 20,
+      "invoices": 20,
+      "items": 20,
+      "projects": 20,
+      "timesheets": 19
+    },
+    "near_duplicate_positions": "generated position p (0-based) with p % 10 == 9",
+    "near_duplicate_source": "generator-v1 vocabulary and algorithm (curated near-copies first, round-robin over the five billing domains) with the v2 seed",
+    "near_duplicates": 99
+  },
+  "domain_policy": "core_five_plus_fifteen_breadth: tool domains are the five billing domains plus the breadth domains; routing descriptions are declared in contracts/retrieval/v2/protocol.json",
+  "domains": [
+    "analytics",
+    "assets",
+    "calendar",
+    "contacts",
+    "customers",
+    "documents",
+    "expenses",
+    "hr_directory",
+    "inventory",
+    "invoices",
+    "issues",
+    "items",
+    "knowledge_base",
+    "marketing",
+    "messaging",
+    "projects",
+    "shipping",
+    "support_tickets",
+    "surveys",
+    "timesheets"
+  ],
+  "embedder": {
+    "config_sha256": "992bfcf30c654438f3130fae1feb35ff2e82d1829f513570786c49c8fe6ed2f6",
+    "dimension": 256,
+    "model_id": "mcpbench-dev-hash",
+    "normalization": "l2",
+    "version": "1"
+  },
+  "embedder_label": "mcpbench-dev-hash v1 (lexical development embedder; not semantic)",
+  "embedder_use": "tests_and_development_only",
+  "full_context": [
+    {
+      "estimated_tokens": 112784,
+      "principal": "billing-reader",
+      "tools": 997,
+      "tools_array_bytes": 451133
+    },
+    {
+      "estimated_tokens": 113226,
+      "principal": "billing-drafter",
+      "tools": 1000,
+      "tools_array_bytes": 452903
+    }
+  ],
+  "generated_tool_count": 990,
+  "generator": "mcpbench-catalog-gen",
+  "generator_version": "2",
+  "index_file": "catalog/scaled-v2/1000.dev-index.json",
+  "index_format": "mcpbench-index-v1",
+  "index_sha256": "d7c9bda54175b38337f97c7d35a7c2f0aded5eb8b1dbdf6ad798a34205b8a5ab",
+  "index_tools_sha256": "0c3f24d1f94db64df1cd7994636ffd63bb4ce6127c328692c6337fa4454d2de1",
+  "kind": "mcpbench.scaled-catalog-manifest",
+  "memory_measurement": "UNRUN: index memory after fresh T007 admission not measured",
+  "mocks_file": "catalog/scaled-v2/1000.mocks.json",
+  "mocks_sha256": "494559de916140f9a5d0af125e9593dcbeb0c109883487f3d6a039e143aac370",
+  "nested": "generated tools are the first (size - 10) entries of one seeded sequence: 10 ⊂ 100 ⊂ 1000",
+  "permission_classes": {
+    "billing_near_duplicate": "billing:read or billing:draft (generator-v1 rule)",
+    "breadth": "workspace:read",
+    "real": "contracts/v1/catalog.json permissions (unchanged)"
+  },
+  "real_source": "catalog/v1/ten-tool.snapshot.json",
+  "real_source_sha256": "4b596db1a605ae2167a39b7306aa7dd965b6baec694fef8cf2b9888539256e5d",
+  "real_subset_sha256": "d3d5da50c38aa0cdf856c639291fe3efded746bdc4fd29712c7e9d4b8e699f06",
+  "real_tool_count": 10,
+  "retrieval_protocol": "mcpbench-retrieval-v2",
+  "schema_version": 1,
+  "seed": 20261125,
+  "semantic_findings": false,
+  "size": 1000,
+  "snapshot_file": "catalog/scaled-v2/1000.snapshot.json",
+  "snapshot_sha256": "1afd0ffca556191fbae6ec691a31e2b24ae362559d2c34817a286d952e983bda",
+  "token_estimate_rule": "ceil(tools_array_bytes / 4): byte heuristic, not a model tokenizer count",
+  "tokenizer": "mcpbench-lex-v1",
+  "v2_principal_grants": {
+    "billing-drafter": [
+      "billing:read",
+      "billing:draft",
+      "workspace:read"
+    ],
+    "billing-reader": [
+      "billing:read",
+      "workspace:read"
+    ]
+  }
+}

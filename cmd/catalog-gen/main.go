@@ -7,6 +7,11 @@
 //	    [--seed 20261120] [--sizes 10,100,1000] [--skip-index-over BYTES]
 //	catalog-gen verify --real catalog/v1/ten-tool.snapshot.json --dir catalog/scaled \
 //	    [--seed 20261120] [--sizes 10,100,1000]
+//	catalog-gen generate|verify --version 2 --real catalog/v1/ten-tool.snapshot.json \
+//	    --out-dir|--dir catalog/scaled-v2 [--seed 20261125]
+//
+// --version selects the generator: "1" (default; T033 catalog/scaled, seed
+// 20261120) or "2" (T049 breadth family catalog/scaled-v2, seed 20261125).
 //
 // generate writes N.snapshot.json, N.mocks.json, N.dev-index.json and
 // N.manifest.json per size and prints byte sizes and the full-context tools
@@ -81,7 +86,8 @@ func cmd(args []string, stdout io.Writer, verify bool) error {
 		dirName = "dir"
 	}
 	dir := fs.String(dirName, "", "scaled catalog directory (catalog/scaled)")
-	seed := fs.Uint64("seed", scaled.DefaultSeed, "generation seed")
+	version := fs.String("version", scaled.GeneratorVersion, "generator version: 1 (catalog/scaled) or 2 (catalog/scaled-v2)")
+	seed := fs.Uint64("seed", 0, "generation seed (default: the version's frozen seed)")
 	sizes := fs.String("sizes", "10,100,1000", "comma-separated catalog sizes")
 	skip := fs.Int64("skip-index-over", 5<<20, "generate: do not write an index larger than this many bytes")
 	if err := fs.Parse(args); err != nil {
@@ -89,6 +95,26 @@ func cmd(args []string, stdout io.Writer, verify bool) error {
 	}
 	if fs.NArg() != 0 || *realPath == "" || *dir == "" {
 		return fmt.Errorf("%w: --real and --%s are required", errUsage, dirName)
+	}
+	gen, grants := scaled.Generate, principals
+	switch *version {
+	case scaled.GeneratorVersion:
+		if *seed == 0 {
+			*seed = scaled.DefaultSeed
+		}
+	case scaled.GeneratorVersionV2:
+		if *seed == 0 {
+			*seed = scaled.DefaultSeedV2
+		}
+		gen, grants = scaled.GenerateV2, nil
+		for _, p := range scaled.PrincipalsV2() {
+			grants = append(grants, struct {
+				name   string
+				grants []string
+			}{p.Name, p.Grants})
+		}
+	default:
+		return fmt.Errorf("%w: --version %q (1 or 2)", errUsage, *version)
 	}
 	var ns []int
 	for _, f := range strings.Split(*sizes, ",") {
@@ -104,7 +130,7 @@ func cmd(args []string, stdout io.Writer, verify bool) error {
 	}
 	label := filepath.ToSlash(filepath.Clean(*dir))
 	for _, n := range ns {
-		out, err := scaled.Generate(context.Background(), realRaw, filepath.ToSlash(filepath.Clean(*realPath)), label, *seed, n)
+		out, err := gen(context.Background(), realRaw, filepath.ToSlash(filepath.Clean(*realPath)), label, *seed, n)
 		if err != nil {
 			return err
 		}
@@ -139,7 +165,7 @@ func cmd(args []string, stdout io.Writer, verify bool) error {
 		}
 		fmt.Fprintf(stdout, "size=%d snapshot_bytes=%d mocks_bytes=%d index_bytes=%d manifest_bytes=%d catalog_sha256=%s\n",
 			n, len(out.Snapshot), len(out.Mocks), len(out.Index), len(out.Manifest), out.Catalog.Hash)
-		for _, p := range principals {
+		for _, p := range grants {
 			b, t := scaled.FullContextBytes(out.Catalog, p.grants)
 			fmt.Fprintf(stdout, "  full_context principal=%s tools=%d tools_array_bytes=%d hosted_input_budget_bytes=%d over=%t\n",
 				p.name, t, b, HostedInputBytes, b > HostedInputBytes)

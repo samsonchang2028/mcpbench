@@ -288,7 +288,7 @@ func Generate(ctx context.Context, realRaw []byte, realPath, dir string, seed ui
 		snap.Tools = append(snap.Tools, gen...)
 		snap.CatalogID = fmt.Sprintf("billing-scaled-%d", n)
 		snap.CatalogVersion = "1"
-		snap.CatalogSHA256 = catalogSHA(seed, n, realSHA, snap.Tools)
+		snap.CatalogSHA256 = catalogSHA(GeneratorVersion, seed, n, realSHA, snap.Tools)
 		snap.Source = index.SnapshotSource{
 			CatalogFile: fmt.Sprintf("generated:%s/%s?seed=%d&size=%d&real=%s", Generator, GeneratorVersion, seed, n, realPath),
 			SchemaFile:  real.Source.SchemaFile,
@@ -357,7 +357,7 @@ func MockTools(c retrieval.Catalog) []mocktools.Tool {
 	return out
 }
 
-func catalogSHA(seed uint64, n int, realSHA string, tools []index.SnapshotTool) string {
+func catalogSHA(version string, seed uint64, n int, realSHA string, tools []index.SnapshotTool) string {
 	type rec struct {
 		Description       string `json:"description"`
 		Domain            string `json:"domain"`
@@ -371,7 +371,7 @@ func catalogSHA(seed uint64, n int, realSHA string, tools []index.SnapshotTool) 
 		rs[i] = rec{t.Description, t.Domain, t.ID, sum(c), t.Permission}
 	}
 	sort.Slice(rs, func(i, j int) bool { return rs[i].ID < rs[j].ID })
-	b, _ := json.Marshal(map[string]any{"generator": Generator, "generator_version": GeneratorVersion,
+	b, _ := json.Marshal(map[string]any{"generator": Generator, "generator_version": version,
 		"real_subset_sha256": realSHA, "seed": seed, "size": n, "tools": rs})
 	c, _ := index.Canonical(b)
 	return sum(c)

@@ -1,0 +1,898 @@
+{
+  "catalog_id": "billing-breadth-100",
+  "catalog_sha256": "dd5c6cc44880690f89bc26cd8b70cb0a5068cc3ce83a6043e8a24c2e315a045e",
+  "kind": "mcpbench.scaled-catalog-mocks",
+  "schema_version": 1,
+  "tools": [
+    {
+      "id": "agenda_export_bookings_shared",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "agenda_list_rooms",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "agile_lookup_issues",
+      "mode": "mock_error",
+      "permission": "workspace:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "agile_summarize_issue_comments_recent",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "analytics_describe_cohorts_archived",
+      "mode": "mock_error",
+      "permission": "workspace:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "bi_export_metrics_shared",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_create_invoice_draft",
+      "mode": "mock_error",
+      "permission": "billing:draft",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_get_item",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_get_project_details",
+      "mode": "mock_error",
+      "permission": "billing:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_list_customer",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_list_customer_accounts",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_list_item_prices",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_list_project",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_list_time_entries",
+      "mode": "fixed_result",
+      "permission": "billing:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "billing_prepare_draft_invoice",
+      "mode": "mock_error",
+      "permission": "billing:draft",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "bugs_find_epics_recent",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "cal_lookup_meetings_by_status",
+      "mode": "mock_error",
+      "permission": "workspace:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "cal_search_bookings_recent",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "campaigns_fetch_audiences_archived",
+      "mode": "mock_error",
+      "permission": "workspace:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "care_browse_macros_shared",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "care_list_queues",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "care_preview_tickets_by_status",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "channels_browse_channels_by_date",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "channels_find_mentions_shared",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "chat_preview_messages_recent",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "chat_preview_threads_shared",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "contacts_browse_labels_recent",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "contacts_get_postal_addresses_archived",
+      "mode": "mock_error",
+      "permission": "workspace:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "desk_list_ticket_comments_archived",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "docs_count_file_versions_by_date",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "count": 0
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "docs_fetch_attachments_by_date",
+      "mode": "mock_error",
+      "permission": "workspace:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "docs_fetch_file_versions_recent",
+      "mode": "mock_error",
+      "permission": "workspace:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "docs_find_attachments_by_status",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "docs_list_attachments_archived",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "equip_find_checkouts",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "equip_summarize_devices_by_date",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "feedback_summarize_polls_by_date",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "files_export_comments_recent",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "forms_export_polls",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "forms_find_questions_by_status",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "freight_get_tracking_events_shared",
+      "mode": "mock_error",
+      "permission": "workspace:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "guides_describe_runbooks_by_status",
+      "mode": "mock_error",
+      "permission": "workspace:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "guides_find_article_feedback",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "guides_lookup_how_to_guides",
+      "mode": "mock_error",
+      "permission": "workspace:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "help_list_faqs_shared",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "helpdesk_lookup_ticket_comments_by_date",
+      "mode": "mock_error",
+      "permission": "workspace:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "hr_export_teams_recent",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "im_find_reactions_by_status",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "inv_lookup_suppliers_by_date",
+      "mode": "mock_error",
+      "permission": "workspace:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "inv_search_bins_archived",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "it_count_checkouts",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "count": 0
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "it_fetch_warranties",
+      "mode": "mock_error",
+      "permission": "workspace:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "it_find_checkouts",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "kb_browse_categories_recent",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "logistics_preview_delivery_routes_by_status",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "meet_describe_recurrences",
+      "mode": "mock_error",
+      "permission": "workspace:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "metrics_export_page_views_by_date",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "metrics_preview_events_shared",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "mkt_browse_email_blasts",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "mkt_count_creatives_shared",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "count": 0
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "msg_search_messages_by_status",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "newsletter_browse_utm_links_by_date",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "newsletter_find_landing_pages_by_date",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "org_browse_office_locations_by_date",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "org_fetch_leave_requests_by_status",
+      "mode": "mock_error",
+      "permission": "workspace:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "org_list_office_locations_recent",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "parcel_count_carriers",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "count": 0
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "people_export_vcards_archived",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "people_ops_count_managers_archived",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "count": 0
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "people_ops_get_leave_requests_by_date",
+      "mode": "mock_error",
+      "permission": "workspace:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "people_summarize_phone_numbers_archived",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "poll_find_nps_scores_archived",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "rolodex_describe_contacts_by_date",
+      "mode": "mock_error",
+      "permission": "workspace:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "rolodex_summarize_postal_addresses",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "sched_browse_rooms_recent",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "ship_browse_labels_shared",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "ship_fetch_pickups_recent",
+      "mode": "mock_error",
+      "permission": "workspace:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "spend_search_per_diems_archived",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "stats_browse_charts",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "stock_summarize_stock_levels_archived",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "records": [],
+        "summary": "No fictional records match."
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "supply_find_bins_by_status",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "supply_search_bins",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "support_fetch_agents_shared",
+      "mode": "mock_error",
+      "permission": "workspace:read",
+      "read_only": true,
+      "side_effects": "none"
+    },
+    {
+      "id": "survey_count_surveys_by_status",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "count": 0
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "tracker_find_epics_shared",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "tracker_find_sprints_archived",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "travel_count_expenses_by_date",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "count": 0
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "travel_count_mileage_claims_by_status",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "count": 0
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "travel_list_per_diems_recent",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    },
+    {
+      "id": "travel_search_mileage_claims",
+      "mode": "fixed_result",
+      "permission": "workspace:read",
+      "read_only": true,
+      "result": {
+        "next_cursor": null,
+        "records": []
+      },
+      "side_effects": "none"
+    }
+  ]
+}
