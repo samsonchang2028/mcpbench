@@ -41,7 +41,10 @@ type Options struct {
 	Diagnostic func(runID, attemptID string, outcomeUnknown bool)
 	// Scaled, when set by trusted launch configuration, additionally registers
 	// the catalog's generated distractors, each backed by its safe mock. Nil
-	// serves exactly the frozen ten tools.
+	// serves exactly the frozen ten tools. A family-2 catalog (T049) also
+	// serves the ten real tools with its v2 description overlay (same schemas,
+	// handlers and ACL) and grants workspace:read for its breadth mocks to
+	// every authenticated principal of the run.
 	Scaled *served.Catalog
 }
 type identity struct {
@@ -66,11 +69,19 @@ func New(o Options) (http.Handler, error) {
 		return nil, invalid
 	}
 	names := map[string]bool{}
-	for _, entry := range catalog.Tools {
+	for i, entry := range catalog.Tools {
 		if names[entry.Name] {
 			return nil, invalid
 		}
 		names[entry.Name] = true
+		if o.Scaled != nil && o.Scaled.Family == served.FamilyV2 {
+			// registerScaled re-checks schema and permission against the snapshot.
+			t, ok := o.Scaled.Tool(entry.Name)
+			if !ok || !o.Scaled.Real[entry.Name] {
+				return nil, invalid
+			}
+			catalog.Tools[i].Description = t.Description
+		}
 	}
 	s := sdk.NewServer(&sdk.Implementation{Name: "mcpbench-billing", Version: "1"}, &sdk.ServerOptions{Capabilities: &sdk.ServerCapabilities{Tools: &sdk.ToolCapabilities{}}})
 	for _, entry := range catalog.Tools {
@@ -176,7 +187,7 @@ func New(o Options) (http.Handler, error) {
 				filtered := make([]*sdk.Tool, 0, len(who.acl))
 				var grants []string
 				if o.Scaled != nil {
-					grants = scaledGrants(catalog.Tools, who.acl)
+					grants = scaledGrants(o.Scaled, catalog.Tools, who.acl)
 				}
 				for _, t := range listed.Tools {
 					if o.Scaled != nil && o.Scaled.Mocks.Has(t.Name) {

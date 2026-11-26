@@ -292,6 +292,7 @@ func TestPinnedExposureFlags(t *testing.T) {
 		return request, auth, out
 	}
 	devIndex := "../../catalog/v1/ten-tool.dev-index.json"
+	v2DevIndex := "../../catalog/scaled-v2/100.dev-index.json"
 	v1, v3 := "../../contracts/v1/agent-request.example.json", "../../contracts/v3/agent-request.example.json"
 	for _, tc := range []struct {
 		example string
@@ -305,6 +306,14 @@ func TestPinnedExposureFlags(t *testing.T) {
 		{v3, []string{"--index", devIndex, "--exposure", agent.ExposureSemantic}},
 		{v1, []string{"--exposure", agent.ExposureSemantic, "--index", devIndex}},
 		{v3, nil},
+		// T049 --protocol: only v2, only after a pinned exposure, index of the same protocol.
+		{v3, []string{"--exposure", agent.ExposureHybrid, "--index", devIndex, "--protocol", "mcpbench-retrieval-v2"}},
+		{v3, []string{"--exposure", agent.ExposureHybrid, "--index", v2DevIndex, "--protocol", "mcpbench-retrieval-v1"}},
+		{v3, []string{"--exposure", agent.ExposureHybrid, "--index", v2DevIndex}},
+		{v3, []string{"--protocol", "mcpbench-retrieval-v2", "--exposure", agent.ExposureHybrid, "--index", v2DevIndex}},
+		{v3, []string{"--exposure", agent.ExposureSmoke3, "--protocol", "mcpbench-retrieval-v2"}},
+		{v3, []string{"--exposure", agent.ExposureFullContextTen, "--protocol", "mcpbench-retrieval-v2"}},
+		{v3, []string{"--protocol", "mcpbench-retrieval-v2"}},
 	} {
 		request, auth, out := setup(t, tc.example)
 		n := 0

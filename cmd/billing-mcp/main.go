@@ -88,7 +88,10 @@ func execute(args []string) (returned error) {
 
 // catalogSelection is the operator's trusted catalog choice: no arguments
 // serve the frozen ten tools; "--catalog-size 100|1000" adds that hash-pinned
-// scaled catalog's mocked distractors, verified before listening.
+// scaled catalog's mocked distractors, verified before listening. T049:
+// "--catalog-family 2 --catalog-size 10|100|1000" serves the breadth catalog
+// family (real tools with the v2 description overlay, read-only breadth mocks
+// and the run-level workspace:read grant).
 func catalogSelection(args []string) (*served.Catalog, error) {
 	switch {
 	case len(args) == 0:
@@ -99,6 +102,12 @@ func catalogSelection(args []string) (*served.Catalog, error) {
 			n = 1000
 		}
 		return served.Load(n)
+	case len(args) == 4 && args[0] == "--catalog-family" && args[1] == served.FamilyV2 && args[2] == "--catalog-size":
+		for _, n := range served.SizesFamily(served.FamilyV2) {
+			if args[3] == fmt.Sprint(n) {
+				return served.LoadFamily(served.FamilyV2, n)
+			}
+		}
 	}
 	return nil, fmt.Errorf("arguments")
 }

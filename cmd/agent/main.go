@@ -42,6 +42,17 @@ func executeWithConnector(args []string, connect func(context.Context, agent.Aut
 	// no field for it. Omitted, the legacy three-tool smoke exposure is used.
 	// Ranked exposures also take the trusted index path; the request's
 	// retrieval pin must then name the same exposure, index and embedder.
+	// T049: a trailing "--protocol mcpbench-retrieval-v2" (pinned exposures only)
+	// selects retrieval protocol v2 and catalog family 2; omitted, protocol v1.
+	protocol := ""
+	if n := len(args); n == 11 || n == 13 {
+		if args[n-2] == "--protocol" {
+			if args[n-1] != retrieval.ProtocolV2ID {
+				return fmt.Errorf("invalid arguments")
+			}
+			protocol, args = args[n-1], args[:n-2]
+		}
+	}
 	exposure := agent.LegacySmoke3()
 	if len(args) == 11 && args[0] == "run" && args[7] == "--exposure" && args[9] == "--index" && args[10] != "" {
 		switch args[8] {
@@ -51,16 +62,27 @@ func executeWithConnector(args []string, connect func(context.Context, agent.Aut
 		}
 		idx, emb, loadErr := agent.LoadIndex(args[10])
 		x, e := agent.PinnedExposure(args[8], idx, emb, loadErr)
+		if protocol != "" {
+			x, e = agent.PinnedExposureProtocol(protocol, args[8], idx, emb, loadErr)
+		}
 		if e != nil {
 			return fmt.Errorf("invalid arguments")
 		}
 		exposure, args = x, args[:7]
 	} else if len(args) == 9 && args[0] == "run" && args[7] == "--exposure" && args[8] != "" {
 		x, e := agent.ExposureByName(args[8])
+		if protocol != "" {
+			if args[8] != agent.ExposureFullContext {
+				return fmt.Errorf("invalid arguments")
+			}
+			x, e = agent.PinnedExposureProtocol(protocol, args[8], nil, nil, nil)
+		}
 		if e != nil {
 			return fmt.Errorf("invalid arguments")
 		}
 		exposure, args = x, args[:7]
+	} else if protocol != "" {
+		return fmt.Errorf("invalid arguments")
 	}
 	if len(args) != 7 || (args[0] != "run" && args[0] != "verify") || args[1] != "--request" || args[3] != "--auth" || args[5] != "--output" {
 		return fmt.Errorf("invalid arguments")

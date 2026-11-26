@@ -10,6 +10,7 @@ import (
 	"sort"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
+	"mcpbench/internal/catalog/scaled"
 	"mcpbench/internal/catalog/served"
 	"mcpbench/internal/mcp/mocktools"
 	"mcpbench/internal/retrieval/index"
@@ -80,7 +81,7 @@ func callMock(ctx context.Context, o Options, real []catalogEntry, name string, 
 		}
 		call = "mcp-" + hex.EncodeToString(id)
 	}
-	value, err := o.Scaled.Mocks.Call(scaledGrants(real, who.acl), name, args)
+	value, err := o.Scaled.Mocks.Call(scaledGrants(o.Scaled, real, who.acl), name, args)
 	var result *sdk.CallToolResult
 	outcome := "fixed_result"
 	var mockErr *mocktools.Error
@@ -128,8 +129,11 @@ func mockFailure(e *mocktools.Error) *sdk.CallToolResult {
 }
 
 // scaledGrants derives catalog permissions from the trusted ACL: a permission
-// is held only when every real tool requiring it is in the ACL.
-func scaledGrants(real []catalogEntry, acl []string) []string {
+// is held only when every real tool requiring it is in the ACL. A family-2
+// catalog (T049) adds workspace:read for any principal with a non-empty ACL:
+// the run-level breadth grant of v2 runs, never derived from model input and
+// never granting a billing permission.
+func scaledGrants(c *served.Catalog, real []catalogEntry, acl []string) []string {
 	in := map[string]bool{}
 	for _, name := range acl {
 		in[name] = true
@@ -148,6 +152,9 @@ func scaledGrants(real []catalogEntry, acl []string) []string {
 		if ok {
 			out = append(out, p)
 		}
+	}
+	if c != nil && c.Family == served.FamilyV2 && len(acl) > 0 {
+		out = append(out, scaled.PermWorkspaceRead)
 	}
 	sort.Strings(out)
 	return out
