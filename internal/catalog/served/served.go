@@ -11,7 +11,7 @@
 // copies of catalog/scaled-v2/N.{snapshot,mocks,manifest}.json under v2/,
 // pinned the same way and loaded only through LoadFamily(FamilyV2, n). Load,
 // Files and Verify keep serving family "1" (catalog/scaled) unchanged. Size 10
-// is the same real snapshot in both families.
+// is its own catalog in family 2 (billing-breadth-10, real-tool description overlay).
 package served
 
 import (
@@ -195,7 +195,7 @@ var (
 // Load verifies and returns the embedded family-1 catalog of size n (100 or 1000).
 func Load(n int) (*Catalog, error) { return LoadFamily(FamilyV1, n) }
 
-// LoadFamily verifies and returns the embedded catalog of size n (100 or 1000) in family.
+// LoadFamily verifies and returns the embedded catalog of size n in family (family 1: 100 or 1000; family 2: 10, 100 or 1000).
 func LoadFamily(family string, n int) (*Catalog, error) {
 	mu.Lock()
 	defer mu.Unlock()

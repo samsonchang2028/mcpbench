@@ -79,8 +79,10 @@ As v1 §5, plus:
   until the pinned endpoint is listed healthy 3 checks in a row. The affected attempt stays a row
   (failure, comparison-invalid as infrastructure). If the guard gives up (6 h), the campaign
   stops under the stop rule.
-- Attempts refused before launch (no run directory) run at the end of the campaign under the
-  not-started rule (BUG-078), in manifest order.
+- Attempts refused before launch (no run directory) run once more at the end of the campaign
+  under the not-started rule (BUG-078), in manifest order; one refused again is logged
+  `not_started_final` and reported as not started. After a runner restart, a not-started row is
+  retried in its manifest position (its execution position is noted, as v1 Deviation 3).
 - Grants reconcile through the host verifiers before the next attempt (as v1).
 - The runner runs detached (survives SSH loss); the orchestrator session runs under tmux.
 
@@ -101,4 +103,10 @@ resamples, sensitivity with invalid rows as failures, descriptive interpretation
 2. T050 held-out v2 tasks generated and registered by file hash.
 3. Key receipt re-verified at launch (existing key; remaining limit ≥ $2.50 and ≥ 12 h to expiry).
 4. Campaign runner `scripts/t051-campaign/` with the outage guard wired in; frozen manifest.
+4a. Addendum A (after publication, before any held-out attempt): rebuild `catalog/scaled-v2/{10,100,1000}`
+   prod indexes with `catalog-build prod --protocol mcpbench-retrieval-v2 --tasks
+   "eval/fixtures/v1/tasks/*.json,contracts/v1/*task*.example.json,eval/fixtures/heldout-v2/tasks/*.json"
+   --held-out-after docs/benchmark/PREREGISTRATION-v2.md` (pinned CPU embedder, sockets refused);
+   tool and development query vectors must stay byte-identical and exactly three held-out query
+   vectors are added per index. `run_t051.py verify` refuses an index without them.
 5. User approval of this file.

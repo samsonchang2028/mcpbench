@@ -50,6 +50,38 @@ class DesignTest(unittest.TestCase):
             t051.registered_index_hashes('no block')
 
 
+class IndexCheckTest(unittest.TestCase):
+    def manifest(self, **kw):
+        queries = t051.heldout_query_hashes()
+        doc = dict(index_file='catalog/scaled-v2/100.prod-index.json', protocol_id='mcpbench-retrieval-v2',
+                   queries=[dict(query_sha256=d, task_ids=[t]) for t, d in queries.items()])
+        doc.update(kw)
+        return doc, queries
+
+    def test_complete_v2_index_passes(self):
+        doc, queries = self.manifest()
+        t051.check_index_manifest(doc, 'catalog/scaled-v2/100.prod-index.json', queries)
+
+    def test_dev_only_index_is_refused(self):
+        doc, queries = self.manifest(queries=[])
+        with self.assertRaises(SystemExit):
+            t051.check_index_manifest(doc, 'catalog/scaled-v2/100.prod-index.json', queries)
+
+    def test_v1_protocol_index_is_refused(self):
+        doc, queries = self.manifest(protocol_id='mcpbench-retrieval-v1')
+        with self.assertRaises(SystemExit):
+            t051.check_index_manifest(doc, 'catalog/scaled-v2/100.prod-index.json', queries)
+
+    def test_committed_dev_indexes_lack_heldout_vectors(self):
+        import json as _json
+        queries = t051.heldout_query_hashes()
+        for size in t051.SIZES:
+            name = t051.index_file(size)
+            doc = _json.loads((t051.ROOT / name.replace('.prod-index.json', '.prod-index.manifest.json')).read_text())
+            with self.assertRaises(SystemExit):  # until the v2 Addendum A rebuild
+                t051.check_index_manifest(doc, name, queries)
+
+
 class RunFlowTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -110,6 +142,19 @@ class RunFlowTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(self.launched, ['run-t051-001', 'run-t051-002', 'run-t051-003', 'run-t051-004', 'run-t051-005',
                                          'run-t051-002'])
+
+    def test_refused_twice_is_logged_not_started_final(self):
+        refuse_always = self.runner()
+
+        def go(cfg):
+            if cfg.planned_run['run_id'] == 'run-t051-003':
+                self.launched.append('run-t051-003')
+                return 3
+            return refuse_always(cfg)
+        code = t051.run_all(runner=go, blocked=lambda: False, settle=lambda r: True, guard=lambda: True, log=self.log)
+        self.assertEqual(code, 0)
+        self.assertEqual(self.launched.count('run-t051-003'), 2)
+        self.assertTrue(any('not_started_final' in m for m in self.logs))
 
     def test_unsettled_ledger_stops(self):
         code = t051.run_all(runner=self.runner(), blocked=lambda: True, settle=lambda r: False, guard=lambda: True, log=self.log)

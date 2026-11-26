@@ -21,8 +21,8 @@ refused before launch (no run directory) are retried once, after the main pass, 
 Running `freeze` or `run` is gated (published preregistration, AGENTS.md resource admission,
 rebuilt images, paid OpenRouter calls). Offline tests: test_run_t051.py.
 """
-import csv
 import dataclasses
+import hashlib
 import json
 import random
 import re
@@ -133,6 +133,7 @@ def freeze():
 
 
 def check_manifest(doc):
+    preregistration_published()
     if doc != manifest_document(doc['frozen_at']):
         raise SystemExit('campaign manifest differs from its seeded derivation')
     heldout_v2_only(list(doc['tasks']) + [row['task_id'] for row in doc['attempts']])
@@ -149,14 +150,35 @@ def registered_index_hashes(text=None):
     return json.loads(m.group(1))
 
 
+def heldout_query_hashes():
+    """{task_id: sha256(prompt)} for the held-out v2 tasks (the agent's index lookup key)."""
+    from eval.fixtures.heldout import task_path
+    return {task: hashlib.sha256(json.loads(task_path(task).read_text())['prompt'].encode('utf-8')).hexdigest()
+            for task in TASKS}
+
+
+def check_index_manifest(manifest, name, queries):
+    """A campaign index must be a protocol-v2 index holding every held-out v2 query vector."""
+    if manifest.get('index_file') != name or manifest.get('protocol_id') != PROTOCOL:
+        raise SystemExit(f'{name}: not a {PROTOCOL} index manifest')
+    have = {q['query_sha256']: set(q['task_ids']) for q in manifest.get('queries', [])}
+    for task, digest in queries.items():
+        if task not in have.get(digest, set()):
+            raise SystemExit(f'{name}: missing held-out query vector for {task}; rebuild with the v2 addendum command')
+
+
 def verify():
     from launcher.hosted_retrieval import index_body_sha256, read_index
-    want = registered_index_hashes()
+    want, queries = registered_index_hashes(), heldout_query_hashes()
     for size in SIZES:
         name = index_file(size)
         digest, _ = index_body_sha256(read_index(ROOT / name))
         if want.get(name) != digest:
             raise SystemExit(f'{name}: index hash differs from Addendum A')
+        manifest = json.loads((ROOT / name.replace('.prod-index.json', '.prod-index.manifest.json')).read_text())
+        if manifest.get('index_sha256') != digest:
+            raise SystemExit(f'{name}: index manifest does not describe the committed index')
+        check_index_manifest(manifest, name, queries)
     print(json.dumps(dict(verified=sorted(want))))
 
 
@@ -193,6 +215,8 @@ def run_all(*, runner=run, blocked=None, settle=None, guard=None, log=print):
     guard = guard or (lambda: outage_guard.wait_until_healthy(probe.MODEL_ID, probe.PROVIDER_SLUG,
                                                               log=lambda m: log(m, flush=True)))
     if runner is run:
+        if not (ROOT / '.venv/bin/python').is_file():  # host reconcilers run from ROOT/.venv
+            raise SystemExit('run from the main checkout: ROOT/.venv/bin/python is missing')
         verify()
         check_manifest(load_bytes(MANIFEST.read_bytes()))
     doc = load_bytes(MANIFEST.read_bytes())
@@ -222,8 +246,11 @@ def run_all(*, runner=run, blocked=None, settle=None, guard=None, log=print):
         if outcome is None:
             not_started.append(row)
     for row in not_started:  # not-started rule: once more, at the end, in manifest order
-        if one(row) is False:
+        outcome = one(row)
+        if outcome is False:
             return 1
+        if outcome is None:
+            log(json.dumps(dict(run_id=row['run_id'], not_started_final=True)), flush=True)
     if blocked() and previous:
         settle(previous)
     return 0
@@ -236,10 +263,19 @@ def summary():
         probe.summary()
     finally:
         probe.MANIFEST, probe.RUNS, probe.SUMMARY = original
-    src = SUMMARY / 'probe.csv'
-    if src.exists():
-        src.rename(SUMMARY / 'campaign.csv')
-        (SUMMARY / 'probe.json').rename(SUMMARY / 'campaign.json')
+    # Self-describing rows: every campaign row names its protocol and catalog family.
+    doc = json.loads((SUMMARY / 'probe.json').read_text())
+    for row in doc['rows']:
+        row.update(protocol=PROTOCOL, catalog_family='2')
+    (SUMMARY / 'campaign.json').write_text(json.dumps(doc, indent=1))
+    import csv
+    with open(SUMMARY / 'campaign.csv', 'w', newline='') as f:
+        cols = list(dict.fromkeys(k for r in doc['rows'] for k in r))
+        w = csv.DictWriter(f, fieldnames=cols)
+        w.writeheader()
+        w.writerows(doc['rows'])
+    (SUMMARY / 'probe.json').unlink()
+    (SUMMARY / 'probe.csv').unlink()
 
 
 if __name__ == '__main__':
