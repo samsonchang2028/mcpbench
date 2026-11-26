@@ -101,13 +101,49 @@ type inputs struct {
 // SHA-256, so no held-out prompt can enter an index before publication.
 var heldOutAfter string
 
+// protocolID is the retrieval protocol an index is built for (--protocol,
+// T049): mcpbench-retrieval-v1 (default; every v1 artifact) or
+// mcpbench-retrieval-v2 (catalog/scaled-v2). It is recorded as the index body
+// and manifest protocol_id and selects the held-out preregistration gate.
+var protocolID = retrieval.ProtocolID
+
+// Held-out preregistration file per protocol: v2 held-out tasks (T050) are
+// admitted only through the campaign-v2 preregistration.
+const (
+	preregV1 = "docs/benchmark/PREREGISTRATION.md"
+	preregV2 = "docs/benchmark/PREREGISTRATION-v2.md"
+)
+
 func heldOutFlag(fs *flag.FlagSet) {
-	fs.StringVar(&heldOutAfter, "held-out-after", "", "published PREREGISTRATION.md; include held-out tasks it registers by file sha256")
+	fs.StringVar(&heldOutAfter, "held-out-after", "", "published PREREGISTRATION.md (protocol v2: PREREGISTRATION-v2.md); include held-out tasks it registers by file sha256")
+	fs.Func("protocol", "retrieval protocol recorded in the index (mcpbench-retrieval-v1 or mcpbench-retrieval-v2)", func(v string) error {
+		if !retrieval.KnownProtocol(v) {
+			return fmt.Errorf("unknown protocol %q", v)
+		}
+		protocolID = v
+		return nil
+	})
+}
+
+// checkHeldOutGate refuses a protocol-v2 held-out gate other than the v2 preregistration.
+func checkHeldOutGate() error {
+	if heldOutAfter != "" && protocolID == retrieval.ProtocolV2ID && filepath.Base(heldOutAfter) != filepath.Base(preregV2) {
+		return fmt.Errorf("%w: protocol v2 admits held-out tasks only after %s", errUsage, preregV2)
+	}
+	return nil
 }
 
 func heldOutIncluded() bool { return heldOutAfter != "" }
 
 func heldOutNoticeText() string {
+	if protocolID == retrieval.ProtocolV2ID {
+		if !heldOutIncluded() {
+			return "not included: held-out v2 query vectors are added only after " + preregV2 +
+				" is published (campaign-v2 addendum), producing a new index hash"
+		}
+		return "included: held-out v2 query vectors added after " + preregV2 +
+			" was published, for held-out task files registered there by sha256"
+	}
 	if !heldOutIncluded() {
 		return heldOutNotice
 	}
@@ -139,6 +175,9 @@ func developmentQueries(globs string, warn io.Writer) ([]inputQuery, []excludedT
 	byText := map[string]*inputQuery{}
 	excluded, used := []excludedTask{}, []taskFile{}
 	var prereg string
+	if err := checkHeldOutGate(); err != nil {
+		return nil, nil, nil, err
+	}
 	if heldOutIncluded() {
 		b, err := readLimited(heldOutAfter, 1<<20)
 		if err != nil {
@@ -300,7 +339,7 @@ func buildProd(snapRaw []byte, c retrieval.Catalog, vectorsPath, globs string, l
 	if err != nil {
 		return nil, nil, err
 	}
-	idx, err := index.BuildWithQueries(context.Background(), c, pre, texts, lim)
+	idx, err := index.BuildWithQueriesFor(context.Background(), protocolID, c, pre, texts, lim)
 	if err != nil {
 		return nil, nil, err
 	}

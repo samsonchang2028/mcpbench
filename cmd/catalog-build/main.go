@@ -130,7 +130,7 @@ func makeIndex(name string, p prodFlags, snapRaw []byte, c retrieval.Catalog, li
 	if name == "prod" {
 		return buildProd(snapRaw, c, *p.vectors, *p.tasks, lim, warn)
 	}
-	idx, err := index.Build(context.Background(), c, embed.Dev{}, lim)
+	idx, err := index.BuildFor(context.Background(), protocolID, c, embed.Dev{}, lim)
 	return idx, nil, err
 }
 

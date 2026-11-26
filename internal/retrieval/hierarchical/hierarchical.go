@@ -142,6 +142,9 @@ func (s *Selector) SelectRouted(ctx context.Context, req retrieval.Request) (ret
 	if err := s.idx.Check(req.Catalog, s.emb.Identity()); err != nil {
 		return retrieval.Selection{}, rt, err
 	}
+	if s.idx.ProtocolID() != s.proto.ID {
+		return retrieval.Selection{}, rt, fmt.Errorf("%w: index protocol %q, selector %q", retrieval.ErrStaleIndex, s.idx.ProtocolID(), s.proto.ID)
+	}
 	trace := retrieval.NewTrace(retrieval.Hierarchical, req, candidates, denied)
 	trace.EmbedderConfigSHA256 = s.emb.Identity().ConfigSHA256
 	trace.IndexSHA256 = s.idx.SHA256()

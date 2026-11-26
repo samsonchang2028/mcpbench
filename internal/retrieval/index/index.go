@@ -185,7 +185,22 @@ var (
 // Build indexes every tool of c with e. It is deterministic: equal inputs give
 // equal Bytes and SHA256 regardless of catalog tool order.
 func Build(ctx context.Context, c retrieval.Catalog, e embed.Embedder, lim Limits) (*Index, error) {
-	return buildIndex(ctx, c, e, nil, lim)
+	return buildIndex(ctx, retrieval.ProtocolID, c, e, nil, lim)
+}
+
+// BuildFor is Build recording protocol (retrieval.ProtocolID or
+// retrieval.ProtocolV2ID, T049) as the index body protocol_id. Only the
+// recorded ID differs: v2 inherits every v1 ranking and index rule.
+func BuildFor(ctx context.Context, protocol string, c retrieval.Catalog, e embed.Embedder, lim Limits) (*Index, error) {
+	return buildIndex(ctx, protocol, c, e, nil, lim)
+}
+
+// BuildWithQueriesFor is BuildWithQueries recording protocol (see BuildFor).
+func BuildWithQueriesFor(ctx context.Context, protocol string, c retrieval.Catalog, e embed.Embedder, queries []string, lim Limits) (*Index, error) {
+	if len(queries) == 0 {
+		return nil, ErrInvalid
+	}
+	return buildIndex(ctx, protocol, c, e, queries, lim)
 }
 
 // BuildWithQueries is Build plus one stored vector per distinct query, embedded
@@ -197,12 +212,12 @@ func BuildWithQueries(ctx context.Context, c retrieval.Catalog, e embed.Embedder
 	if len(queries) == 0 {
 		return nil, ErrInvalid
 	}
-	return buildIndex(ctx, c, e, queries, lim)
+	return buildIndex(ctx, retrieval.ProtocolID, c, e, queries, lim)
 }
 
-func buildIndex(ctx context.Context, c retrieval.Catalog, e embed.Embedder, queries []string, lim Limits) (*Index, error) {
+func buildIndex(ctx context.Context, protocol string, c retrieval.Catalog, e embed.Embedder, queries []string, lim Limits) (*Index, error) {
 	lim = lim.withDefaults()
-	if e == nil {
+	if e == nil || !retrieval.KnownProtocol(protocol) {
 		return nil, ErrInvalid
 	}
 	id := e.Identity()
@@ -217,7 +232,7 @@ func buildIndex(ctx context.Context, c retrieval.Catalog, e embed.Embedder, quer
 	b := body{
 		BM25: bm25Params{BMilli: BMilli, IDF: IDF, K1Milli: K1Milli}, CatalogHash: c.Hash,
 		CatalogID: c.ID, CatalogVersion: c.Version, DF: map[string]int{}, Embedder: toIdentity(id),
-		Format: Format, N: len(tools), ProtocolID: retrieval.ProtocolID, Tokenizer: Tokenizer,
+		Format: Format, N: len(tools), ProtocolID: protocol, Tokenizer: Tokenizer,
 		Tools: make([]toolEntry, len(tools)), ToolsSHA256: toolsDigest(tools), VectorEncoding: VectorEncoding,
 	}
 	domains := map[string]bool{}
@@ -472,6 +487,9 @@ func (idx *Index) ToolIDs() []string {
 
 // Format is the body format: Format, or FormatQueries when query vectors are stored.
 func (idx *Index) Format() string { return idx.b.Format }
+
+// ProtocolID is the retrieval protocol the index was built for.
+func (idx *Index) ProtocolID() string { return idx.b.ProtocolID }
 
 // QueryVectors returns a copy of the stored query vectors keyed by
 // embed.TextKey(query); it is empty for an index without query vectors.

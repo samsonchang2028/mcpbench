@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"strings"
 
-	"mcpbench/internal/retrieval"
 	"mcpbench/internal/retrieval/embed"
 	"mcpbench/internal/retrieval/index"
 )
@@ -172,7 +171,7 @@ func manifestFor(s index.Snapshot, snapRaw []byte, snapFile, indexFile string, i
 		EmbedderUse: "unresolved", IndexBytes: len(idx.Bytes()), IndexFile: indexFile, IndexFormat: idx.Format(),
 		IndexSHA256: idx.SHA256(), Kind: "mcpbench.index-manifest",
 		MemoryMeasurement:  "UNRUN: T028 requires index memory measured after fresh T007 admission",
-		PermissionsInIndex: false, ProtocolID: retrieval.ProtocolID, SchemaSHA256: s.SchemaSHA256,
+		PermissionsInIndex: false, ProtocolID: idx.ProtocolID(), SchemaSHA256: s.SchemaSHA256,
 		SchemaVersion: 1, SemanticFindings: false, SnapshotFile: snapFile, SnapshotSHA256: sum(snapRaw),
 		Tokenizer: index.Tokenizer, ToolsSHA256: idx.ToolsSHA256(), VectorStorage: "in_process",
 	}

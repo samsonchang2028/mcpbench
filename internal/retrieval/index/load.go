@@ -70,7 +70,7 @@ func checkBody(b body, lim Limits) error {
 	if len(b.QueryVectors) > lim.MaxQueries {
 		return ErrLimit
 	}
-	if b.ProtocolID != retrieval.ProtocolID || b.Tokenizer != Tokenizer ||
+	if !retrieval.KnownProtocol(b.ProtocolID) || b.Tokenizer != Tokenizer ||
 		b.BM25 != (bm25Params{BMilli: BMilli, IDF: IDF, K1Milli: K1Milli}) || b.VectorEncoding != VectorEncoding {
 		return retrieval.ErrStaleIndex
 	}

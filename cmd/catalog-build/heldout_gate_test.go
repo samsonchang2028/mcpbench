@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -40,5 +41,28 @@ func TestHeldOutGateRequiresRegisteredHash(t *testing.T) {
 	heldOutAfter = listed
 	if n := count(); n != 2 {
 		t.Fatalf("registered held-out task not included: %d", n)
+	}
+}
+
+// T049: protocol v2 indexes record protocol_id v2, and their held-out gate is
+// only the campaign-v2 preregistration.
+func TestProtocolV2GateAndNotice(t *testing.T) {
+	defer func() { heldOutAfter, protocolID = "", "mcpbench-retrieval-v1" }()
+	protocolID = "mcpbench-retrieval-v2"
+	heldOutAfter = ""
+	if checkHeldOutGate() != nil || !strings.Contains(heldOutNoticeText(), "PREREGISTRATION-v2.md") || !strings.HasPrefix(heldOutNoticeText(), "not included") {
+		t.Fatalf("v2 dev-only notice %q", heldOutNoticeText())
+	}
+	heldOutAfter = "docs/benchmark/PREREGISTRATION.md"
+	if checkHeldOutGate() == nil {
+		t.Fatal("v2 accepted the v1 preregistration as held-out gate")
+	}
+	heldOutAfter = "docs/benchmark/PREREGISTRATION-v2.md"
+	if checkHeldOutGate() != nil || !strings.HasPrefix(heldOutNoticeText(), "included: held-out v2") {
+		t.Fatalf("v2 gate: %q", heldOutNoticeText())
+	}
+	protocolID = "mcpbench-retrieval-v1"
+	if checkHeldOutGate() != nil || strings.Contains(heldOutNoticeText(), "v2") {
+		t.Fatal("v1 gate or notice changed")
 	}
 }
