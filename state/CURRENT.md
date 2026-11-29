@@ -1,5 +1,16 @@
 # Current state — deterministic vertical slice accepted
 
+## Paused — 2026-11-29 (campaign v2, T051)
+
+Runner stopped cleanly after `run-t051-012` (12/270 attempts; nothing in flight; no owned
+containers). Stop reason: the hosted evidence bundle embeds full ledger snapshots (~590 grants),
+so it exceeds the 1 MiB document limit and is not written; those attempts become
+comparison-invalid (5/12 so far: 003, 008, 009, 010, 011; raw evidence preserved, every grant
+reconciled). It worsens with every grant. Proposed fix (not applied; the user's 3 fix passes were
+used and a 4th was declined): raise only the hosted-bundle document limit, log BUG-082 and prereg
+Deviation 2. The OpenRouter key expired 2026-11-28T17:03Z, so resuming also needs a new key.
+On resume the runner reconciles run-t051-012 first, then continues at run-t051-013.
+
 ## Active — 2026-11-26 (campaign v2)
 
 T049 (breadth catalog v2 + protocol v2 + v2 description overlay + v2 wiring) and T050
