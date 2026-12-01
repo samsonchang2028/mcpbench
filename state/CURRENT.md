@@ -1,6 +1,17 @@
 # Current state — deterministic vertical slice accepted
 
-## Paused — 2026-11-29 (campaign v2, T051)
+## Paused — 2026-12-01 (campaign v2, T051)
+
+BUG-082 fixed (b5e31da; Deviation 2) and the OpenRouter key rotated ($5 cap). Resumed, then
+stopped by PID after two attempts: the resource supervisor aborted both on `swap_sustained`
+(exit 6). run-t051-013: no run directory (not started; retried at the end). run-t051-014: run
+directory created and hosted grant reserved, agent never ran (launched, comparison-invalid, not
+re-run; the runner reconciles it first on resume). Cause is the host, not MCPBench: idle node1
+shows a 5-interval swap streak in 90 s (trip at 3), with qbittorrent-nox at ~9.9 GB RSS and 6.3 GB
+swap used. Resume only once idle swap is quiet (e.g. qbittorrent paused by the owner); the swap
+rule is an IMPLEMENTATION_PLAN safety threshold and was not changed.
+
+## Earlier pause — 2026-11-29 (campaign v2, T051)
 
 Runner stopped cleanly after `run-t051-012` (12/270 attempts; nothing in flight; no owned
 containers). Stop reason: the hosted evidence bundle embeds full ledger snapshots (~590 grants),
