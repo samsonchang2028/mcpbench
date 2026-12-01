@@ -162,3 +162,12 @@ canonical hash `77172ac8d70f2e7a23cb521e58c3d0bc4dc7592dd58ba4ec23d2cae03e0e5784
   change; agent, MCP server, grader, tasks, indexes, settings and analysis unchanged; the
   evaluator image digest changes because it copies `contracts/`). Attempt 1 is not started and
   runs first on resume, in manifest order.
+- **Deviation 2 (2026-12-01, after 12 of 270 attempts; BUG-082).** The hosted evidence bundle
+  embeds full ledger snapshots and exceeded the 1 MiB document cap, so it was not written for
+  attempts 003, 008, 009, 010 and 011; those are comparison-invalid under the registered rule and
+  are not re-run (a launched attempt is never re-run). Only `evidence/hosted-bundle.json` now has
+  an 8 MiB cap (write, read and redaction); its contents, every other cap, agent, MCP server,
+  grader, tasks, indexes, settings and analysis are unchanged. The evaluator image digest changes
+  because it copies `eval/` and `observability/`. The OpenRouter key was also rotated after the
+  previous one expired (same P2 profile, provider pin and ZDR). Attempts resume at 013 in manifest
+  order.

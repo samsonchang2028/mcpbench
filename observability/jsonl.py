@@ -20,7 +20,7 @@ class LogError(Exception):
     """A sanitized error code; callers must mark artifacts incomplete."""
 
 
-def redact(value, secrets=()):
+def redact(value, secrets=(), *, limit=1024**2):
     """Copy bounded strict JSON data; remove credential values, retain metrics.
 
     Redacted credential keys remain keys: the frozen closed Event schema rejects
@@ -30,7 +30,9 @@ def redact(value, secrets=()):
     if any(type(secret) is not str or not secret for secret in secrets):
         raise LogError("secrets")
     literals = re.compile("|".join(re.escape(secret) for secret in sorted(set(secrets), key=len, reverse=True))) if secrets else None
-    budget = [1024**2]
+    if type(limit) is not int or not 0 < limit <= 8 * 1024**2:
+        raise LogError("data_limit")
+    budget = [limit]
 
     def visit(item, depth):
         budget[0] -= 1

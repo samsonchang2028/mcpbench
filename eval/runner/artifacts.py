@@ -14,7 +14,28 @@ class ArtifactError(ValueError):
     """Sanitized artifact boundary failure."""
 
 
-def wire_bytes(value):
+DOCUMENT_BYTES = 1024**2
+# BUG-082 (T051 Deviation 2): the hosted bundle embeds whole ledger snapshots and
+# outgrows the 1 MiB document cap. Only this fixed path gets a larger cap; every
+# other document, the 100 MiB run total and the frozen run config are unchanged.
+BUNDLE_PATH = 'evidence/hosted-bundle.json'
+BUNDLE_BYTES = 8 * 1024**2
+
+
+def document_cap(path):
+    return BUNDLE_BYTES if path == BUNDLE_PATH else DOCUMENT_BYTES
+
+
+def _validate_ref(ref):
+    """ArtifactRef schema check; the bundle path may exceed its 1 MiB byte bound."""
+    if (isinstance(ref, dict) and ref.get('path') == BUNDLE_PATH and type(ref.get('bytes')) is int
+            and DOCUMENT_BYTES < ref['bytes'] <= BUNDLE_BYTES):
+        validate('ArtifactRef', {**ref, 'bytes': DOCUMENT_BYTES})  # all other fields still checked
+    else:
+        validate('ArtifactRef', ref)
+
+
+def wire_bytes(value, max_bytes=None):
     """Finite JSON wire data, separate from integer-only financial hash inputs.
 
     Strict round-trip parsing rejects unsupported trees/non-finite numbers and
@@ -23,7 +44,7 @@ def wire_bytes(value):
     try:
         raw = json.dumps(value, sort_keys=True, separators=(',', ':'),
                          ensure_ascii=False, allow_nan=False).encode('utf-8')
-        if load_bytes(raw) != value:
+        if load_bytes(raw, max_bytes or DOCUMENT_BYTES) != value:
             raise ArtifactError('artifact_json')
         return raw
     except (TypeError, ValueError, UnicodeError, RecursionError):
@@ -90,15 +111,15 @@ class Artifacts:
     def write(self, path, value, *, contract=None, private=False):
         if not private:
             try:
-                value = redact(value, self.secrets)
+                value = redact(value, self.secrets, limit=document_cap(path))
             except LogError:
                 raise ArtifactError('artifact_redaction') from None
         if contract:
             validate(contract, value)
-        return self.write_bytes(path, wire_bytes(value) + b'\n')
+        return self.write_bytes(path, wire_bytes(value, document_cap(path)) + b'\n')
 
     def write_bytes(self, path, raw):
-        if len(raw) > 1024**2 or not raw or self.size() + len(raw) > self.max_bytes:
+        if len(raw) > document_cap(path) or not raw or self.size() + len(raw) > self.max_bytes:
             raise ArtifactError('artifact_limit')
         fd, name = self._parent(path, True)
         temporary = '.publish-' + secrets.token_hex(12)
@@ -190,7 +211,8 @@ class Artifacts:
         self._consume_control_slot(f'journal/{record["phase"]}-result.json', raw)
 
     def read(self, ref, contract=None):
-        validate('ArtifactRef', ref)
+        _validate_ref(ref)
+        cap = document_cap(ref['path'])
         fd, name = self._parent(ref['path'])
         try:
             source = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd)
@@ -198,10 +220,10 @@ class Artifacts:
                 info = os.fstat(stream.fileno())
                 if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o600:
                     raise ArtifactError('private_file')
-                raw = stream.read(1024**2 + 1)
-            if len(raw) > 1024**2 or len(raw) != ref['bytes'] or hashlib.sha256(raw).hexdigest() != ref['sha256']:
+                raw = stream.read(cap + 1)
+            if len(raw) > cap or len(raw) != ref['bytes'] or hashlib.sha256(raw).hexdigest() != ref['sha256']:
                 raise ArtifactError('artifact_integrity')
-            value = load_bytes(raw)
+            value = load_bytes(raw, cap)
             if contract:
                 validate(contract, value)
             return value
@@ -230,7 +252,7 @@ class Artifacts:
                 info = os.fstat(stream.fileno())
                 if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o600:
                     raise ArtifactError('private_file')
-                raw = stream.read(1024**2 + 1)
+                raw = stream.read(document_cap(path) + 1)
             ref = {'path': path, 'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()}
             self.read(ref)  # strict JSON, owner/mode, cap and integrity checks
             return ref

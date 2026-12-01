@@ -20,7 +20,7 @@ import stat
 from contracts.validate import ROOT as CONTRACTS_ROOT, canonical_bytes, canonical_hash, load_bytes, validate
 from contracts.hosted_runtime_validate import runtime_task, validate as validate_runtime
 from contracts.hosted_validate import BASE_ARGV, INDEX_TARGET
-from eval.runner.artifacts import Artifacts, wire_bytes
+from eval.runner.artifacts import BUNDLE_BYTES, Artifacts, wire_bytes
 from eval.runner.hosted import collect_hosted_bundle, contains_key_material, hosted_metrics
 from .hosted_ledger import reject_unverified_settlement
 from .hosted_retrieval import RetrievalSelection
@@ -425,7 +425,7 @@ class HostedLauncher(Launcher):
             streams={name:self.files.read_jsonl(path) for name,path in [('agent','events/agent.jsonl'),('mcp','events/mcp.jsonl')]}
             bundle=collect_hosted_bundle(Artifacts(output.root/'transport'),invocation=self.invocation,launch=self.launch,
                                         ledger_before=self.before,ledger_reserved=self.reserved,core_streams=streams)
-            leaked=leaked or contains_key_material(wire_bytes(bundle)) or contains_key_material(wire_bytes(hosted_metrics(bundle)))
+            leaked=leaked or contains_key_material(wire_bytes(bundle,BUNDLE_BYTES)) or contains_key_material(wire_bytes(hosted_metrics(bundle)))
             if not leaked:
                 # Publish immutable evidence (agent-reported, unverified) before
                 # settling; the evaluator also requires the durable acknowledgment.

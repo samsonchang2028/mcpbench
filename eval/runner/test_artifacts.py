@@ -105,6 +105,27 @@ class ArtifactTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             limited.write('evidence/second.json', {'x': 1})
 
+    def test_hosted_bundle_cap(self):
+        """BUG-082: only the hosted bundle may exceed 1 MiB (up to 8 MiB), on write and read."""
+        # Many short strings, like real ledger rows (one huge string makes redaction slow).
+        big = {'rows': ['grant-%06d-' % i + 'x' * 90 for i in range(20000)]}
+        ref = self.files.write('evidence/hosted-bundle.json', big)
+        self.assertGreater(ref['bytes'], 1024**2)
+        self.assertEqual(self.files.load('evidence/hosted-bundle.json'), big)
+        self.assertEqual(self.files.read(ref), big)
+        with self.assertRaises(ValueError):
+            self.files.read(dict(ref, bytes=ref['bytes'] - 1))
+        with self.assertRaises(ValueError):
+            self.files.write('evidence/hosted-metrics.json', big)
+        with self.assertRaises(ValueError):
+            self.files.write('evidence/hosted-bundle-2.json', big)
+        with self.assertRaises(ValueError):
+            self.files.write('evidence/other/hosted-bundle.json', big)
+        with self.assertRaises(ValueError):
+            self.files.read(dict(ref, path='evidence/hosted-metrics.json'))
+        with self.assertRaises(ValueError):
+            self.files.write('evidence/hosted-bundle.json', {'rows': ['grant-%06d-' % i + 'x' * 90 for i in range(90000)]})
+
     def test_mode_and_symlink_transport(self):
         path = self.root / 'request.json'
         path.write_text('{}')
