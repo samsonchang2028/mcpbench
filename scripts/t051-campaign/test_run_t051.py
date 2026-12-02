@@ -160,6 +160,19 @@ class RunFlowTest(unittest.TestCase):
         self.assertEqual(self.launched.count('run-t051-003'), 2)
         self.assertTrue(any('not_started_final' in m for m in self.logs))
 
+    def test_settles_the_attempt_launched_last_not_the_next_existing(self):
+        import os
+        (t051.RUNS / 'run-t051-001').mkdir()
+        (t051.RUNS / 'run-t051-003').mkdir()  # launched in an earlier session, out of order
+        os.utime(t051.RUNS / 'run-t051-001', (1, 1))
+        os.utime(t051.RUNS / 'run-t051-003', (2, 2))
+        settled = []
+        code = t051.run_all(runner=self.runner(), blocked=lambda: True, settle=lambda r: settled.append(r) or True,
+                            guard=lambda: True, log=self.log)
+        self.assertEqual(code, 0)
+        self.assertEqual(self.launched, ['run-t051-002', 'run-t051-004', 'run-t051-005'])
+        self.assertEqual(settled, ['run-t051-003', 'run-t051-002', 'run-t051-004', 'run-t051-005'])
+
     def test_unsettled_ledger_stops(self):
         code = t051.run_all(runner=self.runner(), blocked=lambda: True, settle=lambda r: False, guard=lambda: True, log=self.log)
         self.assertEqual((code, self.launched), (1, []))

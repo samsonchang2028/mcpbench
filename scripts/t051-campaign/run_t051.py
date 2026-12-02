@@ -223,7 +223,11 @@ def run_all(*, runner=run, blocked=None, settle=None, guard=None, log=print):
         verify()
         check_manifest(load_bytes(MANIFEST.read_bytes()))
     doc = load_bytes(MANIFEST.read_bytes())
-    previous, not_started = None, []
+    # previous = the attempt launched most recently (its grant is the one to settle),
+    # never merely the last existing directory in manifest order (BUG-084).
+    existing = [RUNS / r['run_id'] for r in doc['attempts'] if (RUNS / r['run_id']).exists()]
+    previous = max(existing, key=lambda d: d.stat().st_mtime).name if existing else None
+    not_started = []
 
     def one(row):
         nonlocal previous
@@ -241,7 +245,6 @@ def run_all(*, runner=run, blocked=None, settle=None, guard=None, log=print):
 
     for row in doc['attempts']:
         if (RUNS / row['run_id']).exists():
-            previous = row['run_id']
             continue
         outcome = one(row)
         if outcome is False:
