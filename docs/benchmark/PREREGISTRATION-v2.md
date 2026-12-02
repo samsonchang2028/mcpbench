@@ -171,3 +171,12 @@ canonical hash `77172ac8d70f2e7a23cb521e58c3d0bc4dc7592dd58ba4ec23d2cae03e0e5784
   because it copies `eval/` and `observability/`. The OpenRouter key was also rotated after the
   previous one expired (same P2 profile, provider pin and ZDR). Attempts resume at 013 in manifest
   order.
+- **Deviation 3 (2026-12-02, after 14 of 270 attempts; BUG-083).** On resume the host
+  resource supervisor aborted run-t051-013 before launch (not started; runs at the end) and
+  run-t051-014 after its grant was reserved but before the agent started (launched, no model
+  call, comparison-invalid, not re-run), both on `swap_sustained` from an unrelated host service,
+  which was then paused for the campaign. The spending ledger was keyed to the expired key, so
+  no attempt on the rotated key could settle. Paid runs now use a new per-key ledger; the key-1
+  ledger ($0.334 settled; run-t051-014's zero-call reservation left open) is retired read-only.
+  The provider endpoint pin carries forward. Agent, MCP server, grader, tasks, indexes,
+  settings and analysis are unchanged. Attempts resume at 015 in manifest order.

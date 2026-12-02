@@ -129,7 +129,8 @@ def check_manifest(doc):
 
 
 def ledger_blocked():
-    db = sqlite3.connect(SHARED_LEDGER / 'ledger.sqlite')
+    # Read-only: never create an empty ledger.sqlite in an unprovisioned dir (BUG-083 review).
+    db = sqlite3.connect(f"file:{SHARED_LEDGER / 'ledger.sqlite'}?mode=ro", uri=True)
     try:
         body = db.execute('SELECT body FROM snapshots ORDER BY sequence DESC LIMIT 1').fetchone()[0]
     finally:

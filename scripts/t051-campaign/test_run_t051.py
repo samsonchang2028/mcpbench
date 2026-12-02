@@ -165,5 +165,73 @@ class RunFlowTest(unittest.TestCase):
         self.assertEqual((code, self.launched), (1, []))
 
 
+
+class LedgerK2Test(unittest.TestCase):
+    """BUG-083: paid runs use a per-key ledger; the key-1 ledger is retired."""
+
+    def test_runner_uses_new_key_ledger(self):
+        import hosted_runner
+        self.assertEqual(hosted_runner.KEY_REF, 'openrouter-key-2')
+        self.assertNotIn(hosted_runner.SHARED_LEDGER, hosted_runner.RETIRED_LEDGERS)
+        self.assertEqual(hosted_runner.SHARED_LEDGER.name, 'openrouter-ledger-k2')
+
+    def test_provision_creates_empty_ledger_and_carries_pins(self):
+        import os
+        from unittest import mock
+        import provision_ledger_k2 as prov
+        from launcher.hosted_ledger import HostedLedger
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            os.chmod(base, 0o700)
+            old, new = base / 'old', base / 'new'
+            old.mkdir(mode=0o700)
+            (old / 'endpoint-pin-abc.json').write_text('{"pin": 1}')
+            with mock.patch.object(prov, 'SHARED_LEDGER', new), mock.patch.object(prov, 'RETIRED_LEDGERS', (old,)), \
+                    mock.patch.object(prov, 'ROOT', base):
+                prov.main()
+                with self.assertRaises(SystemExit):
+                    prov.main()
+            self.assertEqual((new / 'endpoint-pin-abc.json').read_text(), '{"pin": 1}')
+            with HostedLedger.open(new, key_ref='openrouter-key-2') as ledger:
+                self.assertEqual(ledger.snapshot()['grants'], [])
+            self.assertEqual(sorted(p.name for p in old.iterdir()), ['endpoint-pin-abc.json'])
+
+    def test_ledger_blocked_never_creates_a_ledger(self):
+        import sqlite3
+        from unittest import mock
+        import run_probe
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(run_probe, 'SHARED_LEDGER', Path(tmp)):
+                with self.assertRaises(sqlite3.OperationalError):
+                    run_probe.ledger_blocked()
+            self.assertFalse((Path(tmp) / 'ledger.sqlite').exists())
+
+    def test_key_limit_guard(self):
+        from decimal import Decimal
+        from unittest import mock
+        import budget
+        import hosted_runner
+        self.assertEqual(hosted_runner.KEY_LIMIT_MAX_USD, Decimal('9.66580272'))
+        snap = lambda limit, rem: lambda key: dict(key_limit_usd=Decimal(limit), effective_remaining_usd=Decimal(rem))
+        with mock.patch.object(budget, 'snapshot', snap('5', '5')):
+            self.assertTrue(hosted_runner.credits_ok())
+        with mock.patch.object(budget, 'snapshot', snap('5', '0')):
+            self.assertFalse(hosted_runner.credits_ok())
+        with mock.patch.object(budget, 'snapshot', snap('10', '10')):
+            with self.assertRaises(SystemExit):
+                hosted_runner.credits_ok()
+
+    def test_plan_carries_new_key_ref(self):
+        from unittest import mock
+        import hosted_runner
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            __import__("os").chmod(base, 0o700)
+            with mock.patch.object(hosted_runner, 'SHARED_LEDGER', base / 'ledger'):
+                cfg = t051.dataclasses.replace(t051.BASE, task_id=t051.TASKS[0], retrieval=None,
+                                               artifacts_parent=base / 'attempts')
+                plan = json.loads(hosted_runner.write_plan(cfg, {}, base / 'run').read_text())
+            self.assertEqual((plan['key_ref'], plan['ledger_root']), ('openrouter-key-2', str(base / 'ledger')))
+
 if __name__ == '__main__':
     unittest.main()

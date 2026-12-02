@@ -8,14 +8,26 @@ import stat
 import subprocess
 import sys
 import time
+from decimal import Decimal
 
 ROOT = Path(__file__).resolve().parents[2]
 KEY = Path.home() / '.config/mcpbench-secrets/openrouter-api-key'
 CONTROL = ROOT / 'artifacts/private/t019-20261109-01/control-template'
 PASSFILE = ROOT / 'artifacts/private/t018-20261108-01/service.pgpass'
-# One ledger for every paid run: admission requires key usage <= committed
-# settlement, so per-run ledgers would reject every run after the first charge.
-SHARED_LEDGER = ROOT / 'artifacts/private/openrouter-ledger'
+# One ledger per OpenRouter key, shared by every paid run on that key: admission
+# requires key usage <= committed settlement and settlement requires key usage ==
+# prior settlement + this run, so per-run ledgers would reject every run after the
+# first charge and a rotated key cannot reuse its predecessor's ledger (BUG-083).
+# Retired ledgers stay in place, read-only and never reopened:
+#   key 1 'openrouter-key': artifacts/private/openrouter-ledger (expired 2026-11-28;
+#   $0.33419728 settled, run-t051-014's zero-call reservation left open).
+# The $10 lifetime tranche spans keys: the current key's provider-side limit may not
+# exceed $10 minus what retired ledgers settled (enforced in credits_ok).
+RETIRED_SETTLED_USD = Decimal('0.33419728')
+KEY_LIMIT_MAX_USD = Decimal('10') - RETIRED_SETTLED_USD
+KEY_REF = 'openrouter-key-2'
+SHARED_LEDGER = ROOT / 'artifacts/private/openrouter-ledger-k2'
+RETIRED_LEDGERS = (ROOT / 'artifacts/private/openrouter-ledger',)
 DECL = dict(account_zdr_enforced=True, data_collection='deny', optional_logging=False, byok=False,
             dedicated_key=True, other_consumers=False)
 
@@ -50,10 +62,13 @@ def require(ok, code):
 def credits_ok(attempts=10, wait_s=30):
     # Runs before admission, reservation or any attempt artifact, so a transient
     # transport failure (e.g. DNS gaierror, BUG-075) is retried, never assumed.
-    from budget import BudgetUnavailable, spend_allowed
+    from budget import BudgetUnavailable, snapshot
     for i in range(attempts):
         try:
-            return spend_allowed(KEY)
+            snap = snapshot(KEY)
+            if snap['key_limit_usd'] > KEY_LIMIT_MAX_USD:  # BUG-083: lifetime tranche across keys
+                raise SystemExit(f'key limit exceeds remaining lifetime tranche ({KEY_LIMIT_MAX_USD} USD); lower it')
+            return snap['effective_remaining_usd'] > 0
         except BudgetUnavailable as exc:
             if 'transport error' not in str(exc) or i == attempts - 1:
                 raise
@@ -146,7 +161,7 @@ def write_plan(cfg: HostedRunConfig, images, run_root):
         schema_version=1, kind='mcpbench.hosted-live-plan', images=images,
         service_passfile=str(PASSFILE), control_source=str(CONTROL),
         artifacts_parent=str(artifacts), ledger_root=str(ledger),
-        key_ref='openrouter-key', key_source_root=str(KEY.parent),
+        key_ref=KEY_REF, key_source_root=str(KEY.parent),
         key_file=KEY.name, evidence_root=str(evidence),
         task_id=cfg.task_id, model_id=cfg.model_id,
         provider_slug=cfg.provider_slug, budgets=cfg.budgets, declarations=DECL)
