@@ -156,11 +156,14 @@ def reconcile(run_id, *, wait_s=1500, every_s=60):
         # Generation-record proof first; a lost response (no generation id) can
         # only be proven from stable key usage (reconcile_lost.py waits for lag).
         # An agent that never created a model client settles at zero (BUG-077).
-        for tool in ('reconcile_attempt.py', 'reconcile_lost.py', 'reconcile_unstarted.py'):
-            r = subprocess.run([str(ROOT / '.venv/bin/python'), str(ROOT / 'scripts/t044-probe' / tool), str(root)],
+        # Settlement never ran (launcher killed or agent deadline-killed, BUG-085): the
+        # --interrupted modes, which refuse unless their journal evidence holds.
+        for tool, *flag in (('reconcile_attempt.py',), ('reconcile_lost.py',), ('reconcile_unstarted.py',),
+                            ('reconcile_lost.py', '--interrupted'), ('reconcile_unstarted.py', '--interrupted')):
+            r = subprocess.run([str(ROOT / '.venv/bin/python'), str(ROOT / 'scripts/t044-probe' / tool), *flag, str(root)],
                                cwd=ROOT, capture_output=True, text=True, env={'PATH': '/usr/bin:/bin', 'PYTHONPATH': str(ROOT)})
             if r.returncode == 0 and not ledger_blocked():
-                print(json.dumps(dict(run_id=run_id, reconciled=True, via=tool)), flush=True)
+                print(json.dumps(dict(run_id=run_id, reconciled=True, via=' '.join([tool, *flag]))), flush=True)
                 return True
         time.sleep(every_s)
     return False

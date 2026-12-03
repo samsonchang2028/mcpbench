@@ -342,19 +342,23 @@ class HostedLedger:
     def reconcile_lost(self, grant_id, settled_nano_usd, proof_sha256, *, verified_generations=False, interrupted=False):
         """Settle a held grant whose response was lost (no generation ids).
 
-        Only for the last grant, held 'unknown' with no generation ids; the caller
+        Normally for the last grant, held 'unknown' (see interrupted below); the caller
         (reconcile_lost.py) must have host-proven the amount from the dedicated
-        key's stable provider-side usage minus the prior settled total. Never
-        automatic; the amount must lie within the original grant.
+        key's stable provider-side usage minus the prior settled total. Invoked by
+        an operator or the campaign runner's auto-settle chain, never by the
+        launcher; the amount must lie within the original grant.
 
-        interrupted=True (BUG-085): the launcher was killed before settlement ran,
-        so the grant is still 'reserved' with no recorded ids; same proof applies.
+        interrupted=True (BUG-085): settlement never ran (launcher killed, or agent
+        killed at its deadline and the attempt quarantined), so the grant is still
+        'reserved' with no recorded ids; same proof applies. Replies with
+        generation ids must have been host-verified by the caller; they are
+        recorded in the proof, not the grant.
         """
         current = self.snapshot()
         grant = current['grants'][-1]
         if interrupted is True:
             _require(grant['state'] == 'reserved' and grant['grant_id'] == grant_id
-                     and not grant['generation_ids'] and not grant['request_ids'] and not verified_generations)
+                     and not grant['generation_ids'] and not grant['request_ids'])
         else:
             # Mixed attempts (some replies lost, others with generation ids) are allowed
             # only when the caller host-verified every generation id's record (BUG-073).
@@ -375,7 +379,8 @@ class HostedLedger:
         Only for the last grant, still 'reserved' (settlement never ran) with no
         request or generation ids; the caller (reconcile_unstarted.py) must have
         host-proven that the agent wrote no events or calls and that the dedicated
-        key's stable usage equals the prior settled total (BUG-077). Never automatic.
+        key's stable usage equals the prior settled total (BUG-077). Invoked by an
+        operator or by the campaign runner's auto-settle chain, never by the launcher.
         """
         current = self.snapshot()
         grant = current['grants'][-1] if current['grants'] else None

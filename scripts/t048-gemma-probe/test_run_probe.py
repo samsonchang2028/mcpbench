@@ -201,3 +201,19 @@ class ManifestGateTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class ReconcileChainTest(unittest.TestCase):
+    def test_interrupted_modes_are_tried_last(self):
+        seen = []
+
+        def fake_run(cmd, **kw):
+            seen.append(tuple(Path(c).name if i == 1 else c for i, c in enumerate(cmd[1:-1], 1)))
+            return mock.Mock(returncode=0 if '--interrupted' in cmd and 'reconcile_lost.py' in cmd[1] else 1)
+
+        with mock.patch.object(run_probe, 'run_root_of', return_value=Path('/x')), \
+                mock.patch.object(run_probe.subprocess, 'run', side_effect=fake_run), \
+                mock.patch.object(run_probe, 'ledger_blocked', return_value=False):
+            self.assertTrue(run_probe.reconcile('run-x', wait_s=5, every_s=0))
+        self.assertEqual(seen, [('reconcile_attempt.py',), ('reconcile_lost.py',), ('reconcile_unstarted.py',),
+                                ('reconcile_lost.py', '--interrupted')])

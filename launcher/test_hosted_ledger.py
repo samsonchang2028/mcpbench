@@ -110,11 +110,11 @@ class LedgerTests(unittest.TestCase):
             grant=reserved['grants'][-1]
             with self.assertRaises(LedgerError):ledger.reconcile_lost(grant['grant_id'],5,'a'*64)  # needs the flag
             for args,kw in (((grant['grant_id'],grant['granted_nano_usd']+1,'a'*64),{}),
-                            (('other-grant',5,'a'*64),{}),
-                            ((grant['grant_id'],5,'a'*64),dict(verified_generations=True))):
+                            (('other-grant',5,'a'*64),{})):
                 with self.subTest(args=args,kw=kw),self.assertRaises(LedgerError):
                     ledger.reconcile_lost(*args,interrupted=True,**kw)
-            after=ledger.reconcile_lost(grant['grant_id'],5,'a'*64,interrupted=True)
+            # Deadline-killed mixed attempt: caller-verified generations are allowed.
+            after=ledger.reconcile_lost(grant['grant_id'],5,'a'*64,interrupted=True,verified_generations=True)
             self.assertEqual((after['grants'][-1]['state'],after['grants'][-1]['settled_nano_usd'],after['grants'][-1]['outstanding_nano_usd']),('settled',5,0))
             with self.assertRaises(LedgerError):ledger.reconcile_lost(grant['grant_id'],5,'a'*64,interrupted=True)
 

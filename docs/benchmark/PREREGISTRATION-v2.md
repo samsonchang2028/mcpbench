@@ -185,4 +185,7 @@ canonical hash `77172ac8d70f2e7a23cb521e58c3d0bc4dc7592dd58ba4ec23d2cae03e0e5784
   from stable key usage (BUG-085). run-t051-016 was then aborted the same way after one model
   request (reply lost; settled at its proven $0.0001134; comparison-invalid, not re-run). Host
   `vm.swappiness` was then set to 1 for the campaign (runtime only) after emptying swap. Attempts
-  resume at 017.
+  resume at 017. qbittorrent was stopped (not only paused) to meet the 20 GiB admission RAM
+  gate. run-t051-041 hit the 300 s child deadline and was quarantined before settlement; this is
+  an ordinary task-timeout failure under the protocol. Its spend was settled from verified
+  generation records plus stable key usage (BUG-086), and such settlements are now automatic.
