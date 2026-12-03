@@ -103,6 +103,39 @@ class LedgerTests(unittest.TestCase):
         with HostedLedger.open(self.root,key_ref=self.key) as ledger:
             self.assertEqual(ledger.snapshot()['grants'][-1]['state'],'settled')
 
+    def test_interrupted_lost_response_settles_reserved_grant_within_grant_only(self):
+        # BUG-085: launcher killed after dispatch, before settlement; grant still 'reserved'.
+        with HostedLedger.create(self.root,key_ref=self.key) as ledger:
+            _,reserved,_=ledger.reserve(self.config,self.admission)
+            grant=reserved['grants'][-1]
+            with self.assertRaises(LedgerError):ledger.reconcile_lost(grant['grant_id'],5,'a'*64)  # needs the flag
+            for args,kw in (((grant['grant_id'],grant['granted_nano_usd']+1,'a'*64),{}),
+                            (('other-grant',5,'a'*64),{}),
+                            ((grant['grant_id'],5,'a'*64),dict(verified_generations=True))):
+                with self.subTest(args=args,kw=kw),self.assertRaises(LedgerError):
+                    ledger.reconcile_lost(*args,interrupted=True,**kw)
+            after=ledger.reconcile_lost(grant['grant_id'],5,'a'*64,interrupted=True)
+            self.assertEqual((after['grants'][-1]['state'],after['grants'][-1]['settled_nano_usd'],after['grants'][-1]['outstanding_nano_usd']),('settled',5,0))
+            with self.assertRaises(LedgerError):ledger.reconcile_lost(grant['grant_id'],5,'a'*64,interrupted=True)
+
+    def test_interrupted_flag_refuses_reserved_grant_with_request_ids(self):
+        # Unreachable through the chain validator today; the method guard is defence in depth.
+        with HostedLedger.create(self.root,key_ref=self.key) as ledger:
+            _,reserved,_=ledger.reserve(self.config,self.admission)
+            tampered=deepcopy(reserved);tampered['grants'][-1]['request_ids']=['request-1']
+            ledger.snapshot=lambda:deepcopy(tampered)
+            with self.assertRaises(LedgerError):
+                ledger.reconcile_lost(tampered['grants'][-1]['grant_id'],0,'a'*64,interrupted=True)
+
+    def test_interrupted_flag_refuses_held_unknown_grant(self):
+        from launcher.hosted_ledger import held_snapshot
+        with HostedLedger.create(self.root,key_ref=self.key) as ledger:
+            _,reserved,_=ledger.reserve(self.config,self.admission)
+            proposed=deepcopy(reserved);proposed['grants'][-1].update(request_ids=['request-lost'],generation_ids=[])
+            held=held_snapshot(reserved,proposed);ledger._commit(held)
+            with self.assertRaises(LedgerError):
+                ledger.reconcile_lost(held['grants'][-1]['grant_id'],0,'a'*64,interrupted=True)
+
     def test_mixed_lost_response_requires_verified_generations(self):
         from launcher.hosted_ledger import held_snapshot
         with HostedLedger.create(self.root,key_ref=self.key) as ledger:

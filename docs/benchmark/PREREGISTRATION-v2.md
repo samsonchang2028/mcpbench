@@ -182,4 +182,7 @@ canonical hash `77172ac8d70f2e7a23cb521e58c3d0bc4dc7592dd58ba4ec23d2cae03e0e5784
   settings and analysis are unchanged. Attempts resume at 013, then 015, in manifest order.
   run-t051-015 was later aborted the same way (launched, grant reserved, no model call;
   comparison-invalid, not re-run). Host swap was then emptied, and its grant was settled at $0
-  from stable key usage (BUG-085). Attempts resume at 016.
+  from stable key usage (BUG-085). run-t051-016 was then aborted the same way after one model
+  request (reply lost; settled at its proven $0.0001134; comparison-invalid, not re-run). Host
+  `vm.swappiness` was then set to 1 for the campaign (runtime only) after emptying swap. Attempts
+  resume at 017.

@@ -339,20 +339,27 @@ class HostedLedger:
         self._commit(after)
         return deepcopy(after)
 
-    def reconcile_lost(self, grant_id, settled_nano_usd, proof_sha256, *, verified_generations=False):
+    def reconcile_lost(self, grant_id, settled_nano_usd, proof_sha256, *, verified_generations=False, interrupted=False):
         """Settle a held grant whose response was lost (no generation ids).
 
         Only for the last grant, held 'unknown' with no generation ids; the caller
         (reconcile_lost.py) must have host-proven the amount from the dedicated
         key's stable provider-side usage minus the prior settled total. Never
         automatic; the amount must lie within the original grant.
+
+        interrupted=True (BUG-085): the launcher was killed before settlement ran,
+        so the grant is still 'reserved' with no recorded ids; same proof applies.
         """
         current = self.snapshot()
         grant = current['grants'][-1]
-        # Mixed attempts (some replies lost, others with generation ids) are allowed
-        # only when the caller host-verified every generation id's record (BUG-073).
-        _require(grant['state'] == 'unknown' and grant['grant_id'] == grant_id
-                 and (not grant['generation_ids'] or verified_generations is True))
+        if interrupted is True:
+            _require(grant['state'] == 'reserved' and grant['grant_id'] == grant_id
+                     and not grant['generation_ids'] and not grant['request_ids'] and not verified_generations)
+        else:
+            # Mixed attempts (some replies lost, others with generation ids) are allowed
+            # only when the caller host-verified every generation id's record (BUG-073).
+            _require(grant['state'] == 'unknown' and grant['grant_id'] == grant_id
+                     and (not grant['generation_ids'] or verified_generations is True))
         _require(type(settled_nano_usd) is int and 0 <= settled_nano_usd <= grant['granted_nano_usd'])
         _require(isinstance(proof_sha256, str) and len(proof_sha256) == 64)
         settled = dict(deepcopy(grant), state='settled', settled_nano_usd=settled_nano_usd, outstanding_nano_usd=0)
