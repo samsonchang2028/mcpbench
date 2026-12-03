@@ -12,12 +12,21 @@ freshness check rejects the request), settlement never runs and the grant stays
     equal to the prior settled total.
 Fetched bodies and a proof record are kept in the plan's evidence root.
 
-usage: reconcile_unstarted.py <run_root>
+--interrupted (BUG-085): the resource supervisor killed the launcher right after
+reservation, before it could record the agent's exit (no complete
+hosted-agent-observation.json). The exit check is replaced by: no complete
+observation exists, the reserved-observation journal entry does, no
+MCPBench-owned container remains, and the age is measured from the newest
+journal entry. Every other condition is unchanged; the
+stable key usage equal to the prior settled total remains the proof of no spend.
+
+usage: reconcile_unstarted.py [--interrupted] <run_root>   (flag must come first)
 """
 import hashlib
 import json
 import os
 import secrets
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -31,7 +40,34 @@ from launcher.hosted_ledger import HostedLedger  # noqa: E402
 MIN_AGE_S, INTERVAL_S, READINGS = 600, 60, 3
 
 
+def termination_evidence(attempt, run_id, *, interrupted):
+    """(agent_returncode, ended_mtime) for an attempt whose agent made no model client, else SystemExit."""
+    journal = attempt / 'journal'
+    observation_file = journal / 'hosted-agent-observation.json'
+    if interrupted:
+        if os.path.lexists(observation_file):
+            raise SystemExit('agent exit was recorded; run without --interrupted')
+        if not (journal / 'reserved-hosted-agent-observation.json').is_file():
+            raise SystemExit('no reservation journal entry; not an interrupted reserved attempt')
+        entries = [p for p in journal.iterdir() if p.is_file() and not p.is_symlink()]
+        if not entries:
+            raise SystemExit('empty journal')
+        return None, max(p.stat().st_mtime for p in entries)
+    observation = json.loads(observation_file.read_text())
+    if observation['run_id'] != run_id or observation['returncode'] in (0, None) or observation['termination'] != 'exited':
+        raise SystemExit('agent did not exit with a failure; not an unstarted attempt')
+    return observation['returncode'], observation_file.stat().st_mtime
+
+
+def owned_containers():
+    """Any remaining MCPBench-owned container (same query as hosted_runner.owned_cids)."""
+    return subprocess.check_output(
+        ['docker', 'ps', '-aq', '--filter', 'label=org.mcpbench.owner=mcpbench'], text=True).split()
+
+
 def main(argv):
+    interrupted = argv[:1] == ['--interrupted']
+    argv = argv[1:] if interrupted else argv
     if len(argv) != 1:
         print(__doc__, file=sys.stderr)
         return 2
@@ -41,14 +77,13 @@ def main(argv):
         raise SystemExit('plan has no planned run')
     run_id = plan['planned_run']['run_id']
     attempt = Path(plan['artifacts_parent']) / run_id
-    observation_file = attempt / 'journal/hosted-agent-observation.json'
-    observation = json.loads(observation_file.read_text())
-    if observation['run_id'] != run_id or observation['returncode'] in (0, None) or observation['termination'] != 'exited':
-        raise SystemExit('agent did not exit with a failure; not an unstarted attempt')
+    returncode, ended = termination_evidence(attempt, run_id, interrupted=interrupted)
     output = attempt / 'agent-output/transport'
     if not output.is_dir() or os.listdir(output):
         raise SystemExit('agent wrote output; use reconcile_attempt.py or reconcile_lost.py')
-    age = time.time() - observation_file.stat().st_mtime
+    age = time.time() - ended
+    if interrupted and owned_containers():
+        raise SystemExit('an MCPBench-owned container still exists; the agent may still be running')
     if age < MIN_AGE_S:
         raise SystemExit(f'attempt ended {int(age)} s ago; wait at least {MIN_AGE_S} s for provider usage')
     fetch = OpenRouterFetch(Path(plan['key_source_root']) / plan['key_file'])
@@ -73,7 +108,9 @@ def main(argv):
         if values != {prior}:
             raise SystemExit('key usage differs from prior settled total; ledger untouched')
         record = dict(schema_version=1, kind='mcpbench.hosted-unstarted-proof', grant_id=grant['grant_id'], run_id=run_id,
-                      agent_returncode=observation['returncode'], agent_output_entries=0,
+                      agent_returncode=returncode, agent_output_entries=0,
+                      termination='supervisor_interrupted' if interrupted else 'exited',
+                      owned_containers_at_check=0 if interrupted else None,
                       prior_settled_nano_usd=prior, settled_nano_usd=0, attempt_age_s=int(age), readings=readings)
         _write_new(directory / 'proof.json', canonical_bytes(record))
         after = ledger.reconcile_unstarted(grant['grant_id'], canonical_hash(record))

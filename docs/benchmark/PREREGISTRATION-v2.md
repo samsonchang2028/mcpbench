@@ -180,3 +180,6 @@ canonical hash `77172ac8d70f2e7a23cb521e58c3d0bc4dc7592dd58ba4ec23d2cae03e0e5784
   ledger ($0.334 settled; run-t051-014's zero-call reservation left open) is retired read-only.
   The provider endpoint pin carries forward. Agent, MCP server, grader, tasks, indexes,
   settings and analysis are unchanged. Attempts resume at 013, then 015, in manifest order.
+  run-t051-015 was later aborted the same way (launched, grant reserved, no model call;
+  comparison-invalid, not re-run). Host swap was then emptied, and its grant was settled at $0
+  from stable key usage (BUG-085). Attempts resume at 016.
