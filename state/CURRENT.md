@@ -1,5 +1,25 @@
 # Current state — deterministic vertical slice accepted
 
+## Campaign v2 (T051) complete — 2026-12-04
+
+All 270 attempts ran (runner exit 0, every grant settled; 257 comparison-valid; attempt cost $1.07). Export
+`artifacts/exports/t051-v2-20261204-0616/attempts.v2.json` (270 rows); preregistered analysis
+`artifacts/analysis/t051-v2-20261204-0616/` (seed 20261126, 10 000 resamples, 25 files).
+Deviations 2–3 and BUG-082…086 cover the bundle cap, key rotation/per-key ledger, host swap and
+RAM (swap emptied, `vm.swappiness=1`, qbittorrent stopped by the owner for the run) and
+interrupted/deadline-killed settlement. Comparison-invalid attempts are infrastructure, not re-run.
+
+Observed (descriptive; v1 §6 rules): primary k=5 success is 6/9 for full_context at every size;
+ranked strategies 3/9–6/9 at 10 tools and ~3/9 at 100/1000. No pair is significant (all exact
+McNemar p ≥ 0.06); 14 bootstrap CIs exclude 0 but are labelled `not_a_winner_claim`. Outcomes
+are fully deterministic: 0 of 90 cell×task groups vary across the 3 repetitions, so the
+effective sample is 3 tasks per cell and the pair-level bootstrap overstates precision. One task
+(`advisory-timesheet-project-id`) passes for every strategy, one (`draft-studio-advisory-invoice-alt-f`)
+fails for every strategy (mostly `budget_exhausted`), and `studio-billable-timesheet-ids` alone
+separates full context (9/9) from ranked retrieval (succeeds only at 10 tools with k≥5, and
+hierarchical 100/k10; otherwise `budget_exhausted`). Next: write-up, exposure table, and the
+owner restores `docker start qbittorrent` and optionally `vm.swappiness=60`.
+
 ## Paused — 2026-12-01 (campaign v2, T051)
 
 BUG-082 fixed (b5e31da; Deviation 2) and the OpenRouter key rotated ($5 cap). Resumed, then
