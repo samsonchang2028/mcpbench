@@ -133,8 +133,12 @@ def grade_state(task, fixture, assertions, snapshot, mapping, receipt, scope):
             datetime.fromisoformat(invoice['created_at']) <= datetime.fromisoformat(snapshot['captured_at']), 'status or creation time')
     require(len(expected['lines']) == 1, 'unsupported fixture line count')
     require(all(line[k] == v for k, v in expected['lines'][0].items()), 'line differs from literal')
+    # The line total is the task's own literal (quantity x unit price), never the v1
+    # baseline constant in ASSERTIONS: v2 held-out lines differ from 2 x SVC-CONSULT (BUG-087).
+    want_line = expected['lines'][0]
     require(line['line_number'] == original['line_number'] and
-            line['line_total_cents'] == original['line_total_cents'], 'line number/total')
+            line['line_total_cents'] == want_line['quantity'] * want_line['unit_price_cents'] == expected['subtotal_cents'],
+            'line number/total')
     require(line['invoice_id'] == ledger['invoice_id'] == invoice['invoice_id'], 'generated ID relationship')
     require(ledger['idempotency_key'] == scope.idempotency_key and
             ledger['request_hash'] == payload_hash(arguments(expected)), 'ledger binding')

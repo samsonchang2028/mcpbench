@@ -147,6 +147,32 @@ class OracleTests(unittest.TestCase):
             self.assertEqual(values[0]['expected_state']['total_cents'], 25000)
             self.assertTrue(grade_state(*values).passed)
 
+    def test_heldout_v2_draft_line_total_comes_from_task(self):
+        # BUG-087: the line total must be the task's own literal, not the v1 baseline 25000.
+        from eval.fixtures.heldout import task_path
+
+        def v2_case(quantity, item_id, unit):
+            values = list(case('baseline-invoice'))
+            values[0] = load_file(task_path('draft-studio-advisory-invoice-alt-f'))
+            exp = values[0]['expected_state']
+            tables = values[3]['tables']
+            invoice, line = tables['invoices'][0], tables['invoice_lines'][0]
+            invoice.update(invoice_date=exp['invoice_date'], due_date=exp['due_date'],
+                           subtotal_cents=quantity * unit, total_cents=quantity * unit)
+            line.update(item_id=item_id, quantity=quantity, unit_price_cents=unit, line_total_cents=quantity * unit)
+            args = {k: invoice[k] for k in ('customer_id', 'invoice_date', 'due_date')}
+            args['lines'] = [{'item_id': item_id, 'quantity': quantity}]
+            tables['idempotency_records'][0]['request_hash'] = payload_hash(args)
+            values[4] = dict(values[4], allowed_tools=values[0]['permitted_tools'])
+            return values
+
+        self.assertEqual(load_file(task_path('draft-studio-advisory-invoice-alt-f'))['expected_state']['total_cents'], 52500)
+        self.assertTrue(grade_state(*v2_case(3, 'SVC-ADVISORY', 17500)).passed)
+        self.assertFalse(grade_state(*v2_case(2, 'SVC-CONSULT', 12500)).passed)
+        wrong_total = v2_case(3, 'SVC-ADVISORY', 17500)
+        wrong_total[3]['tables']['invoice_lines'][0]['line_total_cents'] = 25000
+        self.assertFalse(grade_state(*wrong_total).passed)
+
     def test_adversarial_rows(self):
         changes = [('invoices', 'customer_id', 'CUST-002'),
                    ('invoices', 'invoice_date', '2026-11-08'),

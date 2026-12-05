@@ -9,16 +9,21 @@ Deviations 2–3 and BUG-082…086 cover the bundle cap, key rotation/per-key le
 RAM (swap emptied, `vm.swappiness=1`, qbittorrent stopped by the owner for the run) and
 interrupted/deadline-killed settlement. Comparison-invalid attempts are infrastructure, not re-run.
 
-Observed (descriptive; v1 §6 rules): primary k=5 success is 6/9 for full_context at every size;
-ranked strategies 3/9–6/9 at 10 tools and ~3/9 at 100/1000. No pair is significant (all exact
-McNemar p ≥ 0.06); 14 bootstrap CIs exclude 0 but are labelled `not_a_winner_claim`. Outcomes
-are fully deterministic: 0 of 90 cell×task groups vary across the 3 repetitions, so the
-effective sample is 3 tasks per cell and the pair-level bootstrap overstates precision. One task
-(`advisory-timesheet-project-id`) passes for every strategy, one (`draft-studio-advisory-invoice-alt-f`)
-fails for every strategy (mostly `budget_exhausted`), and `studio-billable-timesheet-ids` alone
-separates full context (9/9) from ranked retrieval (succeeds only at 10 tools with k≥5, and
-hierarchical 100/k10; otherwise `budget_exhausted`). Next: write-up, exposure table, and the
-owner restores `docker start qbittorrent` and optionally `vm.swappiness=60`.
+**Superseded by the BUG-087 regrade (Deviation 4).** A forensic audit found the draft-invoice
+task was unpassable (oracle compared line totals with the v1 constant 25000). Corrected primary
+result, from `artifacts/exports/t051-v2-20261204-0616-regrade-bug087/` and
+`artifacts/analysis/t051-v2-20261204-0616-regrade-bug087/` (no inference rerun): full_context
+9/9 at every size (27/27); ranked strategies 42–48 % pooled over k, falling with catalog size
+(hierarchical 18/27, 11/25, 9/27). Outcomes are fully deterministic (0 of 90 cell×task groups
+vary across repetitions), so the effective sample is 3 tasks per cell and pair-level p-values
+and bootstrap CIs overstate precision. Mechanism (audit, confirmed): every ranked failure on the
+two read tasks lacked a needed tool in the single prompt-time retrieval (all studio-billable
+failures miss `billing_list_customers`); every attempt exposing the needed tools passed.
+Distractor competition comes from the 9/99 billing near-duplicates (60–76 % of top-k slots at
+1000), not the breadth tools. Five agent timeouts (041, 073, 085, 210, 234) were classed
+comparison-invalid rather than counted as timeout failures; outcome-neutral here. Next: the
+follow-up with new tasks and an oracle-exposure control; owner restores `docker start
+qbittorrent` and optionally `vm.swappiness=60`.
 
 ## Paused — 2026-12-01 (campaign v2, T051)
 

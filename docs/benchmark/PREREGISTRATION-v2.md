@@ -189,3 +189,14 @@ canonical hash `77172ac8d70f2e7a23cb521e58c3d0bc4dc7592dd58ba4ec23d2cae03e0e5784
   gate. run-t051-041 hit the 300 s child deadline and was quarantined before settlement; this is
   an ordinary task-timeout failure under the protocol. Its spend was settled from verified
   generation records plus stable key usage (BUG-086), and such settlements are now automatic.
+- **Deviation 4 (2026-12-04, after all 270 attempts; BUG-087).** A post-hoc audit found the
+  database oracle compared every draft invoice's line total with the v1 baseline constant
+  (25000 cents), so the v2 draft task (3 x SVC-ADVISORY = 52500) could not pass: 19 attempts that
+  created exactly the expected invoice were graded failures. The oracle now takes the total from
+  the task literal. No inference was rerun: `scripts/t051-campaign/regrade_bug087.py` re-ran the
+  fixed oracle on each attempt's saved agent-only snapshot, reproduced every other stored verdict
+  exactly, and wrote `artifacts/exports/t051-v2-20261204-0616-regrade-bug087/` (19 verdict flips,
+  18 new successes; run-t051-208 still fails on budget). Flipped rows never ran the replay
+  verifier (it is skipped when the original fails), so they carry no verifier cost. The
+  analysis was rerun unchanged (`artifacts/analysis/t051-v2-20261204-0616-regrade-bug087/`); the
+  original export and analysis are kept. The corrected export is the primary result.
