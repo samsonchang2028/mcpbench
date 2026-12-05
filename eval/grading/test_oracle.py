@@ -397,4 +397,39 @@ class HeldoutCorpusTest(unittest.TestCase):
             write_manifest(root, version='2')
             with self.assertRaises(Exception):
                 validate_heldout_corpus(root, version='2')
-        self.assertEqual(set(CORPORA), {'1', '2'})
+        self.assertEqual(set(CORPORA), {'1', '2', '3'})
+
+    def test_heldout_v3_corpus(self):
+        import json
+        from contracts.retrieval_validate import split_for
+        from eval.fixtures.heldout import (HELDOUT_TASKS, HELDOUT_V2_TASKS, HELDOUT_V3_TASKS, corpus_of,
+                                           registered_tasks, task_path, validate_heldout_corpus)
+        self.assertEqual(validate_heldout_corpus(version='3')['tasks'], 6)
+        self.assertFalse(set(HELDOUT_V3_TASKS) & (set(HELDOUT_TASKS) | set(HELDOUT_V2_TASKS)))
+        self.assertTrue(set(HELDOUT_V3_TASKS) <= registered_tasks())
+        protocol = json.loads((ROOT / 'contracts/retrieval/v1/protocol.json').read_text())
+        expected = {'launch-project-by-name-alt-b': ['PRJ-7F3A'], 'consult-timesheet-by-minutes-alt-d': ['TS-8B4D'],
+                    'longest-timesheet-project-id-alt': ['PRJ-9C2E'], 'workshop-project-id-alt-j': ['PRJ-9C2E'],
+                    'refresh-project-timesheet-ids-alt-b': ['TS-2E9A'],
+                    'draft-workshop-consulting-invoice-alt-d': ('CUST-002', 50000)}
+        for task_id, want in expected.items():
+            self.assertEqual((corpus_of(task_id), split_for(protocol, task_id)), ('3', 'held_out'))
+            state = json.loads(task_path(task_id).read_text())['expected_state']
+            got = (state['customer_id'], state['total_cents']) if state['kind'] == 'draft_invoice' else state['required_record_ids']
+            self.assertEqual(got, want)
+
+    def test_heldout_v3_draft_grades_on_its_own_total(self):
+        from eval.fixtures.heldout import task_path
+        values = list(case('baseline-invoice'))
+        values[0] = load_file(task_path('draft-workshop-consulting-invoice-alt-d'))
+        exp = values[0]['expected_state']
+        tables = values[3]['tables']
+        invoice, line = tables['invoices'][0], tables['invoice_lines'][0]
+        invoice.update(customer_id='CUST-002', invoice_date=exp['invoice_date'], due_date=exp['due_date'],
+                       subtotal_cents=50000, total_cents=50000)
+        line.update(item_id='SVC-CONSULT', quantity=4, unit_price_cents=12500, line_total_cents=50000)
+        args = {k: invoice[k] for k in ('customer_id', 'invoice_date', 'due_date')}
+        args['lines'] = [{'item_id': 'SVC-CONSULT', 'quantity': 4}]
+        tables['idempotency_records'][0]['request_hash'] = payload_hash(args)
+        values[4] = dict(values[4], allowed_tools=values[0]['permitted_tools'])
+        self.assertTrue(grade_state(*values).passed)

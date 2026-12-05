@@ -1,0 +1,24 @@
+{
+  "dataset_id": "fictional-billing-heldout",
+  "dataset_version": "3",
+  "files": {
+    "tasks/consult-timesheet-by-minutes-alt-d.json": "b002ea7376e093a6172660704b04c09257ca5d6f9746482a587b786577323995",
+    "tasks/draft-workshop-consulting-invoice-alt-d.json": "a3cc7a3d1c030160078dd6c594f366fd83c3616d2c661361c5cb0a550292b8d1",
+    "tasks/launch-project-by-name-alt-b.json": "ce9b43b2753ccf2fa07bf0c8be7d515b287fb569aad00b05610550900f23deb0",
+    "tasks/longest-timesheet-project-id-alt.json": "da6c068241dcf0e6eddacafce5bb152f075818f7dbd28a53d6c13c9916952d36",
+    "tasks/refresh-project-timesheet-ids-alt-b.json": "8a19884ad66b00f751fb1ea771120a749974139ec63fff8b437478facbe5fb90",
+    "tasks/workshop-project-id-alt-j.json": "b4e3daf337b100a5408bd16719cb3cf6e6b666102716e2483f906a5fc44f32d0"
+  },
+  "fixture_sha256": "d44eb33a0fbdb08b735af1b159bd67a1bbbd262ff31e0bddcc9c175ede8b5c15",
+  "schema_version": 1,
+  "seed_hash": "8303fb14daf4ae93b75a9df9b2faa56ff9f28ab2d0c489689e9159ad848f9c78",
+  "split": "held_out",
+  "tasks": {
+    "consult-timesheet-by-minutes-alt-d": "baseline9-reader",
+    "draft-workshop-consulting-invoice-alt-d": "baseline10",
+    "launch-project-by-name-alt-b": "baseline9-reader",
+    "longest-timesheet-project-id-alt": "baseline9-reader",
+    "refresh-project-timesheet-ids-alt-b": "baseline9-reader",
+    "workshop-project-id-alt-j": "baseline9-reader"
+  }
+}

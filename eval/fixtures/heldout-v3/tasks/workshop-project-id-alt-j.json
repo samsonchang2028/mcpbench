@@ -1,0 +1,54 @@
+{
+  "budgets": {
+    "artifact_bytes": 104857600,
+    "context_tokens": 4096,
+    "db_timeout_ms": 5000,
+    "document_bytes": 1048576,
+    "model_timeout_ms": 120000,
+    "model_turns": 8,
+    "output_tokens": 512,
+    "post_agent_timeout_ms": 30000,
+    "task_timeout_ms": 300000,
+    "tool_calls": 12,
+    "tool_timeout_ms": 5000,
+    "transient_retries": 1,
+    "verification_calls": 2,
+    "verification_operation_ms": 5000,
+    "verification_retries": 0
+  },
+  "expected_state": {
+    "allowed_changed_tables": [],
+    "kind": "read_only",
+    "record_table": "projects",
+    "required_record_ids": [
+      "PRJ-9C2E"
+    ]
+  },
+  "final_answer_rule": "read_result_ids",
+  "fixture_id": "fictional-billing-dev",
+  "fixture_version": "1",
+  "permitted_tools": [
+    "billing_list_customers",
+    "billing_list_items",
+    "billing_get_customer",
+    "billing_list_projects",
+    "billing_get_project",
+    "billing_list_timesheets",
+    "billing_get_timesheet",
+    "billing_list_invoices",
+    "billing_get_invoice"
+  ],
+  "principal_id": "billing-reader",
+  "prompt": "Find the ID of the active project of the customer Juniper Lantern Workshop. Return only the matching project ID; make no changes.",
+  "relevant_tool_ids": [
+    "billing_list_customers",
+    "billing_get_customer",
+    "billing_list_projects",
+    "billing_get_project"
+  ],
+  "required_tool_ids": [],
+  "schema_version": 1,
+  "split": "held_out",
+  "task_id": "workshop-project-id-alt-j",
+  "task_version": "1"
+}

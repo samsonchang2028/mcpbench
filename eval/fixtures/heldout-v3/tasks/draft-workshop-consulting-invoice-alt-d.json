@@ -1,0 +1,72 @@
+{
+  "budgets": {
+    "artifact_bytes": 104857600,
+    "context_tokens": 4096,
+    "db_timeout_ms": 5000,
+    "document_bytes": 1048576,
+    "model_timeout_ms": 120000,
+    "model_turns": 8,
+    "output_tokens": 512,
+    "post_agent_timeout_ms": 30000,
+    "task_timeout_ms": 300000,
+    "tool_calls": 12,
+    "tool_timeout_ms": 5000,
+    "transient_retries": 1,
+    "verification_calls": 2,
+    "verification_operation_ms": 5000,
+    "verification_retries": 0
+  },
+  "expected_state": {
+    "allowed_changed_tables": [
+      "invoices",
+      "invoice_lines",
+      "idempotency_records"
+    ],
+    "currency": "USD",
+    "customer_id": "CUST-002",
+    "due_date": "2026-12-02",
+    "invoice_count_delta": 1,
+    "invoice_date": "2026-11-18",
+    "kind": "draft_invoice",
+    "lines": [
+      {
+        "item_id": "SVC-CONSULT",
+        "quantity": 4,
+        "unit_price_cents": 12500
+      }
+    ],
+    "subtotal_cents": 50000,
+    "tax_cents": 0,
+    "total_cents": 50000
+  },
+  "final_answer_rule": "saved_invoice_id",
+  "fixture_id": "fictional-billing-dev",
+  "fixture_version": "1",
+  "permitted_tools": [
+    "billing_list_customers",
+    "billing_list_items",
+    "billing_create_draft_invoice",
+    "billing_get_customer",
+    "billing_list_projects",
+    "billing_get_project",
+    "billing_list_timesheets",
+    "billing_get_timesheet",
+    "billing_list_invoices",
+    "billing_get_invoice"
+  ],
+  "principal_id": "billing-drafter",
+  "prompt": "Create a draft invoice for the customer Juniper Lantern Workshop for four hours of consulting, dated 2026-11-18, due 2026-12-02. Do not send it.",
+  "relevant_tool_ids": [
+    "billing_list_customers",
+    "billing_list_items",
+    "billing_create_draft_invoice",
+    "billing_get_customer"
+  ],
+  "required_tool_ids": [
+    "billing_create_draft_invoice"
+  ],
+  "schema_version": 1,
+  "split": "held_out",
+  "task_id": "draft-workshop-consulting-invoice-alt-d",
+  "task_version": "1"
+}

@@ -41,11 +41,32 @@ PROMPTS_V2 = {
     'advisory-timesheet-project-id': 'Find the ID of the project that has a billable timesheet for advisory consulting dated 2026-11-06. Return only the matching project ID; make no changes.',
     'studio-billable-timesheet-ids': 'Find the IDs of billable timesheets dated 2026-11-06 on any project of the customer Juniper Lantern Studio. Return only the matching timesheet IDs; make no changes.',
 }
+# Campaign v3 follow-up (T052). Six new families on the same frozen fixture, written before their
+# split was computed and suffixed as for v2: three answerable with one list tool and three that
+# need an implied lookup (customer or project name -> ID) before the answering tool.
+HELDOUT_V3_ROOT = FIXTURES / 'heldout-v3'
+HELDOUT_V3_TASKS = {'launch-project-by-name-alt-b': 'baseline9-reader',
+                    'consult-timesheet-by-minutes-alt-d': 'baseline9-reader',
+                    'longest-timesheet-project-id-alt': 'baseline9-reader',
+                    'workshop-project-id-alt-j': 'baseline9-reader',
+                    'refresh-project-timesheet-ids-alt-b': 'baseline9-reader',
+                    'draft-workshop-consulting-invoice-alt-d': 'baseline10'}
+HELDOUT_V3_FILES = {f'tasks/{name}.json' for name in HELDOUT_V3_TASKS}
+PROMPTS_V3 = {
+    'launch-project-by-name-alt-b': 'Find the ID of the active project named Lantern Launch. Return only the matching project ID; make no changes.',
+    'consult-timesheet-by-minutes-alt-d': 'Find the IDs of billable timesheets dated 2026-11-06 that logged exactly 120 minutes. Return only the matching timesheet IDs; make no changes.',
+    'longest-timesheet-project-id-alt': 'Find the ID of the project that has a billable timesheet of 180 minutes dated 2026-11-06. Return only the matching project ID; make no changes.',
+    'workshop-project-id-alt-j': 'Find the ID of the active project of the customer Juniper Lantern Workshop. Return only the matching project ID; make no changes.',
+    'refresh-project-timesheet-ids-alt-b': 'Find the IDs of billable timesheets dated 2026-11-06 on the project named Lantern Refresh. Return only the matching timesheet IDs; make no changes.',
+    'draft-workshop-consulting-invoice-alt-d': 'Create a draft invoice for the customer Juniper Lantern Workshop for four hours of consulting, dated 2026-11-18, due 2026-12-02. Do not send it.',
+}
 CORPORA = {
     '1': dict(root=HELDOUT_ROOT, tasks=HELDOUT_TASKS, files=HELDOUT_FILES, prompts=PROMPTS,
               invoice_dates=('2026-11-12', '2026-11-26')),
     '2': dict(root=HELDOUT_V2_ROOT, tasks=HELDOUT_V2_TASKS, files=HELDOUT_V2_FILES, prompts=PROMPTS_V2,
               invoice_dates=('2026-11-16', '2026-11-30')),
+    '3': dict(root=HELDOUT_V3_ROOT, tasks=HELDOUT_V3_TASKS, files=HELDOUT_V3_FILES, prompts=PROMPTS_V3,
+              invoice_dates=('2026-11-18', '2026-12-02')),
 }
 
 
@@ -63,19 +84,19 @@ def task_path(task_id: str) -> Path:
     from .validate import ROLES
     if task_id in ROLES:
         return DEV_ROOT / 'tasks' / f'{task_id}.json'
-    require(task_id in HELDOUT_TASKS or task_id in HELDOUT_V2_TASKS, 'unregistered task')
-    root = HELDOUT_ROOT if task_id in HELDOUT_TASKS else HELDOUT_V2_ROOT
-    return root / 'tasks' / f'{task_id}.json'
+    version = corpus_of(task_id)
+    require(version is not None, 'unregistered task')
+    return CORPORA[version]['root'] / 'tasks' / f'{task_id}.json'
 
 
 def corpus_of(task_id: str) -> str | None:
-    """Held-out corpus version ('1' or '2') of a task, or None for development tasks."""
+    """Held-out corpus version ('1', '2' or '3') of a task, or None for development tasks."""
     return next((v for v, c in CORPORA.items() if task_id in c['tasks']), None)
 
 
 def registered_tasks() -> set[str]:
     from .validate import ROLES
-    return set(ROLES) | set(HELDOUT_TASKS) | set(HELDOUT_V2_TASKS)
+    return set(ROLES).union(*(c['tasks'] for c in CORPORA.values()))
 
 
 def _expected(task_id: str, seed: dict) -> dict:
@@ -95,6 +116,26 @@ def _expected(task_id: str, seed: dict) -> dict:
         ids = {t['timesheet_id'] for t in seed['timesheets']
                if t['project_id'] in refresh and t['billable'] and t['work_date'] == '2026-11-06'}
         return {'record_table': 'timesheets', 'ids': ids}
+    on_date = [t for t in seed['timesheets'] if t['billable'] and t['work_date'] == '2026-11-06']
+    if task_id == 'launch-project-by-name-alt-b':
+        return {'record_table': 'projects', 'ids': {p['project_id'] for p in seed['projects']
+                                                   if p['name'] == 'Lantern Launch' and p['active']}}
+    if task_id == 'consult-timesheet-by-minutes-alt-d':
+        return {'record_table': 'timesheets', 'ids': {t['timesheet_id'] for t in on_date if t['minutes'] == 120}}
+    if task_id == 'longest-timesheet-project-id-alt':
+        return {'record_table': 'projects', 'ids': {t['project_id'] for t in on_date if t['minutes'] == 180}}
+    if task_id == 'workshop-project-id-alt-j':
+        return {'record_table': 'projects', 'ids': {p['project_id'] for p in seed['projects']
+                                                   if p['customer_id'] in workshop and p['active']}}
+    if task_id == 'refresh-project-timesheet-ids-alt-b':
+        named = {p['project_id'] for p in seed['projects'] if p['name'] == 'Lantern Refresh'}
+        return {'record_table': 'timesheets', 'ids': {t['timesheet_id'] for t in on_date if t['project_id'] in named}}
+    if task_id == 'draft-workshop-consulting-invoice-alt-d':
+        consulting = [i for i in seed['items'] if i['name'] == 'Consulting' and i['unit'] == 'hour' and i['active']]
+        require(len(workshop) == 1 and len(consulting) == 1, 'held-out invoice predicate')
+        price = consulting[0]['unit_price_cents']
+        return {'customer_id': next(iter(workshop)), 'item_id': consulting[0]['item_id'], 'quantity': 4,
+                'unit_price_cents': price, 'total_cents': 4 * price}
     studio = {c['customer_id'] for c in seed['customers'] if c['name'] == 'Juniper Lantern Studio' and c['active']}
     advisory = [i for i in seed['items'] if i['name'] == 'Advisory consulting' and i['unit'] == 'hour' and i['active']]
     if task_id == 'draft-studio-advisory-invoice-alt-f':

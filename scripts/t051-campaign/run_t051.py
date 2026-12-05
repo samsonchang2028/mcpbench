@@ -203,7 +203,7 @@ def reconcile(run_id):
 
 def launch(row, *, runner=run, log=print):
     cfg = dataclasses.replace(BASE, task_id=row['task_id'], retrieval=row['selection'],
-                              admit_scope=f"T051 {row['order_index']}: {row['strategy']}/{row['catalog_size']}/k{row['k']}/{row['task_id']}",
+                              admit_scope=f"{CAMPAIGN_ID} {row['order_index']}: {row['strategy']}/{row['catalog_size']}/k{row['k']}/{row['task_id']}",
                               planned_run=dict(run_id=row['run_id'], attempt_id=row['attempt_id']))
     code = runner(cfg)
     log(json.dumps(dict(order=row['order_index'], run_id=row['run_id'], strategy=row['strategy'], size=row['catalog_size'],

@@ -200,3 +200,81 @@ canonical hash `77172ac8d70f2e7a23cb521e58c3d0bc4dc7592dd58ba4ec23d2cae03e0e5784
   verifier (it is skipped when the original fails), so they carry no verifier cost. The
   analysis was rerun unchanged (`artifacts/analysis/t051-v2-20261204-0616-regrade-bug087/`); the
   original export and analysis are kept. The corrected export is the primary result.
+
+## Addendum B — T052 follow-up (2026-12-04, registered before any v3 index or attempt)
+
+**Why.** The BUG-087-corrected T051 result (full context 27/27; ranked strategies 42–48 %) rests
+on three tasks, and its only discriminating task was decided by whether retrieval exposed one
+tool (`billing_list_customers`). Outcomes were deterministic at temperature 0. T052 is a narrow
+test of that **exposure mechanism** on six more prompts: does ranked retrieval fail exactly when
+no sufficient tool set is exposed, and does full context solve every task? It is not a test of
+generalization to new data: the frozen fixture has two rows per table, so every task reuses the
+same records.
+
+**Tasks (held-out corpus v3).** Written before their split was computed and suffixed as for v2.
+No embedding, retrieval or exposure computation was run on any v3 prompt before this addendum.
+Disclosure: four families paraphrase earlier tasks with the same answers —
+`launch-project-by-name` ≈ development `baseline-project`; `workshop-project-id` ≈ v1
+`customer-project-id`; `refresh-project-timesheet-ids` ≈ v1 `find-advisory-timesheet`;
+`draft-workshop-consulting-invoice` ≈ v1 `draft-workshop-invoice` (v1 held-out tasks are
+development-only since campaign v2). Their prompts differ, and retrieval selects on prompt text.
+
+A task's **sufficient sets** (frozen) are the real-tool sets with which it can be answered given
+the tool schemas (`list_projects` returns customer IDs, `list_timesheets` returns project IDs
+but not names); the first set is the direct route. They are the routes registered in advance and
+may not be exhaustive: an H2 violation is decided by the tool path the attempt actually used, not
+by the sets alone.
+
+| Task | Kind | Sufficient sets | Answer |
+|---|---|---|---|
+| `launch-project-by-name-alt-b` | direct: one list tool | {list_projects}; {list_timesheets, get_project} | PRJ-7F3A |
+| `consult-timesheet-by-minutes-alt-d` | direct: one list tool | {list_timesheets} | TS-8B4D |
+| `longest-timesheet-project-id-alt` | direct: one list tool | {list_timesheets} | PRJ-9C2E |
+| `workshop-project-id-alt-j` | implied lookup | {list_customers, list_projects}; {get_customer, list_projects}; {list_timesheets, get_project, get_customer} | PRJ-9C2E |
+| `refresh-project-timesheet-ids-alt-b` | implied lookup | {list_projects, list_timesheets}; {get_project, list_timesheets} | TS-2E9A |
+| `draft-workshop-consulting-invoice-alt-d` | implied lookup + write | {create_draft_invoice, list_customers, list_items}; {create_draft_invoice, get_customer, list_items, list_projects}; {create_draft_invoice, get_customer, get_project, list_items, list_timesheets} | CUST-002, 4 × SVC-CONSULT = 50000 |
+
+Task file SHA-256 (the catalog-build held-out gate admits exactly these):
+
+| File | SHA-256 |
+|---|---|
+| `eval/fixtures/heldout-v3/tasks/consult-timesheet-by-minutes-alt-d.json` | `b002ea7376e093a6172660704b04c09257ca5d6f9746482a587b786577323995` |
+| `eval/fixtures/heldout-v3/tasks/draft-workshop-consulting-invoice-alt-d.json` | `a3cc7a3d1c030160078dd6c594f366fd83c3616d2c661361c5cb0a550292b8d1` |
+| `eval/fixtures/heldout-v3/tasks/launch-project-by-name-alt-b.json` | `ce9b43b2753ccf2fa07bf0c8be7d515b287fb569aad00b05610550900f23deb0` |
+| `eval/fixtures/heldout-v3/tasks/longest-timesheet-project-id-alt.json` | `da6c068241dcf0e6eddacafce5bb152f075818f7dbd28a53d6c13c9916952d36` |
+| `eval/fixtures/heldout-v3/tasks/refresh-project-timesheet-ids-alt-b.json` | `8a19884ad66b00f751fb1ea771120a749974139ec63fff8b437478facbe5fb90` |
+| `eval/fixtures/heldout-v3/tasks/workshop-project-id-alt-j.json` | `b4e3daf337b100a5408bd16719cb3cf6e6b666102716e2483f906a5fc44f32d0` |
+
+**Design.** Catalog v2 at 1000 tools only; `full_context`, `semantic_top_k` k = 10 and
+`hierarchical` k = 10 (the best ranked settings in T051); 6 tasks × 3 = 18 attempts
+`run-t052-001…018`, one repetition shuffled with `random.Random(20261204 + 1)`; profile P2,
+budgets, grader (with the BUG-087 fix), ledger and settlement exactly as T051. Runner
+`scripts/t051-campaign/run_t052.py`.
+
+**T052 index (new files only; every T051 file stays byte-identical).** With
+TASKS="eval/fixtures/v1/tasks/*.json,contracts/v1/*task*.example.json,eval/fixtures/heldout-v2/tasks/*.json,eval/fixtures/heldout-v3/tasks/*.json"
+and GATE="--protocol mcpbench-retrieval-v2 --tasks $TASKS --held-out-after docs/benchmark/PREREGISTRATION-v2.md":
+`catalog-build embed-inputs --catalog catalog/scaled-v2/1000.snapshot.json $GATE --out artifacts/private/t052-build/1000.embed-inputs.json`;
+`python -m tools.embedder.build --inputs artifacts/private/t052-build/1000.embed-inputs.json --out catalog/scaled-v2/1000.t052.prod-vectors.json`;
+`catalog-build build --catalog catalog/scaled-v2/1000.snapshot.json --embedder prod --vectors catalog/scaled-v2/1000.t052.prod-vectors.json --out catalog/scaled-v2/1000.t052.prod-index.json --manifest catalog/scaled-v2/1000.t052.prod-index.manifest.json $GATE`;
+then `catalog-build verify` on that index and manifest with the same flags. Every tool vector,
+development query vector and held-out v2 query vector must equal `1000.prod-vectors.json`
+(T051) exactly; exactly six v3 query vectors are added. The index hash goes in Addendum B2.
+
+**Hypotheses (from the T051 audit).** H1: full context solves all six tasks. H2: a ranked attempt
+succeeds if and only if at least one sufficient set is fully exposed (H2 is also tabulated by
+the tool path the attempt actually used). H3: ranked strategies match full context on the
+direct one-tool tasks and fall behind only where no sufficient set is exposed.
+
+**Predictions (Addendum B2, before any attempt).** `scripts/t052-exposure` runs the production
+selectors over the T052 index. For `semantic_top_k` it is the exact production selection; the
+prediction is "pass" if a sufficient set is exposed, else "fail". `hierarchical` routing is a
+model call, so its exposure is reported conditional on the router naming the domains of the
+direct sufficient set.
+
+**Analysis.** Descriptive only (6 tasks, one repetition; no significance claims): a task-level
+table of outcome, exposure of each sufficient set, the tool path used, failure code, prompt
+tokens and wall time; counts of H2 agreements and violations; predictions versus outcomes. The
+standard `python -m analysis run --protocol contracts/retrieval/v2/protocol.json --seed 20261126
+--resamples 10000` output is also produced. Comparison-invalid rows are reported with their cause;
+agent timeouts are additionally reported as failures in a sensitivity line.
