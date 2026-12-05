@@ -1,0 +1,4152 @@
+{
+  "admission_artifact": "artifacts/admission/embedder-20261120-02.json (orchestrator checkout; ignored by Git)",
+  "bm25": {
+    "b_milli": 750,
+    "idf": "ln_1_plus_n_minus_df_plus_half_over_df_plus_half",
+    "k1_milli": 1200
+  },
+  "build_limits": {
+    "max_dims": 4096,
+    "max_schema_bytes": 65536,
+    "max_tools": 1000
+  },
+  "catalog_id": "billing-breadth-1000",
+  "catalog_sha256": "a612741118a09ad39faf0ef34c60100c9cd2298b46f627a2e89f0840c6d7de01",
+  "catalog_version": "2",
+  "domains": [
+    "analytics",
+    "assets",
+    "calendar",
+    "contacts",
+    "customers",
+    "documents",
+    "expenses",
+    "hr_directory",
+    "inventory",
+    "invoices",
+    "issues",
+    "items",
+    "knowledge_base",
+    "marketing",
+    "messaging",
+    "projects",
+    "shipping",
+    "support_tickets",
+    "surveys",
+    "timesheets"
+  ],
+  "embedder": {
+    "model_id": "sentence-transformers/all-MiniLM-L6-v2",
+    "version": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "dimension": 384,
+    "normalization": "l2",
+    "config_sha256": "bfefeccb7abaadf81c859321491b344c269e3739f62abfe400481a2fc5afaba5"
+  },
+  "embedder_config_sha256": "bfefeccb7abaadf81c859321491b344c269e3739f62abfe400481a2fc5afaba5",
+  "embedder_use": "production_precomputed_lookup",
+  "held_out_queries": "included: held-out v2 query vectors added after docs/benchmark/PREREGISTRATION-v2.md was published, for held-out task files registered there by sha256",
+  "index_bytes": 4576846,
+  "index_file": "catalog/scaled-v2/1000.t052.prod-index.json",
+  "index_format": "mcpbench-index-v1-query-vectors",
+  "index_sha256": "24ce7df0822d08d9f25e73f762b2a679b0adb5c367da8178b73a7d8c26b99ca9",
+  "inputs_sha256": "56bcf9c1831e985024ae8b42d733acd8c9e81c2ca43393e9a47d895164cd3baa",
+  "kind": "mcpbench.index-manifest",
+  "memory_measurement": "UNRUN: T028 requires index memory measured after fresh T007 admission",
+  "notice": "Built with the pinned production embedder sentence-transformers/all-MiniLM-L6-v2 (revision and file hashes in internal/retrieval/embed/production.json). Tool and query vectors were precomputed offline by tools/embedder; the Go agent only looks query vectors up by SHA-256 and any unseen query fails as index_stale with no fallback.",
+  "permissions_in_index": false,
+  "protocol_id": "mcpbench-retrieval-v2",
+  "queries": [
+    {
+      "query_sha256": "09ebfa26aef330fc942da8be63953ba244eec8896d47ef1d9abf9d9d98d92825",
+      "task_ids": [
+        "baseline-invoice",
+        "draft-invoice-001",
+        "smoke-invoice"
+      ]
+    },
+    {
+      "query_sha256": "39a47f9388efef4ba28bc920e582d9ce40227047425a7174fdd16ebf137b8120",
+      "task_ids": [
+        "consult-timesheet-by-minutes-alt-d"
+      ]
+    },
+    {
+      "query_sha256": "3b583044178001d84cc07921b889a86eecba3fb7c13badbd5cc09f413d9cab64",
+      "task_ids": [
+        "read-project-001"
+      ]
+    },
+    {
+      "query_sha256": "3c0155ec3cea6cdcd1514a487d5f2fb17e9b6929e9d4b9483c0215d7192f0d4c",
+      "task_ids": [
+        "refresh-project-timesheet-ids-alt-b"
+      ]
+    },
+    {
+      "query_sha256": "5b58b800bd89754d68e12f35d23b322a92ca1dc78219ac6c34c44d8c3aa6f7f0",
+      "task_ids": [
+        "workshop-project-id-alt-j"
+      ]
+    },
+    {
+      "query_sha256": "86bbb903073c44fee9569f74bc59eb9452feaa6bb27517cdd399f90dbda2935f",
+      "task_ids": [
+        "studio-billable-timesheet-ids"
+      ]
+    },
+    {
+      "query_sha256": "9903d5ccc8326246a356e51a765f8d299d719a106b219f8649fa629cee5f7c54",
+      "task_ids": [
+        "longest-timesheet-project-id-alt"
+      ]
+    },
+    {
+      "query_sha256": "a6e04ded3babc76ee3cb1c0e8a16937e6c3dd34aa670b480ac0dc6814c8fcfec",
+      "task_ids": [
+        "draft-workshop-consulting-invoice-alt-d"
+      ]
+    },
+    {
+      "query_sha256": "a8abacf9943ae8007579e3facef5735da328651515ec0e5637667107fc72e58a",
+      "task_ids": [
+        "launch-project-by-name-alt-b"
+      ]
+    },
+    {
+      "query_sha256": "bf4d13f296830a4048878d311a1493017dd03d4b38c6ebe98b52053d353d2821",
+      "task_ids": [
+        "baseline-time"
+      ]
+    },
+    {
+      "query_sha256": "d58887ac1a4fc9ded30f479a9893b4f595432479bb98d2a2ce200834cae08d21",
+      "task_ids": [
+        "baseline-project"
+      ]
+    },
+    {
+      "query_sha256": "df9528c647bba55f5eee806bca8924b20d29b9ab0b1a1209fc17029e271e9432",
+      "task_ids": [
+        "advisory-timesheet-project-id"
+      ]
+    },
+    {
+      "query_sha256": "fedffa23e77284761d1a4c83ed803fad7b67812a93162f66c0e2b92f2c2b1a76",
+      "task_ids": [
+        "draft-studio-advisory-invoice-alt-f"
+      ]
+    }
+  ],
+  "schema_sha256": "12a0353cb97eb1bdfab779de90a98a97b2616ef95d8b16a698c559bf8face223",
+  "schema_version": 1,
+  "semantic_findings": true,
+  "snapshot_file": "catalog/scaled-v2/1000.snapshot.json",
+  "snapshot_sha256": "2ad1a13437c4007a1eaeafca36dab4ac32a5383a769bc7b19cca464d54b15eba",
+  "tokenizer": "mcpbench-lex-v1",
+  "tool_schemas": [
+    {
+      "id": "acct_browse_customer_addresses_archived",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "acct_fetch_customer_tags_archived",
+      "input_schema_sha256": "a35c1ede8dedeb98c4b6c591a44ab162a9859e8ac5b67777173a5a2df55f1da1"
+    },
+    {
+      "id": "acct_find_item_categories_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "acct_list_draft_invoice_v2",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "addr_count_contact_groups_recent",
+      "input_schema_sha256": "a810e6dc46a7e5a6ea3cb1af48b0b0bb766b19fa355764ce2b19b48f5ca5169c"
+    },
+    {
+      "id": "addr_describe_contact_groups_shared",
+      "input_schema_sha256": "ab16e834b727d26afb138e52ee94c867f2c2a7a6ecb18aea506e55d13ccfa572"
+    },
+    {
+      "id": "addr_export_postal_addresses_by_status",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "addr_fetch_birthdays_recent",
+      "input_schema_sha256": "ab16e834b727d26afb138e52ee94c867f2c2a7a6ecb18aea506e55d13ccfa572"
+    },
+    {
+      "id": "addr_find_contact_groups_shared",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "addr_find_phone_numbers_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "addr_get_vcards_by_date",
+      "input_schema_sha256": "44af14c9741ea6c80d38ea55dc04920a8bfa56091a5bb2826b64970f69628e7f"
+    },
+    {
+      "id": "addr_list_vcards_by_date",
+      "input_schema_sha256": "9f961cd78bb98a3a652c1a78c86ef2bd2034a9af968bd127133663a290f80e36"
+    },
+    {
+      "id": "addr_lookup_email_addresses_by_date",
+      "input_schema_sha256": "44af14c9741ea6c80d38ea55dc04920a8bfa56091a5bb2826b64970f69628e7f"
+    },
+    {
+      "id": "addr_preview_postal_addresses_by_date",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "addr_search_birthdays_archived",
+      "input_schema_sha256": "3130350c506b12f4d9a44b881b6be6bc5c1d085771049ca0e4a04f0c8fe1f42a"
+    },
+    {
+      "id": "addr_search_contact_groups_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "addr_search_contacts_recent",
+      "input_schema_sha256": "3130350c506b12f4d9a44b881b6be6bc5c1d085771049ca0e4a04f0c8fe1f42a"
+    },
+    {
+      "id": "addr_search_vcards_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "agenda_browse_events_archived",
+      "input_schema_sha256": "bb928dae68d35658090666bb9092f057f3e8f641d1fbe10d587cf1ca6ba46fe2"
+    },
+    {
+      "id": "agenda_browse_reminders",
+      "input_schema_sha256": "2ef80306a389d4e12c6c079fe6e6e909770a33cde70d6e31b5abab5f2017cdb9"
+    },
+    {
+      "id": "agenda_count_availability_by_status",
+      "input_schema_sha256": "850bfb45f0a02cc8cc9761df62ac207ff488aaab877982e372a213b423bf8faf"
+    },
+    {
+      "id": "agenda_count_events_by_status",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "agenda_count_recurrences_archived",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "agenda_export_bookings_shared",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "agenda_export_meetings",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "agenda_fetch_events_recent",
+      "input_schema_sha256": "b9b3f7a9a3fba3f912691627ce50f4002116326b3da74db926fdbd6dd8e0137c"
+    },
+    {
+      "id": "agenda_find_availability_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "agenda_list_rooms",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "agenda_lookup_events_by_date",
+      "input_schema_sha256": "c059d5ab413e161fe50d5391551fb23233b81fde7d5479956452d37009252934"
+    },
+    {
+      "id": "agenda_lookup_recurrences_by_date",
+      "input_schema_sha256": "c059d5ab413e161fe50d5391551fb23233b81fde7d5479956452d37009252934"
+    },
+    {
+      "id": "agenda_search_availability_archived",
+      "input_schema_sha256": "450167b8241c4651599013d43f30cd2dc433d60c6fdc73c8c8ca42002debdfef"
+    },
+    {
+      "id": "agenda_search_rooms_by_date",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "agenda_summarize_events_shared",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "agile_browse_issues",
+      "input_schema_sha256": "bcf5afb832b08909a64f5b27d39aa9e536798b982ac7f24aa4ad9abf2497089b"
+    },
+    {
+      "id": "agile_count_boards_recent",
+      "input_schema_sha256": "6d53e870880ba50863f300ebe2a7c624dc0e4e67d569b4c14fa807b296a7a53a"
+    },
+    {
+      "id": "agile_fetch_bug_reports_recent",
+      "input_schema_sha256": "473a43aa5e24b4accfd9afe97ac207a7427c3bc37df254f40fc37db83d10bc3d"
+    },
+    {
+      "id": "agile_fetch_issue_comments_shared",
+      "input_schema_sha256": "473a43aa5e24b4accfd9afe97ac207a7427c3bc37df254f40fc37db83d10bc3d"
+    },
+    {
+      "id": "agile_fetch_releases_shared",
+      "input_schema_sha256": "ed2cfa30c32fb7049d4a949f1f2dac0971277f4a29a61ed4f661fbe724fffc1e"
+    },
+    {
+      "id": "agile_find_releases_shared",
+      "input_schema_sha256": "675e17f13f28c39f6e0f839f4dbd51030a39bfccfed74315790bdd0d1aeff8f5"
+    },
+    {
+      "id": "agile_find_sprints_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "agile_get_issue_comments_by_status",
+      "input_schema_sha256": "ed2cfa30c32fb7049d4a949f1f2dac0971277f4a29a61ed4f661fbe724fffc1e"
+    },
+    {
+      "id": "agile_lookup_bug_reports_archived",
+      "input_schema_sha256": "473a43aa5e24b4accfd9afe97ac207a7427c3bc37df254f40fc37db83d10bc3d"
+    },
+    {
+      "id": "agile_lookup_bug_reports_by_date",
+      "input_schema_sha256": "473a43aa5e24b4accfd9afe97ac207a7427c3bc37df254f40fc37db83d10bc3d"
+    },
+    {
+      "id": "agile_lookup_issues",
+      "input_schema_sha256": "ed2cfa30c32fb7049d4a949f1f2dac0971277f4a29a61ed4f661fbe724fffc1e"
+    },
+    {
+      "id": "agile_lookup_releases",
+      "input_schema_sha256": "473a43aa5e24b4accfd9afe97ac207a7427c3bc37df254f40fc37db83d10bc3d"
+    },
+    {
+      "id": "agile_lookup_sprints_archived",
+      "input_schema_sha256": "ed2cfa30c32fb7049d4a949f1f2dac0971277f4a29a61ed4f661fbe724fffc1e"
+    },
+    {
+      "id": "agile_preview_boards",
+      "input_schema_sha256": "89ea84e3c275f4af222486d3dbfa8798ff1fc6530e868e34a821393db2a70c57"
+    },
+    {
+      "id": "agile_preview_bug_reports",
+      "input_schema_sha256": "bcf5afb832b08909a64f5b27d39aa9e536798b982ac7f24aa4ad9abf2497089b"
+    },
+    {
+      "id": "agile_preview_workflows_by_date",
+      "input_schema_sha256": "89ea84e3c275f4af222486d3dbfa8798ff1fc6530e868e34a821393db2a70c57"
+    },
+    {
+      "id": "agile_search_bug_reports",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "agile_summarize_bug_reports_by_date",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "agile_summarize_issue_comments_recent",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "agile_summarize_issues_by_status",
+      "input_schema_sha256": "89ea84e3c275f4af222486d3dbfa8798ff1fc6530e868e34a821393db2a70c57"
+    },
+    {
+      "id": "agile_summarize_releases_by_status",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "agile_summarize_sprints",
+      "input_schema_sha256": "89ea84e3c275f4af222486d3dbfa8798ff1fc6530e868e34a821393db2a70c57"
+    },
+    {
+      "id": "agile_summarize_sprints_by_date",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "analytics_browse_charts_by_status",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "analytics_browse_metrics_by_date",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "analytics_describe_cohorts_archived",
+      "input_schema_sha256": "b5b86812198cfdd9668d0df9161d551cc1318d5ff47455506e3f18bdaf51c7e2"
+    },
+    {
+      "id": "analytics_export_segments",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "analytics_fetch_funnels_recent",
+      "input_schema_sha256": "b5b86812198cfdd9668d0df9161d551cc1318d5ff47455506e3f18bdaf51c7e2"
+    },
+    {
+      "id": "analytics_get_funnels_archived",
+      "input_schema_sha256": "b5b86812198cfdd9668d0df9161d551cc1318d5ff47455506e3f18bdaf51c7e2"
+    },
+    {
+      "id": "analytics_get_funnels_by_date",
+      "input_schema_sha256": "b5b86812198cfdd9668d0df9161d551cc1318d5ff47455506e3f18bdaf51c7e2"
+    },
+    {
+      "id": "analytics_list_metrics_by_status",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "analytics_lookup_charts_archived",
+      "input_schema_sha256": "a48cae1233cd3f24ef916a66b4caf8e692cd43113ad4dc04742f755c7d86b6d1"
+    },
+    {
+      "id": "analytics_lookup_dashboards_shared",
+      "input_schema_sha256": "a48cae1233cd3f24ef916a66b4caf8e692cd43113ad4dc04742f755c7d86b6d1"
+    },
+    {
+      "id": "analytics_lookup_metrics_recent",
+      "input_schema_sha256": "a48cae1233cd3f24ef916a66b4caf8e692cd43113ad4dc04742f755c7d86b6d1"
+    },
+    {
+      "id": "analytics_preview_dashboards_by_status",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "analytics_preview_metrics_recent",
+      "input_schema_sha256": "ae786d9c77cbc10cac0a1b2732825e3e02e5a43ed8b489b8fbfa30c012ea5287"
+    },
+    {
+      "id": "analytics_preview_segments_by_status",
+      "input_schema_sha256": "ae786d9c77cbc10cac0a1b2732825e3e02e5a43ed8b489b8fbfa30c012ea5287"
+    },
+    {
+      "id": "analytics_search_metrics",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "analytics_summarize_events",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "assets_fetch_asset_tags_shared",
+      "input_schema_sha256": "776074c761e98f6edb9d34f0308941355a44c48caa5d306c316f24d57c421876"
+    },
+    {
+      "id": "assets_find_asset_tags_by_status",
+      "input_schema_sha256": "42b3bd12ef48a8605fa288f2fd68d1148d00c59bb08326be138bcdee2a82a736"
+    },
+    {
+      "id": "assets_find_checkouts_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "assets_list_assets_shared",
+      "input_schema_sha256": "625f5ceca7b5768060cabc106af3d30e8d65658a97eaea63fa71092ed9a02710"
+    },
+    {
+      "id": "assets_list_devices_archived",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "assets_list_laptops_archived",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "assets_lookup_assets_shared",
+      "input_schema_sha256": "776074c761e98f6edb9d34f0308941355a44c48caa5d306c316f24d57c421876"
+    },
+    {
+      "id": "assets_preview_licenses_by_date",
+      "input_schema_sha256": "5f9854f0a214a676f8fed6216fbc814bbbe885f22b63d28c433525d3c6c58e94"
+    },
+    {
+      "id": "assets_search_maintenance_logs",
+      "input_schema_sha256": "42b3bd12ef48a8605fa288f2fd68d1148d00c59bb08326be138bcdee2a82a736"
+    },
+    {
+      "id": "assets_summarize_checkouts",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "assets_summarize_warranties",
+      "input_schema_sha256": "5f9854f0a214a676f8fed6216fbc814bbbe885f22b63d28c433525d3c6c58e94"
+    },
+    {
+      "id": "bi_browse_cohorts_by_date",
+      "input_schema_sha256": "9f2a1740548db63de9afbb576c94e560f0833d98d32b645a7863cb9504b6ffb8"
+    },
+    {
+      "id": "bi_browse_metrics_by_date",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "bi_describe_events_archived",
+      "input_schema_sha256": "b5b86812198cfdd9668d0df9161d551cc1318d5ff47455506e3f18bdaf51c7e2"
+    },
+    {
+      "id": "bi_export_metrics_shared",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "bi_fetch_dashboards_by_status",
+      "input_schema_sha256": "b5b86812198cfdd9668d0df9161d551cc1318d5ff47455506e3f18bdaf51c7e2"
+    },
+    {
+      "id": "bi_get_segments",
+      "input_schema_sha256": "b5b86812198cfdd9668d0df9161d551cc1318d5ff47455506e3f18bdaf51c7e2"
+    },
+    {
+      "id": "bi_get_segments_by_status",
+      "input_schema_sha256": "a48cae1233cd3f24ef916a66b4caf8e692cd43113ad4dc04742f755c7d86b6d1"
+    },
+    {
+      "id": "bi_list_cohorts_archived",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "bi_lookup_cohorts_by_status",
+      "input_schema_sha256": "a48cae1233cd3f24ef916a66b4caf8e692cd43113ad4dc04742f755c7d86b6d1"
+    },
+    {
+      "id": "bi_lookup_events_by_status",
+      "input_schema_sha256": "b5b86812198cfdd9668d0df9161d551cc1318d5ff47455506e3f18bdaf51c7e2"
+    },
+    {
+      "id": "bi_lookup_page_views_shared",
+      "input_schema_sha256": "b5b86812198cfdd9668d0df9161d551cc1318d5ff47455506e3f18bdaf51c7e2"
+    },
+    {
+      "id": "bi_search_segments_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "billing_create_draft_invoice",
+      "input_schema_sha256": "c48fecf59e6add3e07bc0e6372a3905276558c703870c4dcab7f0c48d6b19754"
+    },
+    {
+      "id": "billing_create_invoice_draft",
+      "input_schema_sha256": "8a8469d09e8d7a76b0fe132330bd49ae7bae9c23b7896fb130367dfe23f0ba41"
+    },
+    {
+      "id": "billing_describe_project_notes_by_date",
+      "input_schema_sha256": "5910b8076e47ec19a2d908cee04238ce069f87efbcdb68b1c933075eb6e6a252"
+    },
+    {
+      "id": "billing_export_invoice_history_by_status",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "billing_export_item_categories_archived",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "billing_export_item_categories_v2",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "billing_export_price_list_legacy",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "billing_export_project_notes_recent",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "billing_find_timesheet_periods_v2",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "billing_get_customer",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "billing_get_customer_profile",
+      "input_schema_sha256": "a35c1ede8dedeb98c4b6c591a44ab162a9859e8ac5b67777173a5a2df55f1da1"
+    },
+    {
+      "id": "billing_get_invoice",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "billing_get_invoice_lines",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "billing_get_invoices_legacy",
+      "input_schema_sha256": "a177412fef659991a0cc78837d17ab983b4da997987a1f26681166585caadf71"
+    },
+    {
+      "id": "billing_get_item",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "billing_get_project",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "billing_get_project_details",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "billing_get_timesheet",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "billing_get_timesheet_entry",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "billing_list_active_customers",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "billing_list_active_projects",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "billing_list_billable_hours",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "billing_list_catalog_items",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "billing_list_customer",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "billing_list_customer_accounts",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "billing_list_customer_projects",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "billing_list_customers",
+      "input_schema_sha256": "d746974fa9afd5e951f76f9af38954b0ad7f436f2120dc974da65e5ee39f856f"
+    },
+    {
+      "id": "billing_list_draft_invoices",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "billing_list_invoices",
+      "input_schema_sha256": "97a4054265cfa0c7c61594293d23da95f7777af143c0019a69403e4a87a0e43a"
+    },
+    {
+      "id": "billing_list_item_prices",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "billing_list_items",
+      "input_schema_sha256": "d746974fa9afd5e951f76f9af38954b0ad7f436f2120dc974da65e5ee39f856f"
+    },
+    {
+      "id": "billing_list_products",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "billing_list_project",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "billing_list_projects",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "billing_list_time_entries",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "billing_list_timesheet",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "billing_list_timesheets",
+      "input_schema_sha256": "4c5449ac31135a2d94f661298e535ae66175d8ac3ce06c4efa7d60953297bdb0"
+    },
+    {
+      "id": "billing_lookup_timesheet_periods_archived",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "billing_prepare_draft_invoice",
+      "input_schema_sha256": "b9571674089683965b4e6741338202aa5b0c45684b1a156419ff21813a16700f"
+    },
+    {
+      "id": "billing_preview_engagements_by_status",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "billing_preview_services_by_date",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "billing_search_projects_archived",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "billing_search_services_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "books_describe_customer_notes_by_status",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "books_export_clients_recent",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "books_export_invoice_totals_legacy",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "books_fetch_customer_contacts_recent",
+      "input_schema_sha256": "a35c1ede8dedeb98c4b6c591a44ab162a9859e8ac5b67777173a5a2df55f1da1"
+    },
+    {
+      "id": "books_find_draft_invoice_legacy",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "books_get_timesheet_summaries_v2",
+      "input_schema_sha256": "5515a309c27dac10133bc952204a2945c5edc6c3a0fb908dc7ede958a000e272"
+    },
+    {
+      "id": "books_lookup_invoice",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "books_search_invoice_totals_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "books_summarize_project_members_recent",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "bugs_browse_issues_recent",
+      "input_schema_sha256": "e6177077d0661a12fe20307a09e8100c99349c560add362435de87b9883f2f5a"
+    },
+    {
+      "id": "bugs_count_issues_archived",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "bugs_fetch_sprints",
+      "input_schema_sha256": "473a43aa5e24b4accfd9afe97ac207a7427c3bc37df254f40fc37db83d10bc3d"
+    },
+    {
+      "id": "bugs_find_epics_recent",
+      "input_schema_sha256": "675e17f13f28c39f6e0f839f4dbd51030a39bfccfed74315790bdd0d1aeff8f5"
+    },
+    {
+      "id": "bugs_find_releases_archived",
+      "input_schema_sha256": "675e17f13f28c39f6e0f839f4dbd51030a39bfccfed74315790bdd0d1aeff8f5"
+    },
+    {
+      "id": "bugs_get_releases_by_date",
+      "input_schema_sha256": "473a43aa5e24b4accfd9afe97ac207a7427c3bc37df254f40fc37db83d10bc3d"
+    },
+    {
+      "id": "bugs_list_issues_archived",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "bugs_list_sprints_by_date",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "bugs_lookup_releases",
+      "input_schema_sha256": "ed2cfa30c32fb7049d4a949f1f2dac0971277f4a29a61ed4f661fbe724fffc1e"
+    },
+    {
+      "id": "bugs_lookup_workflows_archived",
+      "input_schema_sha256": "ed2cfa30c32fb7049d4a949f1f2dac0971277f4a29a61ed4f661fbe724fffc1e"
+    },
+    {
+      "id": "bugs_lookup_workflows_by_date",
+      "input_schema_sha256": "473a43aa5e24b4accfd9afe97ac207a7427c3bc37df254f40fc37db83d10bc3d"
+    },
+    {
+      "id": "bugs_preview_boards_by_date",
+      "input_schema_sha256": "89ea84e3c275f4af222486d3dbfa8798ff1fc6530e868e34a821393db2a70c57"
+    },
+    {
+      "id": "bugs_preview_boards_shared",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "bugs_preview_workflows_recent",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "bugs_search_sprints_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "bugs_search_workflows_archived",
+      "input_schema_sha256": "675e17f13f28c39f6e0f839f4dbd51030a39bfccfed74315790bdd0d1aeff8f5"
+    },
+    {
+      "id": "bugs_summarize_epics_recent",
+      "input_schema_sha256": "bcf5afb832b08909a64f5b27d39aa9e536798b982ac7f24aa4ad9abf2497089b"
+    },
+    {
+      "id": "cal_browse_attendees",
+      "input_schema_sha256": "bb928dae68d35658090666bb9092f057f3e8f641d1fbe10d587cf1ca6ba46fe2"
+    },
+    {
+      "id": "cal_describe_events_recent",
+      "input_schema_sha256": "b9b3f7a9a3fba3f912691627ce50f4002116326b3da74db926fdbd6dd8e0137c"
+    },
+    {
+      "id": "cal_describe_meetings_recent",
+      "input_schema_sha256": "b9b3f7a9a3fba3f912691627ce50f4002116326b3da74db926fdbd6dd8e0137c"
+    },
+    {
+      "id": "cal_export_bookings_by_status",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "cal_export_reminders_by_status",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "cal_fetch_reminders",
+      "input_schema_sha256": "c059d5ab413e161fe50d5391551fb23233b81fde7d5479956452d37009252934"
+    },
+    {
+      "id": "cal_find_events_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "cal_find_meetings_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "cal_find_rooms_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "cal_get_attendees",
+      "input_schema_sha256": "c059d5ab413e161fe50d5391551fb23233b81fde7d5479956452d37009252934"
+    },
+    {
+      "id": "cal_list_meetings_by_date",
+      "input_schema_sha256": "bb928dae68d35658090666bb9092f057f3e8f641d1fbe10d587cf1ca6ba46fe2"
+    },
+    {
+      "id": "cal_list_rooms_archived",
+      "input_schema_sha256": "e942aa30f3becfc0236384d187eeedff747281c481eb558b110b76712018c4b6"
+    },
+    {
+      "id": "cal_lookup_meetings_by_status",
+      "input_schema_sha256": "b9b3f7a9a3fba3f912691627ce50f4002116326b3da74db926fdbd6dd8e0137c"
+    },
+    {
+      "id": "cal_preview_bookings_archived",
+      "input_schema_sha256": "bb928dae68d35658090666bb9092f057f3e8f641d1fbe10d587cf1ca6ba46fe2"
+    },
+    {
+      "id": "cal_search_availability_by_status",
+      "input_schema_sha256": "450167b8241c4651599013d43f30cd2dc433d60c6fdc73c8c8ca42002debdfef"
+    },
+    {
+      "id": "cal_search_bookings_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "cal_search_reminders_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "cal_search_reminders_shared",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "cal_summarize_bookings",
+      "input_schema_sha256": "e942aa30f3becfc0236384d187eeedff747281c481eb558b110b76712018c4b6"
+    },
+    {
+      "id": "campaigns_count_ad_sets_by_status",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "campaigns_count_utm_links_recent",
+      "input_schema_sha256": "027d0882c09a7de4fe6a598ec8d35e8134c39ea030bccd6c384b5d83b1de8114"
+    },
+    {
+      "id": "campaigns_describe_audiences",
+      "input_schema_sha256": "91389f76d874e9f92e83c45411d4b53be71aae5f822d412c224ab5bcabe42d59"
+    },
+    {
+      "id": "campaigns_fetch_audiences_archived",
+      "input_schema_sha256": "91389f76d874e9f92e83c45411d4b53be71aae5f822d412c224ab5bcabe42d59"
+    },
+    {
+      "id": "campaigns_fetch_audiences_shared",
+      "input_schema_sha256": "59e4fce727f518ed540216a4a69fd19aaa368f69260a530cf07aea71ff7dbf14"
+    },
+    {
+      "id": "campaigns_fetch_landing_pages_shared",
+      "input_schema_sha256": "59e4fce727f518ed540216a4a69fd19aaa368f69260a530cf07aea71ff7dbf14"
+    },
+    {
+      "id": "campaigns_find_subscribers_by_date",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "campaigns_list_subscribers_shared",
+      "input_schema_sha256": "772591f11784e955b962a6d52dc8d7b30091261c7ad61bb539db9d7b0931cdec"
+    },
+    {
+      "id": "campaigns_lookup_campaigns_by_date",
+      "input_schema_sha256": "59e4fce727f518ed540216a4a69fd19aaa368f69260a530cf07aea71ff7dbf14"
+    },
+    {
+      "id": "campaigns_lookup_landing_pages",
+      "input_schema_sha256": "59e4fce727f518ed540216a4a69fd19aaa368f69260a530cf07aea71ff7dbf14"
+    },
+    {
+      "id": "campaigns_preview_landing_pages_by_date",
+      "input_schema_sha256": "4f34f9dec3a4db1c827604d1973aa09013ac06cafa0bd7879be8a200079383f9"
+    },
+    {
+      "id": "campaigns_search_ad_sets_archived",
+      "input_schema_sha256": "159c8dc3c9885f1f203874c6c0c3f702b218749fc18abac5ad6598701899ffc2"
+    },
+    {
+      "id": "campaigns_search_campaigns",
+      "input_schema_sha256": "159c8dc3c9885f1f203874c6c0c3f702b218749fc18abac5ad6598701899ffc2"
+    },
+    {
+      "id": "campaigns_summarize_creatives_by_date",
+      "input_schema_sha256": "3442a56c63118da7cb3024f1109daed6153b3e9c076e682aea66602c402b41f9"
+    },
+    {
+      "id": "care_browse_macros_shared",
+      "input_schema_sha256": "a359e43dd14650376d97a09b580d05695c5a40b7444f5eb7526c6bb5674ccfda"
+    },
+    {
+      "id": "care_browse_tickets_shared",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "care_count_satisfaction_ratings_archived",
+      "input_schema_sha256": "65ef8755873075ed6529a94c5403524f58fe719790f1c719f3d868f067de5197"
+    },
+    {
+      "id": "care_describe_queues_shared",
+      "input_schema_sha256": "f72d7fb6b5bd28d25048af4089eb66ce44e62dad245d26c4e369d83f9f6248d1"
+    },
+    {
+      "id": "care_fetch_macros_by_date",
+      "input_schema_sha256": "f72d7fb6b5bd28d25048af4089eb66ce44e62dad245d26c4e369d83f9f6248d1"
+    },
+    {
+      "id": "care_fetch_satisfaction_ratings_recent",
+      "input_schema_sha256": "f72d7fb6b5bd28d25048af4089eb66ce44e62dad245d26c4e369d83f9f6248d1"
+    },
+    {
+      "id": "care_fetch_tickets_archived",
+      "input_schema_sha256": "f72d7fb6b5bd28d25048af4089eb66ce44e62dad245d26c4e369d83f9f6248d1"
+    },
+    {
+      "id": "care_list_queues",
+      "input_schema_sha256": "aa6bd41c8ad4082c61e78f75f0bb03d445a5b234f0d713410c8e386cb7088f83"
+    },
+    {
+      "id": "care_lookup_queues_by_status",
+      "input_schema_sha256": "f72d7fb6b5bd28d25048af4089eb66ce44e62dad245d26c4e369d83f9f6248d1"
+    },
+    {
+      "id": "care_lookup_satisfaction_ratings_by_date",
+      "input_schema_sha256": "f72d7fb6b5bd28d25048af4089eb66ce44e62dad245d26c4e369d83f9f6248d1"
+    },
+    {
+      "id": "care_lookup_sla_breaches_shared",
+      "input_schema_sha256": "f72d7fb6b5bd28d25048af4089eb66ce44e62dad245d26c4e369d83f9f6248d1"
+    },
+    {
+      "id": "care_preview_macros_by_date",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "care_preview_macros_recent",
+      "input_schema_sha256": "a359e43dd14650376d97a09b580d05695c5a40b7444f5eb7526c6bb5674ccfda"
+    },
+    {
+      "id": "care_preview_macros_shared",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "care_preview_tickets_by_status",
+      "input_schema_sha256": "07af601f05733fb08de91152caa95d62784303b4b0d9d2977ebd6f6e306279a8"
+    },
+    {
+      "id": "care_search_ticket_comments_shared",
+      "input_schema_sha256": "50dad8acae0cebd6d8d835fd8fc68aece50e8964fc66fb1f9b52005b483584f5"
+    },
+    {
+      "id": "care_search_tickets_archived",
+      "input_schema_sha256": "50dad8acae0cebd6d8d835fd8fc68aece50e8964fc66fb1f9b52005b483584f5"
+    },
+    {
+      "id": "care_summarize_agents",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "care_summarize_escalations_by_date",
+      "input_schema_sha256": "3f3fe7a2fa959a640d6ee2f64db2aa67cbee54eac1b0c668cb9f84ef2cfbf3ac"
+    },
+    {
+      "id": "care_summarize_macros_by_date",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "care_summarize_ticket_comments_recent",
+      "input_schema_sha256": "3f3fe7a2fa959a640d6ee2f64db2aa67cbee54eac1b0c668cb9f84ef2cfbf3ac"
+    },
+    {
+      "id": "channels_browse_channels_by_date",
+      "input_schema_sha256": "22aef8904a25e55ccaedb089bc6b5c524348d038545756462534f680e1e87fd1"
+    },
+    {
+      "id": "channels_browse_reactions_archived",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "channels_browse_reactions_recent",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "channels_count_mentions_by_date",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "channels_describe_messages_by_status",
+      "input_schema_sha256": "56c7d4eebae734a3bde87b86213a6594a9141cc08fc5a73c5920c29ca0d7c447"
+    },
+    {
+      "id": "channels_export_pinned_messages_by_date",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "channels_find_mentions_shared",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "channels_find_messages_archived",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "channels_list_direct_messages_shared",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "channels_list_reactions_recent",
+      "input_schema_sha256": "28f303aabc057e9f3281a4554d7cdcf7a001ef18ad809ea41290d2f1c628928d"
+    },
+    {
+      "id": "channels_lookup_drafts_by_status",
+      "input_schema_sha256": "3cc4dd8f5d75ce89c2857b69d2e73415d8e731978254a55b314576753c8d6519"
+    },
+    {
+      "id": "channels_search_messages_shared",
+      "input_schema_sha256": "e419e3c507c8ef21f39811e6f839340e8a728a995bd9600ecc8aaf19c0e5263f"
+    },
+    {
+      "id": "chat_count_messages_by_date",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "chat_export_mentions_by_date",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "chat_get_mentions",
+      "input_schema_sha256": "3cc4dd8f5d75ce89c2857b69d2e73415d8e731978254a55b314576753c8d6519"
+    },
+    {
+      "id": "chat_get_threads_by_status",
+      "input_schema_sha256": "3cc4dd8f5d75ce89c2857b69d2e73415d8e731978254a55b314576753c8d6519"
+    },
+    {
+      "id": "chat_get_threads_recent",
+      "input_schema_sha256": "3cc4dd8f5d75ce89c2857b69d2e73415d8e731978254a55b314576753c8d6519"
+    },
+    {
+      "id": "chat_list_reactions_by_status",
+      "input_schema_sha256": "19b8e57beac93e1f20cf94fb63a66aaab78b9d86e6d972f7fd6e86e1b6a89c04"
+    },
+    {
+      "id": "chat_lookup_channels_by_status",
+      "input_schema_sha256": "56c7d4eebae734a3bde87b86213a6594a9141cc08fc5a73c5920c29ca0d7c447"
+    },
+    {
+      "id": "chat_preview_messages_recent",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "chat_preview_threads_archived",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "chat_preview_threads_shared",
+      "input_schema_sha256": "b16ebfdc95b11090c3a722791debbb916e5369e6a31b3aecfb63d0b81e73b2e4"
+    },
+    {
+      "id": "chat_search_messages_shared",
+      "input_schema_sha256": "e419e3c507c8ef21f39811e6f839340e8a728a995bd9600ecc8aaf19c0e5263f"
+    },
+    {
+      "id": "chat_search_reactions_shared",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "chat_summarize_pinned_messages_by_date",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "chat_summarize_threads_shared",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "contacts_browse_labels_recent",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "contacts_describe_birthdays",
+      "input_schema_sha256": "44af14c9741ea6c80d38ea55dc04920a8bfa56091a5bb2826b64970f69628e7f"
+    },
+    {
+      "id": "contacts_describe_email_addresses_recent",
+      "input_schema_sha256": "ab16e834b727d26afb138e52ee94c867f2c2a7a6ecb18aea506e55d13ccfa572"
+    },
+    {
+      "id": "contacts_export_contact_groups_archived",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "contacts_export_labels_recent",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "contacts_export_postal_addresses_by_status",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "contacts_export_postal_addresses_shared",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "contacts_fetch_contact_groups_by_status",
+      "input_schema_sha256": "44af14c9741ea6c80d38ea55dc04920a8bfa56091a5bb2826b64970f69628e7f"
+    },
+    {
+      "id": "contacts_get_postal_addresses_archived",
+      "input_schema_sha256": "44af14c9741ea6c80d38ea55dc04920a8bfa56091a5bb2826b64970f69628e7f"
+    },
+    {
+      "id": "contacts_list_contact_groups_by_date",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "contacts_list_phone_numbers_recent",
+      "input_schema_sha256": "9f961cd78bb98a3a652c1a78c86ef2bd2034a9af968bd127133663a290f80e36"
+    },
+    {
+      "id": "contacts_search_labels_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "crm_count_customer_balances_archived",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "crm_count_items_summary",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "crm_count_project_archived",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "crm_get_customer_notes_by_status",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "crm_lookup_catalog_items_v2",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "crm_search_engagements_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "crm_summarize_catalog_items_archived",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "desk_browse_queues_archived",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "desk_count_queues_shared",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "desk_count_ticket_comments_shared",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "desk_export_ticket_comments_by_status",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "desk_list_ticket_comments_archived",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "desk_lookup_queues_shared",
+      "input_schema_sha256": "f72d7fb6b5bd28d25048af4089eb66ce44e62dad245d26c4e369d83f9f6248d1"
+    },
+    {
+      "id": "desk_lookup_sla_breaches_archived",
+      "input_schema_sha256": "c566d63c59250815902349a89ae62d24c3b5618858a478f900038a50a2d0a865"
+    },
+    {
+      "id": "desk_preview_escalations_by_status",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "desk_search_sla_breaches_shared",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "desk_summarize_tickets_shared",
+      "input_schema_sha256": "07af601f05733fb08de91152caa95d62784303b4b0d9d2977ebd6f6e306279a8"
+    },
+    {
+      "id": "dev_browse_sprints",
+      "input_schema_sha256": "bcf5afb832b08909a64f5b27d39aa9e536798b982ac7f24aa4ad9abf2497089b"
+    },
+    {
+      "id": "dev_browse_workflows_archived",
+      "input_schema_sha256": "5d513bbd5530700cb9085f59ad1b8817198e39f14584ca32167e0aa8a906fcc5"
+    },
+    {
+      "id": "dev_export_issue_comments_recent",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "dev_fetch_releases",
+      "input_schema_sha256": "473a43aa5e24b4accfd9afe97ac207a7427c3bc37df254f40fc37db83d10bc3d"
+    },
+    {
+      "id": "dev_get_issues_by_status",
+      "input_schema_sha256": "473a43aa5e24b4accfd9afe97ac207a7427c3bc37df254f40fc37db83d10bc3d"
+    },
+    {
+      "id": "dev_list_bug_reports",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "dev_list_epics",
+      "input_schema_sha256": "e6177077d0661a12fe20307a09e8100c99349c560add362435de87b9883f2f5a"
+    },
+    {
+      "id": "dev_lookup_issues_shared",
+      "input_schema_sha256": "ed2cfa30c32fb7049d4a949f1f2dac0971277f4a29a61ed4f661fbe724fffc1e"
+    },
+    {
+      "id": "dev_summarize_epics_by_status",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "dev_summarize_issues",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "devices_browse_devices",
+      "input_schema_sha256": "ce69400a3db470a496ce6424963322515b20ced3929d8c7c649f1498f610d523"
+    },
+    {
+      "id": "devices_browse_maintenance_logs_by_date",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "devices_count_laptops_shared",
+      "input_schema_sha256": "abcfff63a3b1a40a1dbdc9084e371aa33ff707d0f48d71c9b9fcd243779c7f43"
+    },
+    {
+      "id": "devices_export_laptops_archived",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "devices_get_checkouts_recent",
+      "input_schema_sha256": "776074c761e98f6edb9d34f0308941355a44c48caa5d306c316f24d57c421876"
+    },
+    {
+      "id": "devices_lookup_assets_by_date",
+      "input_schema_sha256": "776074c761e98f6edb9d34f0308941355a44c48caa5d306c316f24d57c421876"
+    },
+    {
+      "id": "devices_lookup_checkouts_recent",
+      "input_schema_sha256": "776074c761e98f6edb9d34f0308941355a44c48caa5d306c316f24d57c421876"
+    },
+    {
+      "id": "devices_lookup_licenses",
+      "input_schema_sha256": "776074c761e98f6edb9d34f0308941355a44c48caa5d306c316f24d57c421876"
+    },
+    {
+      "id": "devices_lookup_warranties_shared",
+      "input_schema_sha256": "5248340c17c24a0844bb4842cf080c90f235ccd56b1881a15dcd6cf78115eed5"
+    },
+    {
+      "id": "devices_preview_maintenance_logs_by_status",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "devices_search_devices_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "devices_search_maintenance_logs_by_status",
+      "input_schema_sha256": "42b3bd12ef48a8605fa288f2fd68d1148d00c59bb08326be138bcdee2a82a736"
+    },
+    {
+      "id": "devices_search_warranties_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "devices_summarize_maintenance_logs_recent",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "docs_count_comments_shared",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "docs_count_file_versions_by_date",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "docs_describe_templates",
+      "input_schema_sha256": "5afd33d2d4090a385d9638f1f3e529eac354cbc390c96da85a43a258fe465ae1"
+    },
+    {
+      "id": "docs_fetch_attachments_by_date",
+      "input_schema_sha256": "5afd33d2d4090a385d9638f1f3e529eac354cbc390c96da85a43a258fe465ae1"
+    },
+    {
+      "id": "docs_fetch_file_versions_recent",
+      "input_schema_sha256": "5afd33d2d4090a385d9638f1f3e529eac354cbc390c96da85a43a258fe465ae1"
+    },
+    {
+      "id": "docs_fetch_folders_by_date",
+      "input_schema_sha256": "cd53e16b7fc3c16f07833b6f9078e8f2d27a51ce91ec82c262708ddbb9183c5c"
+    },
+    {
+      "id": "docs_fetch_templates_recent",
+      "input_schema_sha256": "5afd33d2d4090a385d9638f1f3e529eac354cbc390c96da85a43a258fe465ae1"
+    },
+    {
+      "id": "docs_find_attachments_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "docs_find_templates_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "docs_list_attachments_archived",
+      "input_schema_sha256": "bb29c52e04ffce9977cf6546c3d4e4a7b32dfdbf8e608071437b9e2739012470"
+    },
+    {
+      "id": "docs_list_documents_archived",
+      "input_schema_sha256": "bb29c52e04ffce9977cf6546c3d4e4a7b32dfdbf8e608071437b9e2739012470"
+    },
+    {
+      "id": "docs_list_permissions",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "docs_preview_revisions_by_date",
+      "input_schema_sha256": "bb29c52e04ffce9977cf6546c3d4e4a7b32dfdbf8e608071437b9e2739012470"
+    },
+    {
+      "id": "drive_browse_comments_by_status",
+      "input_schema_sha256": "c338e3f11357ea55f2609a40b0480b2c6cc52df2dbddb927b535326c3b31d873"
+    },
+    {
+      "id": "drive_browse_revisions_shared",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "drive_count_attachments",
+      "input_schema_sha256": "5dbc5fc9bcc1b34eee8269bd02c4286faeef78939ae5b38dc8725b3762114d22"
+    },
+    {
+      "id": "drive_count_attachments_archived",
+      "input_schema_sha256": "5dbc5fc9bcc1b34eee8269bd02c4286faeef78939ae5b38dc8725b3762114d22"
+    },
+    {
+      "id": "drive_count_file_versions_by_date",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "drive_count_permissions_by_status",
+      "input_schema_sha256": "5dbc5fc9bcc1b34eee8269bd02c4286faeef78939ae5b38dc8725b3762114d22"
+    },
+    {
+      "id": "drive_count_revisions_archived",
+      "input_schema_sha256": "5dbc5fc9bcc1b34eee8269bd02c4286faeef78939ae5b38dc8725b3762114d22"
+    },
+    {
+      "id": "drive_fetch_comments_recent",
+      "input_schema_sha256": "5afd33d2d4090a385d9638f1f3e529eac354cbc390c96da85a43a258fe465ae1"
+    },
+    {
+      "id": "drive_fetch_templates_archived",
+      "input_schema_sha256": "5afd33d2d4090a385d9638f1f3e529eac354cbc390c96da85a43a258fe465ae1"
+    },
+    {
+      "id": "drive_fetch_templates_by_status",
+      "input_schema_sha256": "cd53e16b7fc3c16f07833b6f9078e8f2d27a51ce91ec82c262708ddbb9183c5c"
+    },
+    {
+      "id": "drive_find_templates_by_status",
+      "input_schema_sha256": "52495693327c9750467d21d70dd55e969094d350418a9d67ae39a55dd3bba4b7"
+    },
+    {
+      "id": "drive_list_templates",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "drive_lookup_revisions_shared",
+      "input_schema_sha256": "cd53e16b7fc3c16f07833b6f9078e8f2d27a51ce91ec82c262708ddbb9183c5c"
+    },
+    {
+      "id": "drive_lookup_templates_shared",
+      "input_schema_sha256": "5afd33d2d4090a385d9638f1f3e529eac354cbc390c96da85a43a258fe465ae1"
+    },
+    {
+      "id": "drive_preview_attachments_by_status",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "drive_summarize_folders_by_status",
+      "input_schema_sha256": "c338e3f11357ea55f2609a40b0480b2c6cc52df2dbddb927b535326c3b31d873"
+    },
+    {
+      "id": "equip_browse_warranties_recent",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "equip_count_devices",
+      "input_schema_sha256": "abcfff63a3b1a40a1dbdc9084e371aa33ff707d0f48d71c9b9fcd243779c7f43"
+    },
+    {
+      "id": "equip_export_checkouts_recent",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "equip_export_devices_by_date",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "equip_export_warranties",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "equip_find_checkouts",
+      "input_schema_sha256": "42b3bd12ef48a8605fa288f2fd68d1148d00c59bb08326be138bcdee2a82a736"
+    },
+    {
+      "id": "equip_find_laptops_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "equip_find_maintenance_logs",
+      "input_schema_sha256": "42b3bd12ef48a8605fa288f2fd68d1148d00c59bb08326be138bcdee2a82a736"
+    },
+    {
+      "id": "equip_find_maintenance_logs_archived",
+      "input_schema_sha256": "42b3bd12ef48a8605fa288f2fd68d1148d00c59bb08326be138bcdee2a82a736"
+    },
+    {
+      "id": "equip_get_assets",
+      "input_schema_sha256": "776074c761e98f6edb9d34f0308941355a44c48caa5d306c316f24d57c421876"
+    },
+    {
+      "id": "equip_get_warranties",
+      "input_schema_sha256": "776074c761e98f6edb9d34f0308941355a44c48caa5d306c316f24d57c421876"
+    },
+    {
+      "id": "equip_search_warranties_shared",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "equip_summarize_devices_by_date",
+      "input_schema_sha256": "4f9e1a55d01a47cf15bd0e9eb65c55397314a3981912e7b387af13f5738af231"
+    },
+    {
+      "id": "equip_summarize_maintenance_logs_recent",
+      "input_schema_sha256": "ce69400a3db470a496ce6424963322515b20ced3929d8c7c649f1498f610d523"
+    },
+    {
+      "id": "expense_browse_reimbursements_by_status",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "expense_count_receipts_shared",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "expense_find_card_transactions",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "expense_find_receipts",
+      "input_schema_sha256": "aa0cbe8ab21bacc920996b3e44dd07e69b7e7bb01b36c4384a2ab25010b0e1c4"
+    },
+    {
+      "id": "expense_get_per_diems",
+      "input_schema_sha256": "7b1dce17911901858648cb0e4fc6c3f4f261982c085886810688298e0a00d6cb"
+    },
+    {
+      "id": "expense_list_mileage_claims_by_date",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "expense_list_per_diems",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "expense_lookup_mileage_claims",
+      "input_schema_sha256": "7b1dce17911901858648cb0e4fc6c3f4f261982c085886810688298e0a00d6cb"
+    },
+    {
+      "id": "expense_lookup_reimbursements",
+      "input_schema_sha256": "7b1dce17911901858648cb0e4fc6c3f4f261982c085886810688298e0a00d6cb"
+    },
+    {
+      "id": "expense_search_expense_reports_shared",
+      "input_schema_sha256": "aa0cbe8ab21bacc920996b3e44dd07e69b7e7bb01b36c4384a2ab25010b0e1c4"
+    },
+    {
+      "id": "expense_search_receipts",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "feedback_browse_respondents_by_status",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "feedback_count_responses_by_date",
+      "input_schema_sha256": "88dead353a135545f0b08238e89666c21cb52bcf3c90787ee962eef449199257"
+    },
+    {
+      "id": "feedback_count_survey_results_shared",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "feedback_describe_questions_by_date",
+      "input_schema_sha256": "bef5f9b7113ef2d397632bdbc861f75de9192ae987cd94a35540c697efabdafd"
+    },
+    {
+      "id": "feedback_export_responses_by_status",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "feedback_fetch_nps_scores_by_status",
+      "input_schema_sha256": "91f2511040381fb040a7087ed08c4299b8080ade88b925e5d2b01442ebb03020"
+    },
+    {
+      "id": "feedback_find_questions_archived",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "feedback_find_respondents_archived",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "feedback_get_respondents",
+      "input_schema_sha256": "91f2511040381fb040a7087ed08c4299b8080ade88b925e5d2b01442ebb03020"
+    },
+    {
+      "id": "feedback_list_nps_scores_recent",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "feedback_list_questions_archived",
+      "input_schema_sha256": "dcf382b61320ac6f05778f23ff4098cdc2223abf4405ba6228465a043d528959"
+    },
+    {
+      "id": "feedback_preview_forms_recent",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "feedback_preview_nps_scores_by_date",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "feedback_preview_polls_by_date",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "feedback_preview_responses_by_date",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "feedback_search_nps_scores_shared",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "feedback_search_polls_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "feedback_search_polls_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "feedback_summarize_forms_recent",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "feedback_summarize_polls_by_date",
+      "input_schema_sha256": "dcf382b61320ac6f05778f23ff4098cdc2223abf4405ba6228465a043d528959"
+    },
+    {
+      "id": "feedback_summarize_responses",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "files_browse_templates_by_date",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "files_export_comments_recent",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "files_fetch_documents_shared",
+      "input_schema_sha256": "5afd33d2d4090a385d9638f1f3e529eac354cbc390c96da85a43a258fe465ae1"
+    },
+    {
+      "id": "files_fetch_folders_by_date",
+      "input_schema_sha256": "cd53e16b7fc3c16f07833b6f9078e8f2d27a51ce91ec82c262708ddbb9183c5c"
+    },
+    {
+      "id": "files_fetch_revisions",
+      "input_schema_sha256": "cd53e16b7fc3c16f07833b6f9078e8f2d27a51ce91ec82c262708ddbb9183c5c"
+    },
+    {
+      "id": "files_fetch_revisions_recent",
+      "input_schema_sha256": "5afd33d2d4090a385d9638f1f3e529eac354cbc390c96da85a43a258fe465ae1"
+    },
+    {
+      "id": "files_fetch_templates_shared",
+      "input_schema_sha256": "5afd33d2d4090a385d9638f1f3e529eac354cbc390c96da85a43a258fe465ae1"
+    },
+    {
+      "id": "files_find_attachments_archived",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "files_get_attachments_by_status",
+      "input_schema_sha256": "cd53e16b7fc3c16f07833b6f9078e8f2d27a51ce91ec82c262708ddbb9183c5c"
+    },
+    {
+      "id": "files_list_documents_recent",
+      "input_schema_sha256": "a6ea95d99eeb8f4717031f48e858bda867ded2d47d1006cef0374fe46958934f"
+    },
+    {
+      "id": "files_preview_documents_archived",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "files_preview_folders_by_date",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "files_preview_templates_by_date",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "files_search_documents",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "files_search_file_versions_shared",
+      "input_schema_sha256": "52495693327c9750467d21d70dd55e969094d350418a9d67ae39a55dd3bba4b7"
+    },
+    {
+      "id": "finance_count_timesheet_summaries_by_status",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "finance_count_work_logs_legacy",
+      "input_schema_sha256": "4e6d6efca586e51bea4e49f6e1b81fb6a3efdb9a6b140121d233adb19532b0d6"
+    },
+    {
+      "id": "finance_describe_time_logs_recent",
+      "input_schema_sha256": "5515a309c27dac10133bc952204a2945c5edc6c3a0fb908dc7ede958a000e272"
+    },
+    {
+      "id": "finance_fetch_clients_by_status",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "finance_fetch_project_rates_by_status",
+      "input_schema_sha256": "110a652eccbbfc5c574684af88289a19034c1772d5ce730da36e8b3f4f2d55df"
+    },
+    {
+      "id": "finance_get_time_entries_recent",
+      "input_schema_sha256": "5515a309c27dac10133bc952204a2945c5edc6c3a0fb908dc7ede958a000e272"
+    },
+    {
+      "id": "finance_list_customer_notes_v2",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "finance_lookup_invoice_lines_summary",
+      "input_schema_sha256": "a177412fef659991a0cc78837d17ab983b4da997987a1f26681166585caadf71"
+    },
+    {
+      "id": "finance_summarize_credit_notes_by_status",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "finance_summarize_items_recent",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "finance_summarize_project_tasks_recent",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "forms_browse_forms_by_status",
+      "input_schema_sha256": "ac9b8c69eefc80646825d7d9bee823d9154ea372ea3f85f658859db69cabf61f"
+    },
+    {
+      "id": "forms_count_forms_shared",
+      "input_schema_sha256": "88dead353a135545f0b08238e89666c21cb52bcf3c90787ee962eef449199257"
+    },
+    {
+      "id": "forms_count_surveys_recent",
+      "input_schema_sha256": "88dead353a135545f0b08238e89666c21cb52bcf3c90787ee962eef449199257"
+    },
+    {
+      "id": "forms_describe_forms_recent",
+      "input_schema_sha256": "bef5f9b7113ef2d397632bdbc861f75de9192ae987cd94a35540c697efabdafd"
+    },
+    {
+      "id": "forms_describe_responses_by_date",
+      "input_schema_sha256": "91f2511040381fb040a7087ed08c4299b8080ade88b925e5d2b01442ebb03020"
+    },
+    {
+      "id": "forms_export_polls",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "forms_export_respondents_shared",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "forms_fetch_survey_results_archived",
+      "input_schema_sha256": "91f2511040381fb040a7087ed08c4299b8080ade88b925e5d2b01442ebb03020"
+    },
+    {
+      "id": "forms_find_questions_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "forms_get_forms",
+      "input_schema_sha256": "91f2511040381fb040a7087ed08c4299b8080ade88b925e5d2b01442ebb03020"
+    },
+    {
+      "id": "forms_get_respondents_recent",
+      "input_schema_sha256": "91f2511040381fb040a7087ed08c4299b8080ade88b925e5d2b01442ebb03020"
+    },
+    {
+      "id": "forms_list_respondents_by_status",
+      "input_schema_sha256": "dcf382b61320ac6f05778f23ff4098cdc2223abf4405ba6228465a043d528959"
+    },
+    {
+      "id": "forms_list_responses",
+      "input_schema_sha256": "dcf382b61320ac6f05778f23ff4098cdc2223abf4405ba6228465a043d528959"
+    },
+    {
+      "id": "forms_summarize_forms_shared",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "forms_summarize_surveys_archived",
+      "input_schema_sha256": "ac9b8c69eefc80646825d7d9bee823d9154ea372ea3f85f658859db69cabf61f"
+    },
+    {
+      "id": "freight_browse_parcels",
+      "input_schema_sha256": "2af9a2e31dcb5600e6fa161e5bd491cf5420c9cad28b70a8bf9200ddf8e03008"
+    },
+    {
+      "id": "freight_browse_tracking_events_shared",
+      "input_schema_sha256": "53fec6bd2c762f7e8a9d224e0e1774fa377f94795f7a9b9358ef88cc3e454e95"
+    },
+    {
+      "id": "freight_fetch_parcels_recent",
+      "input_schema_sha256": "d6297cc54b7163fd94cfa8b1bc55e7d9f0d21f2a034a6c0d4f8ef1a2f6a47753"
+    },
+    {
+      "id": "freight_fetch_pickups_by_status",
+      "input_schema_sha256": "41a9494e8f0fc9b70594d75be5177e1ee5fa3fe45e6ac2f87bbdabf5fafc5d75"
+    },
+    {
+      "id": "freight_fetch_returns_recent",
+      "input_schema_sha256": "41a9494e8f0fc9b70594d75be5177e1ee5fa3fe45e6ac2f87bbdabf5fafc5d75"
+    },
+    {
+      "id": "freight_find_labels_recent",
+      "input_schema_sha256": "7b82301e59495e47a90c6b4da53d5e631fe3bf482e1e684e9c636663e55aff0a"
+    },
+    {
+      "id": "freight_get_tracking_events_shared",
+      "input_schema_sha256": "d6297cc54b7163fd94cfa8b1bc55e7d9f0d21f2a034a6c0d4f8ef1a2f6a47753"
+    },
+    {
+      "id": "freight_lookup_tracking_events_by_date",
+      "input_schema_sha256": "d6297cc54b7163fd94cfa8b1bc55e7d9f0d21f2a034a6c0d4f8ef1a2f6a47753"
+    },
+    {
+      "id": "freight_lookup_tracking_events_recent",
+      "input_schema_sha256": "41a9494e8f0fc9b70594d75be5177e1ee5fa3fe45e6ac2f87bbdabf5fafc5d75"
+    },
+    {
+      "id": "freight_summarize_carriers_recent",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "freight_summarize_labels_by_date",
+      "input_schema_sha256": "0ad5ac97192cfcc2944448c0a42bbaa69170210d836a5739b1496bccd5bca749"
+    },
+    {
+      "id": "freight_summarize_labels_by_status",
+      "input_schema_sha256": "53fec6bd2c762f7e8a9d224e0e1774fa377f94795f7a9b9358ef88cc3e454e95"
+    },
+    {
+      "id": "freight_summarize_parcels",
+      "input_schema_sha256": "2af9a2e31dcb5600e6fa161e5bd491cf5420c9cad28b70a8bf9200ddf8e03008"
+    },
+    {
+      "id": "freight_summarize_returns_by_status",
+      "input_schema_sha256": "2af9a2e31dcb5600e6fa161e5bd491cf5420c9cad28b70a8bf9200ddf8e03008"
+    },
+    {
+      "id": "guides_browse_article_drafts_archived",
+      "input_schema_sha256": "eb2cb893f97af93ab9e71392f5f0c18ac4d47d026d09d5cfdb8d1b892410e412"
+    },
+    {
+      "id": "guides_browse_articles_archived",
+      "input_schema_sha256": "a8ff598ffc437b9c7429cc31d29c4f213f18c3140972132c76dcb55063b30783"
+    },
+    {
+      "id": "guides_browse_glossary_terms_by_date",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "guides_browse_how_to_guides_by_status",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "guides_describe_article_feedback_by_date",
+      "input_schema_sha256": "5fee59075aa536b3d15aff2920c8bd871a63fd6e3e868c0907329d052addcdde"
+    },
+    {
+      "id": "guides_describe_articles_by_date",
+      "input_schema_sha256": "5fee59075aa536b3d15aff2920c8bd871a63fd6e3e868c0907329d052addcdde"
+    },
+    {
+      "id": "guides_describe_runbooks_by_status",
+      "input_schema_sha256": "27bee8a3604e626f18b219947aa73cef6cff3679724e95caff064d3f25c692eb"
+    },
+    {
+      "id": "guides_export_articles_archived",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "guides_export_runbooks",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "guides_fetch_faqs_archived",
+      "input_schema_sha256": "5fee59075aa536b3d15aff2920c8bd871a63fd6e3e868c0907329d052addcdde"
+    },
+    {
+      "id": "guides_fetch_how_to_guides_archived",
+      "input_schema_sha256": "5fee59075aa536b3d15aff2920c8bd871a63fd6e3e868c0907329d052addcdde"
+    },
+    {
+      "id": "guides_find_article_feedback",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "guides_get_article_feedback_shared",
+      "input_schema_sha256": "5fee59075aa536b3d15aff2920c8bd871a63fd6e3e868c0907329d052addcdde"
+    },
+    {
+      "id": "guides_list_article_drafts_shared",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "guides_list_how_to_guides_by_status",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "guides_list_runbooks_recent",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "guides_lookup_how_to_guides",
+      "input_schema_sha256": "5fee59075aa536b3d15aff2920c8bd871a63fd6e3e868c0907329d052addcdde"
+    },
+    {
+      "id": "guides_preview_faqs_archived",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "guides_summarize_categories_shared",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "help_count_faqs_recent",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "help_describe_runbooks_archived",
+      "input_schema_sha256": "27bee8a3604e626f18b219947aa73cef6cff3679724e95caff064d3f25c692eb"
+    },
+    {
+      "id": "help_export_glossary_terms",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "help_fetch_article_drafts_archived",
+      "input_schema_sha256": "27bee8a3604e626f18b219947aa73cef6cff3679724e95caff064d3f25c692eb"
+    },
+    {
+      "id": "help_fetch_runbooks_by_date",
+      "input_schema_sha256": "27bee8a3604e626f18b219947aa73cef6cff3679724e95caff064d3f25c692eb"
+    },
+    {
+      "id": "help_get_faqs_archived",
+      "input_schema_sha256": "27bee8a3604e626f18b219947aa73cef6cff3679724e95caff064d3f25c692eb"
+    },
+    {
+      "id": "help_get_how_to_guides_by_status",
+      "input_schema_sha256": "5fee59075aa536b3d15aff2920c8bd871a63fd6e3e868c0907329d052addcdde"
+    },
+    {
+      "id": "help_list_article_drafts",
+      "input_schema_sha256": "1f801835f2c910b2433695a1ad307ca4a6bd07b5ff327a74b75841bb760113a1"
+    },
+    {
+      "id": "help_list_article_drafts_shared",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "help_list_faqs_shared",
+      "input_schema_sha256": "a8ff598ffc437b9c7429cc31d29c4f213f18c3140972132c76dcb55063b30783"
+    },
+    {
+      "id": "help_lookup_article_feedback_by_date",
+      "input_schema_sha256": "27bee8a3604e626f18b219947aa73cef6cff3679724e95caff064d3f25c692eb"
+    },
+    {
+      "id": "help_preview_article_feedback",
+      "input_schema_sha256": "eb2cb893f97af93ab9e71392f5f0c18ac4d47d026d09d5cfdb8d1b892410e412"
+    },
+    {
+      "id": "help_preview_glossary_terms_by_status",
+      "input_schema_sha256": "1f801835f2c910b2433695a1ad307ca4a6bd07b5ff327a74b75841bb760113a1"
+    },
+    {
+      "id": "help_search_how_to_guides_shared",
+      "input_schema_sha256": "2abd7430a9f6cf48c722ae593366881cd85148b2dd48fd82bf41a4ea808de63a"
+    },
+    {
+      "id": "help_summarize_runbooks_archived",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "helpdesk_browse_satisfaction_ratings_recent",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "helpdesk_count_ticket_comments_archived",
+      "input_schema_sha256": "65ef8755873075ed6529a94c5403524f58fe719790f1c719f3d868f067de5197"
+    },
+    {
+      "id": "helpdesk_count_ticket_comments_by_status",
+      "input_schema_sha256": "65ef8755873075ed6529a94c5403524f58fe719790f1c719f3d868f067de5197"
+    },
+    {
+      "id": "helpdesk_export_satisfaction_ratings_archived",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "helpdesk_export_ticket_comments",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "helpdesk_fetch_queues_shared",
+      "input_schema_sha256": "f72d7fb6b5bd28d25048af4089eb66ce44e62dad245d26c4e369d83f9f6248d1"
+    },
+    {
+      "id": "helpdesk_fetch_tickets_recent",
+      "input_schema_sha256": "f72d7fb6b5bd28d25048af4089eb66ce44e62dad245d26c4e369d83f9f6248d1"
+    },
+    {
+      "id": "helpdesk_find_agents_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "helpdesk_get_ticket_comments",
+      "input_schema_sha256": "f72d7fb6b5bd28d25048af4089eb66ce44e62dad245d26c4e369d83f9f6248d1"
+    },
+    {
+      "id": "helpdesk_list_tickets_shared",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "helpdesk_lookup_macros",
+      "input_schema_sha256": "f72d7fb6b5bd28d25048af4089eb66ce44e62dad245d26c4e369d83f9f6248d1"
+    },
+    {
+      "id": "helpdesk_lookup_ticket_comments_by_date",
+      "input_schema_sha256": "f72d7fb6b5bd28d25048af4089eb66ce44e62dad245d26c4e369d83f9f6248d1"
+    },
+    {
+      "id": "helpdesk_search_tickets_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "hr_describe_teams_by_date",
+      "input_schema_sha256": "c542e9d0757a56bd9b061e18b0f905c9dbe2dca196c30b8c19f1afbbd3068376"
+    },
+    {
+      "id": "hr_export_job_titles",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "hr_export_teams_recent",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "hr_fetch_leave_requests",
+      "input_schema_sha256": "c542e9d0757a56bd9b061e18b0f905c9dbe2dca196c30b8c19f1afbbd3068376"
+    },
+    {
+      "id": "hr_find_departments_by_status",
+      "input_schema_sha256": "d0d13143eba21cf8a2f426586a0f01a46335d4bfa79c71d16bb67fbf75f893d7"
+    },
+    {
+      "id": "hr_find_job_titles",
+      "input_schema_sha256": "d0d13143eba21cf8a2f426586a0f01a46335d4bfa79c71d16bb67fbf75f893d7"
+    },
+    {
+      "id": "hr_list_job_titles_by_date",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "hr_list_office_locations_recent",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "hr_lookup_leave_requests_by_status",
+      "input_schema_sha256": "c542e9d0757a56bd9b061e18b0f905c9dbe2dca196c30b8c19f1afbbd3068376"
+    },
+    {
+      "id": "hr_summarize_leave_requests_recent",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "im_count_threads_by_date",
+      "input_schema_sha256": "f855627d28b165abceb880e01b5d032f18e4dbc4fdf8fd9b9666fa14cd3e3c35"
+    },
+    {
+      "id": "im_count_threads_recent",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "im_describe_direct_messages_by_date",
+      "input_schema_sha256": "3cc4dd8f5d75ce89c2857b69d2e73415d8e731978254a55b314576753c8d6519"
+    },
+    {
+      "id": "im_describe_pinned_messages_archived",
+      "input_schema_sha256": "3cc4dd8f5d75ce89c2857b69d2e73415d8e731978254a55b314576753c8d6519"
+    },
+    {
+      "id": "im_export_channels",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "im_fetch_drafts_by_date",
+      "input_schema_sha256": "3cc4dd8f5d75ce89c2857b69d2e73415d8e731978254a55b314576753c8d6519"
+    },
+    {
+      "id": "im_fetch_mentions",
+      "input_schema_sha256": "3cc4dd8f5d75ce89c2857b69d2e73415d8e731978254a55b314576753c8d6519"
+    },
+    {
+      "id": "im_fetch_threads_by_status",
+      "input_schema_sha256": "3cc4dd8f5d75ce89c2857b69d2e73415d8e731978254a55b314576753c8d6519"
+    },
+    {
+      "id": "im_find_reactions_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "im_get_messages_archived",
+      "input_schema_sha256": "56c7d4eebae734a3bde87b86213a6594a9141cc08fc5a73c5920c29ca0d7c447"
+    },
+    {
+      "id": "im_get_pinned_messages",
+      "input_schema_sha256": "3cc4dd8f5d75ce89c2857b69d2e73415d8e731978254a55b314576753c8d6519"
+    },
+    {
+      "id": "im_list_channels_shared",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "im_list_drafts_archived",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "im_lookup_pinned_messages",
+      "input_schema_sha256": "56c7d4eebae734a3bde87b86213a6594a9141cc08fc5a73c5920c29ca0d7c447"
+    },
+    {
+      "id": "im_preview_messages_recent",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "im_preview_pinned_messages",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "im_preview_pinned_messages_recent",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "im_search_reactions_recent",
+      "input_schema_sha256": "e419e3c507c8ef21f39811e6f839340e8a728a995bd9600ecc8aaf19c0e5263f"
+    },
+    {
+      "id": "im_search_reactions_shared",
+      "input_schema_sha256": "e419e3c507c8ef21f39811e6f839340e8a728a995bd9600ecc8aaf19c0e5263f"
+    },
+    {
+      "id": "im_search_threads",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "im_summarize_direct_messages_recent",
+      "input_schema_sha256": "28f303aabc057e9f3281a4554d7cdcf7a001ef18ad809ea41290d2f1c628928d"
+    },
+    {
+      "id": "im_summarize_reactions_by_date",
+      "input_schema_sha256": "22aef8904a25e55ccaedb089bc6b5c524348d038545756462534f680e1e87fd1"
+    },
+    {
+      "id": "inv_count_reorder_points_archived",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "inv_count_skus_by_date",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "inv_count_warehouses_archived",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "inv_describe_stock_counts_archived",
+      "input_schema_sha256": "1a37af865399b7d37d305a9d7a33679685d1e8e04944a4d982da0e419329fd77"
+    },
+    {
+      "id": "inv_fetch_bins_by_date",
+      "input_schema_sha256": "66fdb7d9f9cc7343625e1207e29bcda6ca7a23190fda02ffaad75286cd8b339d"
+    },
+    {
+      "id": "inv_find_skus_shared",
+      "input_schema_sha256": "e0297166dcde13f5d040a6acc727621c414ce62a809d4dd1814a0bb8e3e71676"
+    },
+    {
+      "id": "inv_find_stock_levels_shared",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "inv_find_warehouses_shared",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "inv_list_reorder_points_recent",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "inv_list_stock_levels_shared",
+      "input_schema_sha256": "89974b49cb4cd280b6acf603cb0f9b57e17b7baa2213d83c212a2b43bb9d01e5"
+    },
+    {
+      "id": "inv_list_warehouses",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "inv_lookup_suppliers_by_date",
+      "input_schema_sha256": "1a37af865399b7d37d305a9d7a33679685d1e8e04944a4d982da0e419329fd77"
+    },
+    {
+      "id": "inv_preview_bins_shared",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "inv_search_bins_archived",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "it_browse_maintenance_logs_shared",
+      "input_schema_sha256": "4f9e1a55d01a47cf15bd0e9eb65c55397314a3981912e7b387af13f5738af231"
+    },
+    {
+      "id": "it_count_checkouts",
+      "input_schema_sha256": "abcfff63a3b1a40a1dbdc9084e371aa33ff707d0f48d71c9b9fcd243779c7f43"
+    },
+    {
+      "id": "it_count_devices_by_status",
+      "input_schema_sha256": "abcfff63a3b1a40a1dbdc9084e371aa33ff707d0f48d71c9b9fcd243779c7f43"
+    },
+    {
+      "id": "it_count_laptops",
+      "input_schema_sha256": "abcfff63a3b1a40a1dbdc9084e371aa33ff707d0f48d71c9b9fcd243779c7f43"
+    },
+    {
+      "id": "it_count_maintenance_logs_shared",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "it_describe_checkouts_shared",
+      "input_schema_sha256": "5248340c17c24a0844bb4842cf080c90f235ccd56b1881a15dcd6cf78115eed5"
+    },
+    {
+      "id": "it_describe_devices_by_status",
+      "input_schema_sha256": "5248340c17c24a0844bb4842cf080c90f235ccd56b1881a15dcd6cf78115eed5"
+    },
+    {
+      "id": "it_describe_laptops_recent",
+      "input_schema_sha256": "5248340c17c24a0844bb4842cf080c90f235ccd56b1881a15dcd6cf78115eed5"
+    },
+    {
+      "id": "it_export_maintenance_logs_by_status",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "it_fetch_warranties",
+      "input_schema_sha256": "5248340c17c24a0844bb4842cf080c90f235ccd56b1881a15dcd6cf78115eed5"
+    },
+    {
+      "id": "it_find_asset_tags",
+      "input_schema_sha256": "42b3bd12ef48a8605fa288f2fd68d1148d00c59bb08326be138bcdee2a82a736"
+    },
+    {
+      "id": "it_find_checkouts",
+      "input_schema_sha256": "42b3bd12ef48a8605fa288f2fd68d1148d00c59bb08326be138bcdee2a82a736"
+    },
+    {
+      "id": "it_find_warranties_by_date",
+      "input_schema_sha256": "42b3bd12ef48a8605fa288f2fd68d1148d00c59bb08326be138bcdee2a82a736"
+    },
+    {
+      "id": "it_get_laptops_archived",
+      "input_schema_sha256": "776074c761e98f6edb9d34f0308941355a44c48caa5d306c316f24d57c421876"
+    },
+    {
+      "id": "it_list_devices_by_date",
+      "input_schema_sha256": "625f5ceca7b5768060cabc106af3d30e8d65658a97eaea63fa71092ed9a02710"
+    },
+    {
+      "id": "it_lookup_laptops_archived",
+      "input_schema_sha256": "5248340c17c24a0844bb4842cf080c90f235ccd56b1881a15dcd6cf78115eed5"
+    },
+    {
+      "id": "it_preview_laptops_recent",
+      "input_schema_sha256": "4f9e1a55d01a47cf15bd0e9eb65c55397314a3981912e7b387af13f5738af231"
+    },
+    {
+      "id": "it_summarize_assets",
+      "input_schema_sha256": "4f9e1a55d01a47cf15bd0e9eb65c55397314a3981912e7b387af13f5738af231"
+    },
+    {
+      "id": "it_summarize_laptops_shared",
+      "input_schema_sha256": "625f5ceca7b5768060cabc106af3d30e8d65658a97eaea63fa71092ed9a02710"
+    },
+    {
+      "id": "it_summarize_maintenance_logs_archived",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "kb_browse_categories_recent",
+      "input_schema_sha256": "eb2cb893f97af93ab9e71392f5f0c18ac4d47d026d09d5cfdb8d1b892410e412"
+    },
+    {
+      "id": "kb_count_how_to_guides",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "kb_count_runbooks_by_date",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "kb_describe_article_drafts_by_date",
+      "input_schema_sha256": "27bee8a3604e626f18b219947aa73cef6cff3679724e95caff064d3f25c692eb"
+    },
+    {
+      "id": "kb_describe_runbooks_by_date",
+      "input_schema_sha256": "5fee59075aa536b3d15aff2920c8bd871a63fd6e3e868c0907329d052addcdde"
+    },
+    {
+      "id": "kb_export_article_feedback_by_status",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "kb_export_articles",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "kb_fetch_articles_archived",
+      "input_schema_sha256": "5fee59075aa536b3d15aff2920c8bd871a63fd6e3e868c0907329d052addcdde"
+    },
+    {
+      "id": "kb_find_articles_recent",
+      "input_schema_sha256": "2abd7430a9f6cf48c722ae593366881cd85148b2dd48fd82bf41a4ea808de63a"
+    },
+    {
+      "id": "kb_get_how_to_guides_recent",
+      "input_schema_sha256": "27bee8a3604e626f18b219947aa73cef6cff3679724e95caff064d3f25c692eb"
+    },
+    {
+      "id": "kb_lookup_categories_archived",
+      "input_schema_sha256": "5fee59075aa536b3d15aff2920c8bd871a63fd6e3e868c0907329d052addcdde"
+    },
+    {
+      "id": "kb_preview_runbooks_by_status",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "kb_summarize_categories_shared",
+      "input_schema_sha256": "a8ff598ffc437b9c7429cc31d29c4f213f18c3140972132c76dcb55063b30783"
+    },
+    {
+      "id": "ledger_count_engagements_by_status",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "ledger_count_invoices_archived",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "ledger_count_project_phases_recent",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "ledger_export_timesheet_periods_summary",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "ledger_find_clients_v2",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ledger_list_time_logs_by_status",
+      "input_schema_sha256": "3135c6b66df9329c4cac8be8262fecea019720f6aeb5d9e28268a1bbbcb5a535"
+    },
+    {
+      "id": "ledger_lookup_item_archived",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "ledger_lookup_items_legacy",
+      "input_schema_sha256": "9208771730c70b18b092810081ea71fb529729dd96cfccc2518e93fa61136629"
+    },
+    {
+      "id": "ledger_search_draft_invoice_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ledger_search_work_logs_summary",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ledger_summarize_item",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "ledger_summarize_item_recent",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "logistics_count_parcels_archived",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "logistics_count_tracking_events_recent",
+      "input_schema_sha256": "82bd2541fa8c66499077129dc595ca6e62a15d69f8c045ad3da458376f16921f"
+    },
+    {
+      "id": "logistics_describe_labels",
+      "input_schema_sha256": "41a9494e8f0fc9b70594d75be5177e1ee5fa3fe45e6ac2f87bbdabf5fafc5d75"
+    },
+    {
+      "id": "logistics_export_shipments_by_date",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "logistics_get_pickups_by_status",
+      "input_schema_sha256": "41a9494e8f0fc9b70594d75be5177e1ee5fa3fe45e6ac2f87bbdabf5fafc5d75"
+    },
+    {
+      "id": "logistics_list_carriers",
+      "input_schema_sha256": "2af9a2e31dcb5600e6fa161e5bd491cf5420c9cad28b70a8bf9200ddf8e03008"
+    },
+    {
+      "id": "logistics_lookup_pickups_by_status",
+      "input_schema_sha256": "d6297cc54b7163fd94cfa8b1bc55e7d9f0d21f2a034a6c0d4f8ef1a2f6a47753"
+    },
+    {
+      "id": "logistics_lookup_tracking_events_archived",
+      "input_schema_sha256": "41a9494e8f0fc9b70594d75be5177e1ee5fa3fe45e6ac2f87bbdabf5fafc5d75"
+    },
+    {
+      "id": "logistics_preview_delivery_routes_by_status",
+      "input_schema_sha256": "0ad5ac97192cfcc2944448c0a42bbaa69170210d836a5739b1496bccd5bca749"
+    },
+    {
+      "id": "logistics_preview_pickups_by_status",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "logistics_preview_returns_recent",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "logistics_summarize_parcels_by_status",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "logistics_summarize_shipments_archived",
+      "input_schema_sha256": "7a9d4726769dc122ddebf8ca2cabbbed605d8e1bb05416ae04ef06af84eb4c7e"
+    },
+    {
+      "id": "meet_browse_meetings_archived",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "meet_describe_recurrences",
+      "input_schema_sha256": "b9b3f7a9a3fba3f912691627ce50f4002116326b3da74db926fdbd6dd8e0137c"
+    },
+    {
+      "id": "meet_export_availability_by_status",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "meet_fetch_events_recent",
+      "input_schema_sha256": "c059d5ab413e161fe50d5391551fb23233b81fde7d5479956452d37009252934"
+    },
+    {
+      "id": "meet_get_bookings_archived",
+      "input_schema_sha256": "b9b3f7a9a3fba3f912691627ce50f4002116326b3da74db926fdbd6dd8e0137c"
+    },
+    {
+      "id": "meet_preview_reminders_archived",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "metrics_browse_page_views_recent",
+      "input_schema_sha256": "ae786d9c77cbc10cac0a1b2732825e3e02e5a43ed8b489b8fbfa30c012ea5287"
+    },
+    {
+      "id": "metrics_count_page_views",
+      "input_schema_sha256": "19fbd308719486b32d91132171ea467be01246fb01b5da81c2fb2081bb719719"
+    },
+    {
+      "id": "metrics_describe_metrics",
+      "input_schema_sha256": "b5b86812198cfdd9668d0df9161d551cc1318d5ff47455506e3f18bdaf51c7e2"
+    },
+    {
+      "id": "metrics_export_events_by_date",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "metrics_export_page_views_by_date",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "metrics_fetch_metrics",
+      "input_schema_sha256": "b5b86812198cfdd9668d0df9161d551cc1318d5ff47455506e3f18bdaf51c7e2"
+    },
+    {
+      "id": "metrics_fetch_page_views_shared",
+      "input_schema_sha256": "b5b86812198cfdd9668d0df9161d551cc1318d5ff47455506e3f18bdaf51c7e2"
+    },
+    {
+      "id": "metrics_fetch_segments_archived",
+      "input_schema_sha256": "b5b86812198cfdd9668d0df9161d551cc1318d5ff47455506e3f18bdaf51c7e2"
+    },
+    {
+      "id": "metrics_list_page_views_recent",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "metrics_lookup_charts_archived",
+      "input_schema_sha256": "b5b86812198cfdd9668d0df9161d551cc1318d5ff47455506e3f18bdaf51c7e2"
+    },
+    {
+      "id": "metrics_lookup_events",
+      "input_schema_sha256": "b5b86812198cfdd9668d0df9161d551cc1318d5ff47455506e3f18bdaf51c7e2"
+    },
+    {
+      "id": "metrics_lookup_metrics_shared",
+      "input_schema_sha256": "a48cae1233cd3f24ef916a66b4caf8e692cd43113ad4dc04742f755c7d86b6d1"
+    },
+    {
+      "id": "metrics_preview_events_by_status",
+      "input_schema_sha256": "1a0f5f659d96f9836395c120303d885ef06b4725337b707da6a0d81ee16710c4"
+    },
+    {
+      "id": "metrics_preview_events_shared",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "metrics_search_dashboards_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "metrics_search_page_views_by_status",
+      "input_schema_sha256": "ce35a8109890d8a3e0d5ce34b745d88e8fa6181aab09e34f447e246a227a7a1a"
+    },
+    {
+      "id": "metrics_summarize_cohorts_archived",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "metrics_summarize_events_shared",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "mkt_browse_campaigns_recent",
+      "input_schema_sha256": "772591f11784e955b962a6d52dc8d7b30091261c7ad61bb539db9d7b0931cdec"
+    },
+    {
+      "id": "mkt_browse_email_blasts",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "mkt_browse_subscribers_recent",
+      "input_schema_sha256": "4f34f9dec3a4db1c827604d1973aa09013ac06cafa0bd7879be8a200079383f9"
+    },
+    {
+      "id": "mkt_count_audiences_shared",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "mkt_count_creatives",
+      "input_schema_sha256": "027d0882c09a7de4fe6a598ec8d35e8134c39ea030bccd6c384b5d83b1de8114"
+    },
+    {
+      "id": "mkt_count_creatives_shared",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "mkt_count_landing_pages_by_status",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "mkt_describe_ad_sets_shared",
+      "input_schema_sha256": "91389f76d874e9f92e83c45411d4b53be71aae5f822d412c224ab5bcabe42d59"
+    },
+    {
+      "id": "mkt_describe_audiences_recent",
+      "input_schema_sha256": "59e4fce727f518ed540216a4a69fd19aaa368f69260a530cf07aea71ff7dbf14"
+    },
+    {
+      "id": "mkt_describe_email_blasts_recent",
+      "input_schema_sha256": "91389f76d874e9f92e83c45411d4b53be71aae5f822d412c224ab5bcabe42d59"
+    },
+    {
+      "id": "mkt_find_campaigns_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "mkt_find_creatives_shared",
+      "input_schema_sha256": "159c8dc3c9885f1f203874c6c0c3f702b218749fc18abac5ad6598701899ffc2"
+    },
+    {
+      "id": "mkt_list_ad_sets",
+      "input_schema_sha256": "4f34f9dec3a4db1c827604d1973aa09013ac06cafa0bd7879be8a200079383f9"
+    },
+    {
+      "id": "mkt_list_email_blasts_archived",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "mkt_preview_creatives",
+      "input_schema_sha256": "772591f11784e955b962a6d52dc8d7b30091261c7ad61bb539db9d7b0931cdec"
+    },
+    {
+      "id": "mkt_preview_email_blasts_shared",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "mkt_search_ad_sets_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "mkt_summarize_audiences_by_date",
+      "input_schema_sha256": "4f34f9dec3a4db1c827604d1973aa09013ac06cafa0bd7879be8a200079383f9"
+    },
+    {
+      "id": "msg_browse_messages",
+      "input_schema_sha256": "19b8e57beac93e1f20cf94fb63a66aaab78b9d86e6d972f7fd6e86e1b6a89c04"
+    },
+    {
+      "id": "msg_browse_pinned_messages_by_status",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "msg_count_reactions_shared",
+      "input_schema_sha256": "f855627d28b165abceb880e01b5d032f18e4dbc4fdf8fd9b9666fa14cd3e3c35"
+    },
+    {
+      "id": "msg_describe_mentions_shared",
+      "input_schema_sha256": "56c7d4eebae734a3bde87b86213a6594a9141cc08fc5a73c5920c29ca0d7c447"
+    },
+    {
+      "id": "msg_get_direct_messages_shared",
+      "input_schema_sha256": "56c7d4eebae734a3bde87b86213a6594a9141cc08fc5a73c5920c29ca0d7c447"
+    },
+    {
+      "id": "msg_list_drafts_recent",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "msg_list_reactions_by_date",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "msg_lookup_channels_shared",
+      "input_schema_sha256": "3cc4dd8f5d75ce89c2857b69d2e73415d8e731978254a55b314576753c8d6519"
+    },
+    {
+      "id": "msg_lookup_direct_messages_by_status",
+      "input_schema_sha256": "56c7d4eebae734a3bde87b86213a6594a9141cc08fc5a73c5920c29ca0d7c447"
+    },
+    {
+      "id": "msg_lookup_messages_recent",
+      "input_schema_sha256": "56c7d4eebae734a3bde87b86213a6594a9141cc08fc5a73c5920c29ca0d7c447"
+    },
+    {
+      "id": "msg_search_messages_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "msg_summarize_reactions_by_status",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "newsletter_browse_utm_links_by_date",
+      "input_schema_sha256": "772591f11784e955b962a6d52dc8d7b30091261c7ad61bb539db9d7b0931cdec"
+    },
+    {
+      "id": "newsletter_count_email_blasts_shared",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "newsletter_count_landing_pages_shared",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "newsletter_describe_ad_sets_shared",
+      "input_schema_sha256": "59e4fce727f518ed540216a4a69fd19aaa368f69260a530cf07aea71ff7dbf14"
+    },
+    {
+      "id": "newsletter_describe_audiences_by_status",
+      "input_schema_sha256": "59e4fce727f518ed540216a4a69fd19aaa368f69260a530cf07aea71ff7dbf14"
+    },
+    {
+      "id": "newsletter_describe_creatives_by_date",
+      "input_schema_sha256": "59e4fce727f518ed540216a4a69fd19aaa368f69260a530cf07aea71ff7dbf14"
+    },
+    {
+      "id": "newsletter_describe_subscribers_recent",
+      "input_schema_sha256": "59e4fce727f518ed540216a4a69fd19aaa368f69260a530cf07aea71ff7dbf14"
+    },
+    {
+      "id": "newsletter_fetch_campaigns",
+      "input_schema_sha256": "59e4fce727f518ed540216a4a69fd19aaa368f69260a530cf07aea71ff7dbf14"
+    },
+    {
+      "id": "newsletter_fetch_creatives_recent",
+      "input_schema_sha256": "59e4fce727f518ed540216a4a69fd19aaa368f69260a530cf07aea71ff7dbf14"
+    },
+    {
+      "id": "newsletter_find_ad_sets_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "newsletter_find_landing_pages_by_date",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "newsletter_get_utm_links",
+      "input_schema_sha256": "59e4fce727f518ed540216a4a69fd19aaa368f69260a530cf07aea71ff7dbf14"
+    },
+    {
+      "id": "newsletter_list_subscribers_by_status",
+      "input_schema_sha256": "4f34f9dec3a4db1c827604d1973aa09013ac06cafa0bd7879be8a200079383f9"
+    },
+    {
+      "id": "newsletter_lookup_utm_links_by_date",
+      "input_schema_sha256": "91389f76d874e9f92e83c45411d4b53be71aae5f822d412c224ab5bcabe42d59"
+    },
+    {
+      "id": "newsletter_summarize_ad_sets_recent",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "newsletter_summarize_audiences_archived",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "newsletter_summarize_subscribers_archived",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "ops_browse_customer_balances_archived",
+      "input_schema_sha256": "86c5e322507cc4e45198300c60e59fe1139b020efc5d6b4723c589a388a3c6eb"
+    },
+    {
+      "id": "ops_browse_timesheet_summaries_legacy",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "ops_export_customer_tags_by_date",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "ops_export_item_prices_by_date",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "ops_fetch_timesheet_approvals_summary",
+      "input_schema_sha256": "5515a309c27dac10133bc952204a2945c5edc6c3a0fb908dc7ede958a000e272"
+    },
+    {
+      "id": "ops_preview_project_notes_by_date",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "ops_search_invoice_templates_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "ops_search_time_entries_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "org_browse_departments_by_status",
+      "input_schema_sha256": "130bd25fea8ebb509c21c730dba303b90827b2c37413fa3da0325e16d9286038"
+    },
+    {
+      "id": "org_browse_job_titles",
+      "input_schema_sha256": "9d52d9c6e2c82d427e9b1508353e31da41ecce7ff0f7f5a0bbbc5bf2fd410ea8"
+    },
+    {
+      "id": "org_browse_office_locations_by_date",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "org_count_employees_recent",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "org_export_teams_archived",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "org_export_teams_shared",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "org_fetch_leave_requests_by_status",
+      "input_schema_sha256": "91c5652df70aeceb7a66c6d7ca3d200151c71251a05d5370955e5bda22926de6"
+    },
+    {
+      "id": "org_find_office_locations_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "org_get_teams_shared",
+      "input_schema_sha256": "c542e9d0757a56bd9b061e18b0f905c9dbe2dca196c30b8c19f1afbbd3068376"
+    },
+    {
+      "id": "org_list_departments_archived",
+      "input_schema_sha256": "9d52d9c6e2c82d427e9b1508353e31da41ecce7ff0f7f5a0bbbc5bf2fd410ea8"
+    },
+    {
+      "id": "org_list_managers",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "org_list_office_locations_recent",
+      "input_schema_sha256": "130bd25fea8ebb509c21c730dba303b90827b2c37413fa3da0325e16d9286038"
+    },
+    {
+      "id": "org_list_org_charts_archived",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "org_preview_employees_by_date",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "org_preview_managers_recent",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "org_preview_teams_by_status",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "org_search_leave_requests_shared",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "org_search_managers_recent",
+      "input_schema_sha256": "d0d13143eba21cf8a2f426586a0f01a46335d4bfa79c71d16bb67fbf75f893d7"
+    },
+    {
+      "id": "org_search_office_locations_archived",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "org_summarize_org_charts_by_status",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "parcel_count_carriers",
+      "input_schema_sha256": "82bd2541fa8c66499077129dc595ca6e62a15d69f8c045ad3da458376f16921f"
+    },
+    {
+      "id": "parcel_count_pickups_recent",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "parcel_count_shipments_archived",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "parcel_describe_returns",
+      "input_schema_sha256": "41a9494e8f0fc9b70594d75be5177e1ee5fa3fe45e6ac2f87bbdabf5fafc5d75"
+    },
+    {
+      "id": "parcel_export_carriers",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "parcel_find_delivery_routes_by_date",
+      "input_schema_sha256": "7b82301e59495e47a90c6b4da53d5e631fe3bf482e1e684e9c636663e55aff0a"
+    },
+    {
+      "id": "parcel_get_returns_by_status",
+      "input_schema_sha256": "d6297cc54b7163fd94cfa8b1bc55e7d9f0d21f2a034a6c0d4f8ef1a2f6a47753"
+    },
+    {
+      "id": "parcel_list_pickups_by_date",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "parcel_lookup_carriers",
+      "input_schema_sha256": "d6297cc54b7163fd94cfa8b1bc55e7d9f0d21f2a034a6c0d4f8ef1a2f6a47753"
+    },
+    {
+      "id": "parcel_lookup_carriers_by_date",
+      "input_schema_sha256": "d6297cc54b7163fd94cfa8b1bc55e7d9f0d21f2a034a6c0d4f8ef1a2f6a47753"
+    },
+    {
+      "id": "parcel_preview_delivery_routes_by_status",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "parcel_search_tracking_events_by_status",
+      "input_schema_sha256": "7b82301e59495e47a90c6b4da53d5e631fe3bf482e1e684e9c636663e55aff0a"
+    },
+    {
+      "id": "parcel_summarize_parcels_by_status",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "parcel_summarize_returns_by_status",
+      "input_schema_sha256": "7a9d4726769dc122ddebf8ca2cabbbed605d8e1bb05416ae04ef06af84eb4c7e"
+    },
+    {
+      "id": "people_browse_contacts",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "people_count_vcards_by_date",
+      "input_schema_sha256": "a810e6dc46a7e5a6ea3cb1af48b0b0bb766b19fa355764ce2b19b48f5ca5169c"
+    },
+    {
+      "id": "people_describe_contacts_shared",
+      "input_schema_sha256": "44af14c9741ea6c80d38ea55dc04920a8bfa56091a5bb2826b64970f69628e7f"
+    },
+    {
+      "id": "people_describe_phone_numbers_by_status",
+      "input_schema_sha256": "44af14c9741ea6c80d38ea55dc04920a8bfa56091a5bb2826b64970f69628e7f"
+    },
+    {
+      "id": "people_describe_vcards_by_status",
+      "input_schema_sha256": "ab16e834b727d26afb138e52ee94c867f2c2a7a6ecb18aea506e55d13ccfa572"
+    },
+    {
+      "id": "people_export_contact_groups",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "people_export_vcards_archived",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "people_fetch_email_addresses_archived",
+      "input_schema_sha256": "44af14c9741ea6c80d38ea55dc04920a8bfa56091a5bb2826b64970f69628e7f"
+    },
+    {
+      "id": "people_find_email_addresses_recent",
+      "input_schema_sha256": "3130350c506b12f4d9a44b881b6be6bc5c1d085771049ca0e4a04f0c8fe1f42a"
+    },
+    {
+      "id": "people_get_phone_numbers_archived",
+      "input_schema_sha256": "44af14c9741ea6c80d38ea55dc04920a8bfa56091a5bb2826b64970f69628e7f"
+    },
+    {
+      "id": "people_lookup_email_addresses",
+      "input_schema_sha256": "44af14c9741ea6c80d38ea55dc04920a8bfa56091a5bb2826b64970f69628e7f"
+    },
+    {
+      "id": "people_lookup_email_addresses_by_date",
+      "input_schema_sha256": "44af14c9741ea6c80d38ea55dc04920a8bfa56091a5bb2826b64970f69628e7f"
+    },
+    {
+      "id": "people_ops_browse_employees_by_date",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "people_ops_count_managers_archived",
+      "input_schema_sha256": "269c33e8d3ff5a10b3da4bc6a150b04a2c69ff27eec7e59d83887b8c18bf9887"
+    },
+    {
+      "id": "people_ops_count_managers_by_date",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "people_ops_count_managers_recent",
+      "input_schema_sha256": "269c33e8d3ff5a10b3da4bc6a150b04a2c69ff27eec7e59d83887b8c18bf9887"
+    },
+    {
+      "id": "people_ops_export_managers_shared",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "people_ops_export_office_locations",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "people_ops_export_org_charts_by_date",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "people_ops_export_teams",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "people_ops_fetch_managers_by_date",
+      "input_schema_sha256": "c542e9d0757a56bd9b061e18b0f905c9dbe2dca196c30b8c19f1afbbd3068376"
+    },
+    {
+      "id": "people_ops_find_teams_by_date",
+      "input_schema_sha256": "d0d13143eba21cf8a2f426586a0f01a46335d4bfa79c71d16bb67fbf75f893d7"
+    },
+    {
+      "id": "people_ops_find_teams_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "people_ops_get_employees",
+      "input_schema_sha256": "c542e9d0757a56bd9b061e18b0f905c9dbe2dca196c30b8c19f1afbbd3068376"
+    },
+    {
+      "id": "people_ops_get_leave_requests_by_date",
+      "input_schema_sha256": "91c5652df70aeceb7a66c6d7ca3d200151c71251a05d5370955e5bda22926de6"
+    },
+    {
+      "id": "people_ops_get_org_charts_by_status",
+      "input_schema_sha256": "c542e9d0757a56bd9b061e18b0f905c9dbe2dca196c30b8c19f1afbbd3068376"
+    },
+    {
+      "id": "people_ops_preview_managers_by_date",
+      "input_schema_sha256": "eab66dfa256e4ddb0cd8267f4bba1cc78383b7b5cf693e0e4163633b2e389e7d"
+    },
+    {
+      "id": "people_ops_preview_org_charts",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "people_preview_vcards_archived",
+      "input_schema_sha256": "d37ce725a05a90ad993f97041505ef14c0b8cc25049df2aba45d2ac74366a000"
+    },
+    {
+      "id": "people_summarize_phone_numbers_archived",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "poll_count_forms_shared",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "poll_count_responses_by_date",
+      "input_schema_sha256": "88dead353a135545f0b08238e89666c21cb52bcf3c90787ee962eef449199257"
+    },
+    {
+      "id": "poll_export_survey_results_by_status",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "poll_fetch_respondents_archived",
+      "input_schema_sha256": "91f2511040381fb040a7087ed08c4299b8080ade88b925e5d2b01442ebb03020"
+    },
+    {
+      "id": "poll_fetch_responses_by_status",
+      "input_schema_sha256": "91f2511040381fb040a7087ed08c4299b8080ade88b925e5d2b01442ebb03020"
+    },
+    {
+      "id": "poll_find_nps_scores_archived",
+      "input_schema_sha256": "fe965f6ccfb78a3241d0f1ff8b1288cb9e4e25c3caaadd38f9bac6114a5c240d"
+    },
+    {
+      "id": "poll_lookup_responses",
+      "input_schema_sha256": "91f2511040381fb040a7087ed08c4299b8080ade88b925e5d2b01442ebb03020"
+    },
+    {
+      "id": "poll_lookup_responses_recent",
+      "input_schema_sha256": "91f2511040381fb040a7087ed08c4299b8080ade88b925e5d2b01442ebb03020"
+    },
+    {
+      "id": "poll_preview_forms_recent",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "poll_preview_polls_archived",
+      "input_schema_sha256": "c615ed4d3e08ebf529af1e047737de00781a5998947ab5115cc3f209e73309bb"
+    },
+    {
+      "id": "poll_preview_respondents_archived",
+      "input_schema_sha256": "c615ed4d3e08ebf529af1e047737de00781a5998947ab5115cc3f209e73309bb"
+    },
+    {
+      "id": "poll_preview_survey_results_archived",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "poll_summarize_polls_recent",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "promo_browse_landing_pages",
+      "input_schema_sha256": "4f34f9dec3a4db1c827604d1973aa09013ac06cafa0bd7879be8a200079383f9"
+    },
+    {
+      "id": "promo_count_campaigns_recent",
+      "input_schema_sha256": "027d0882c09a7de4fe6a598ec8d35e8134c39ea030bccd6c384b5d83b1de8114"
+    },
+    {
+      "id": "promo_export_email_blasts_recent",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "promo_export_utm_links",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "promo_get_landing_pages",
+      "input_schema_sha256": "59e4fce727f518ed540216a4a69fd19aaa368f69260a530cf07aea71ff7dbf14"
+    },
+    {
+      "id": "promo_get_subscribers_archived",
+      "input_schema_sha256": "59e4fce727f518ed540216a4a69fd19aaa368f69260a530cf07aea71ff7dbf14"
+    },
+    {
+      "id": "promo_list_ad_sets_by_date",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "promo_list_email_blasts_by_status",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "promo_preview_audiences_recent",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "promo_preview_email_blasts_by_date",
+      "input_schema_sha256": "f04657b6aff31c55df1fa8ac5e6875d46f3e233456e02732ec78ecb54ba502bf"
+    },
+    {
+      "id": "receipts_browse_expenses",
+      "input_schema_sha256": "8cd883bf4a913f3e3f1c503cff79d6b6561ecd0e4db7c82bbabbd43e9f199865"
+    },
+    {
+      "id": "receipts_export_expense_reports_archived",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "receipts_fetch_per_diems_by_status",
+      "input_schema_sha256": "7b1dce17911901858648cb0e4fc6c3f4f261982c085886810688298e0a00d6cb"
+    },
+    {
+      "id": "receipts_fetch_reimbursements",
+      "input_schema_sha256": "cc18c6b13736bc9940e57be03c47e5fb224204f23e067d23db4b89d6446cb99f"
+    },
+    {
+      "id": "receipts_fetch_spend_policies",
+      "input_schema_sha256": "7b1dce17911901858648cb0e4fc6c3f4f261982c085886810688298e0a00d6cb"
+    },
+    {
+      "id": "receipts_list_card_transactions_by_status",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "receipts_lookup_receipts_by_date",
+      "input_schema_sha256": "cc18c6b13736bc9940e57be03c47e5fb224204f23e067d23db4b89d6446cb99f"
+    },
+    {
+      "id": "receipts_lookup_reimbursements_by_status",
+      "input_schema_sha256": "7b1dce17911901858648cb0e4fc6c3f4f261982c085886810688298e0a00d6cb"
+    },
+    {
+      "id": "receipts_search_spend_policies",
+      "input_schema_sha256": "aa0cbe8ab21bacc920996b3e44dd07e69b7e7bb01b36c4384a2ab25010b0e1c4"
+    },
+    {
+      "id": "receipts_search_spend_policies_archived",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "receipts_summarize_expenses_by_date",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "receipts_summarize_per_diems_by_date",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "receipts_summarize_per_diems_shared",
+      "input_schema_sha256": "a8915762b47756da558127aa66c65991e7019d7fff7ee2968e9df4b4b60d2e01"
+    },
+    {
+      "id": "receipts_summarize_receipts_recent",
+      "input_schema_sha256": "9c65011d965c8f0058fd0b68490235a8636d459c74a042315dbdb3bf9ce9b4e8"
+    },
+    {
+      "id": "rolodex_browse_contacts_shared",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "rolodex_browse_labels_recent",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "rolodex_browse_postal_addresses_by_date",
+      "input_schema_sha256": "cec1fece8e734ef2f0fd1cfc0ce325f1bd6e58421fd52522d1339f0106c0fc76"
+    },
+    {
+      "id": "rolodex_browse_vcards_by_date",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "rolodex_count_labels_by_date",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "rolodex_describe_contacts_by_date",
+      "input_schema_sha256": "44af14c9741ea6c80d38ea55dc04920a8bfa56091a5bb2826b64970f69628e7f"
+    },
+    {
+      "id": "rolodex_describe_email_addresses_by_date",
+      "input_schema_sha256": "ab16e834b727d26afb138e52ee94c867f2c2a7a6ecb18aea506e55d13ccfa572"
+    },
+    {
+      "id": "rolodex_export_postal_addresses",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "rolodex_export_postal_addresses_by_date",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "rolodex_fetch_email_addresses",
+      "input_schema_sha256": "44af14c9741ea6c80d38ea55dc04920a8bfa56091a5bb2826b64970f69628e7f"
+    },
+    {
+      "id": "rolodex_find_contact_groups_shared",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "rolodex_find_contacts",
+      "input_schema_sha256": "3130350c506b12f4d9a44b881b6be6bc5c1d085771049ca0e4a04f0c8fe1f42a"
+    },
+    {
+      "id": "rolodex_find_contacts_by_date",
+      "input_schema_sha256": "3130350c506b12f4d9a44b881b6be6bc5c1d085771049ca0e4a04f0c8fe1f42a"
+    },
+    {
+      "id": "rolodex_find_phone_numbers_by_date",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "rolodex_find_vcards_archived",
+      "input_schema_sha256": "3130350c506b12f4d9a44b881b6be6bc5c1d085771049ca0e4a04f0c8fe1f42a"
+    },
+    {
+      "id": "rolodex_get_labels_archived",
+      "input_schema_sha256": "44af14c9741ea6c80d38ea55dc04920a8bfa56091a5bb2826b64970f69628e7f"
+    },
+    {
+      "id": "rolodex_lookup_email_addresses_by_date",
+      "input_schema_sha256": "ab16e834b727d26afb138e52ee94c867f2c2a7a6ecb18aea506e55d13ccfa572"
+    },
+    {
+      "id": "rolodex_preview_birthdays_shared",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "rolodex_preview_vcards",
+      "input_schema_sha256": "d37ce725a05a90ad993f97041505ef14c0b8cc25049df2aba45d2ac74366a000"
+    },
+    {
+      "id": "rolodex_summarize_postal_addresses",
+      "input_schema_sha256": "d37ce725a05a90ad993f97041505ef14c0b8cc25049df2aba45d2ac74366a000"
+    },
+    {
+      "id": "sales_browse_customer_addresses_summary",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "sales_count_projects_archived",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "sales_describe_invoice_totals_recent",
+      "input_schema_sha256": "a177412fef659991a0cc78837d17ab983b4da997987a1f26681166585caadf71"
+    },
+    {
+      "id": "sales_fetch_customer_balances_by_status",
+      "input_schema_sha256": "a35c1ede8dedeb98c4b6c591a44ab162a9859e8ac5b67777173a5a2df55f1da1"
+    },
+    {
+      "id": "sales_fetch_invoice_by_date",
+      "input_schema_sha256": "5cde10c2f473c4b9c3fd0a91334322fe9cdff8419e4f66dae7bba2e4ffe2a8a0"
+    },
+    {
+      "id": "sales_fetch_timesheet_summaries_v2",
+      "input_schema_sha256": "4c9179973d548524a17196136b0f95c324bed775173672253185900ed1723733"
+    },
+    {
+      "id": "sales_get_customer_balances_by_status",
+      "input_schema_sha256": "ef1631b71261184841c7a347f490d51da8d599da596ce8bbd6f09ea57d7cc574"
+    },
+    {
+      "id": "sales_list_items_by_status",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "sales_preview_invoices_summary",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "sales_search_engagements_archived",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sales_search_invoice_history",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sales_search_project_budgets_by_date",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sales_search_timesheet_approvals_legacy",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sales_summarize_customer_balances_archived",
+      "input_schema_sha256": "930c1effe3038ad517f855426d7a67a37e694ef71ba9438345d7c9d000484704"
+    },
+    {
+      "id": "sales_summarize_project_tasks_recent",
+      "input_schema_sha256": "695e2d109e0f5893fa6a5ec74a066cf30a9fcc051c67ed79258a1d1213f045fe"
+    },
+    {
+      "id": "sched_browse_rooms_recent",
+      "input_schema_sha256": "e942aa30f3becfc0236384d187eeedff747281c481eb558b110b76712018c4b6"
+    },
+    {
+      "id": "sched_describe_bookings_archived",
+      "input_schema_sha256": "c059d5ab413e161fe50d5391551fb23233b81fde7d5479956452d37009252934"
+    },
+    {
+      "id": "sched_export_bookings_shared",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "sched_export_rooms_recent",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "sched_fetch_attendees_shared",
+      "input_schema_sha256": "b9b3f7a9a3fba3f912691627ce50f4002116326b3da74db926fdbd6dd8e0137c"
+    },
+    {
+      "id": "sched_fetch_availability_by_date",
+      "input_schema_sha256": "b9b3f7a9a3fba3f912691627ce50f4002116326b3da74db926fdbd6dd8e0137c"
+    },
+    {
+      "id": "sched_fetch_bookings",
+      "input_schema_sha256": "b9b3f7a9a3fba3f912691627ce50f4002116326b3da74db926fdbd6dd8e0137c"
+    },
+    {
+      "id": "sched_fetch_meetings",
+      "input_schema_sha256": "b9b3f7a9a3fba3f912691627ce50f4002116326b3da74db926fdbd6dd8e0137c"
+    },
+    {
+      "id": "sched_find_attendees_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sched_find_attendees_shared",
+      "input_schema_sha256": "450167b8241c4651599013d43f30cd2dc433d60c6fdc73c8c8ca42002debdfef"
+    },
+    {
+      "id": "sched_find_meetings",
+      "input_schema_sha256": "450167b8241c4651599013d43f30cd2dc433d60c6fdc73c8c8ca42002debdfef"
+    },
+    {
+      "id": "sched_find_recurrences_shared",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "sched_get_reminders",
+      "input_schema_sha256": "b9b3f7a9a3fba3f912691627ce50f4002116326b3da74db926fdbd6dd8e0137c"
+    },
+    {
+      "id": "sched_list_attendees",
+      "input_schema_sha256": "f36c809069c400950db0439718eec30d4e1828b16ea8b79dd3ad690c80852f33"
+    },
+    {
+      "id": "sched_list_recurrences_shared",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "sched_lookup_recurrences_by_status",
+      "input_schema_sha256": "b9b3f7a9a3fba3f912691627ce50f4002116326b3da74db926fdbd6dd8e0137c"
+    },
+    {
+      "id": "sched_lookup_rooms_archived",
+      "input_schema_sha256": "b9b3f7a9a3fba3f912691627ce50f4002116326b3da74db926fdbd6dd8e0137c"
+    },
+    {
+      "id": "sched_preview_availability_archived",
+      "input_schema_sha256": "f36c809069c400950db0439718eec30d4e1828b16ea8b79dd3ad690c80852f33"
+    },
+    {
+      "id": "sched_search_bookings",
+      "input_schema_sha256": "450167b8241c4651599013d43f30cd2dc433d60c6fdc73c8c8ca42002debdfef"
+    },
+    {
+      "id": "sched_summarize_rooms_by_status",
+      "input_schema_sha256": "2ef80306a389d4e12c6c079fe6e6e909770a33cde70d6e31b5abab5f2017cdb9"
+    },
+    {
+      "id": "ship_browse_labels_shared",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "ship_count_carriers_shared",
+      "input_schema_sha256": "82bd2541fa8c66499077129dc595ca6e62a15d69f8c045ad3da458376f16921f"
+    },
+    {
+      "id": "ship_count_labels_by_status",
+      "input_schema_sha256": "82bd2541fa8c66499077129dc595ca6e62a15d69f8c045ad3da458376f16921f"
+    },
+    {
+      "id": "ship_count_pickups_by_status",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "ship_count_returns_archived",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "ship_describe_shipments_archived",
+      "input_schema_sha256": "d6297cc54b7163fd94cfa8b1bc55e7d9f0d21f2a034a6c0d4f8ef1a2f6a47753"
+    },
+    {
+      "id": "ship_fetch_parcels",
+      "input_schema_sha256": "d6297cc54b7163fd94cfa8b1bc55e7d9f0d21f2a034a6c0d4f8ef1a2f6a47753"
+    },
+    {
+      "id": "ship_fetch_pickups_recent",
+      "input_schema_sha256": "41a9494e8f0fc9b70594d75be5177e1ee5fa3fe45e6ac2f87bbdabf5fafc5d75"
+    },
+    {
+      "id": "ship_fetch_tracking_events_shared",
+      "input_schema_sha256": "d6297cc54b7163fd94cfa8b1bc55e7d9f0d21f2a034a6c0d4f8ef1a2f6a47753"
+    },
+    {
+      "id": "ship_find_pickups",
+      "input_schema_sha256": "7b82301e59495e47a90c6b4da53d5e631fe3bf482e1e684e9c636663e55aff0a"
+    },
+    {
+      "id": "ship_get_shipments_shared",
+      "input_schema_sha256": "d6297cc54b7163fd94cfa8b1bc55e7d9f0d21f2a034a6c0d4f8ef1a2f6a47753"
+    },
+    {
+      "id": "ship_list_delivery_routes_by_date",
+      "input_schema_sha256": "53fec6bd2c762f7e8a9d224e0e1774fa377f94795f7a9b9358ef88cc3e454e95"
+    },
+    {
+      "id": "ship_list_returns_by_status",
+      "input_schema_sha256": "2af9a2e31dcb5600e6fa161e5bd491cf5420c9cad28b70a8bf9200ddf8e03008"
+    },
+    {
+      "id": "ship_list_returns_recent",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "ship_lookup_labels_shared",
+      "input_schema_sha256": "d6297cc54b7163fd94cfa8b1bc55e7d9f0d21f2a034a6c0d4f8ef1a2f6a47753"
+    },
+    {
+      "id": "ship_preview_delivery_routes_by_date",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "ship_preview_labels_by_status",
+      "input_schema_sha256": "0ad5ac97192cfcc2944448c0a42bbaa69170210d836a5739b1496bccd5bca749"
+    },
+    {
+      "id": "ship_search_carriers_shared",
+      "input_schema_sha256": "7b82301e59495e47a90c6b4da53d5e631fe3bf482e1e684e9c636663e55aff0a"
+    },
+    {
+      "id": "spend_browse_per_diems_by_date",
+      "input_schema_sha256": "a8915762b47756da558127aa66c65991e7019d7fff7ee2968e9df4b4b60d2e01"
+    },
+    {
+      "id": "spend_browse_receipts_archived",
+      "input_schema_sha256": "cfbc365479be37bdae8993bb53019efac77d240b39f974f104b3f37e1423f83f"
+    },
+    {
+      "id": "spend_count_card_transactions_archived",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "spend_count_per_diems",
+      "input_schema_sha256": "9df57bdcb1b95b1265f1b5aa8a20aa089300c7d2af5cb9126d85e6445c2b023f"
+    },
+    {
+      "id": "spend_describe_per_diems_recent",
+      "input_schema_sha256": "7b1dce17911901858648cb0e4fc6c3f4f261982c085886810688298e0a00d6cb"
+    },
+    {
+      "id": "spend_fetch_card_transactions",
+      "input_schema_sha256": "7b1dce17911901858648cb0e4fc6c3f4f261982c085886810688298e0a00d6cb"
+    },
+    {
+      "id": "spend_fetch_mileage_claims_shared",
+      "input_schema_sha256": "cc18c6b13736bc9940e57be03c47e5fb224204f23e067d23db4b89d6446cb99f"
+    },
+    {
+      "id": "spend_find_reimbursements_shared",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "spend_get_expense_reports_shared",
+      "input_schema_sha256": "cc18c6b13736bc9940e57be03c47e5fb224204f23e067d23db4b89d6446cb99f"
+    },
+    {
+      "id": "spend_list_expense_reports_by_date",
+      "input_schema_sha256": "a8915762b47756da558127aa66c65991e7019d7fff7ee2968e9df4b4b60d2e01"
+    },
+    {
+      "id": "spend_list_receipts_by_status",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "spend_list_reimbursements_by_date",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "spend_preview_card_transactions_by_status",
+      "input_schema_sha256": "a8915762b47756da558127aa66c65991e7019d7fff7ee2968e9df4b4b60d2e01"
+    },
+    {
+      "id": "spend_search_expense_reports_recent",
+      "input_schema_sha256": "aa0cbe8ab21bacc920996b3e44dd07e69b7e7bb01b36c4384a2ab25010b0e1c4"
+    },
+    {
+      "id": "spend_search_per_diems_archived",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "staff_describe_managers_by_status",
+      "input_schema_sha256": "91c5652df70aeceb7a66c6d7ca3d200151c71251a05d5370955e5bda22926de6"
+    },
+    {
+      "id": "staff_describe_managers_recent",
+      "input_schema_sha256": "c542e9d0757a56bd9b061e18b0f905c9dbe2dca196c30b8c19f1afbbd3068376"
+    },
+    {
+      "id": "staff_fetch_employees_archived",
+      "input_schema_sha256": "91c5652df70aeceb7a66c6d7ca3d200151c71251a05d5370955e5bda22926de6"
+    },
+    {
+      "id": "staff_fetch_employees_by_status",
+      "input_schema_sha256": "c542e9d0757a56bd9b061e18b0f905c9dbe2dca196c30b8c19f1afbbd3068376"
+    },
+    {
+      "id": "staff_find_org_charts_by_date",
+      "input_schema_sha256": "d0d13143eba21cf8a2f426586a0f01a46335d4bfa79c71d16bb67fbf75f893d7"
+    },
+    {
+      "id": "staff_get_employees_by_date",
+      "input_schema_sha256": "c542e9d0757a56bd9b061e18b0f905c9dbe2dca196c30b8c19f1afbbd3068376"
+    },
+    {
+      "id": "staff_list_job_titles_recent",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "staff_lookup_job_titles",
+      "input_schema_sha256": "c542e9d0757a56bd9b061e18b0f905c9dbe2dca196c30b8c19f1afbbd3068376"
+    },
+    {
+      "id": "staff_lookup_job_titles_by_date",
+      "input_schema_sha256": "c542e9d0757a56bd9b061e18b0f905c9dbe2dca196c30b8c19f1afbbd3068376"
+    },
+    {
+      "id": "staff_lookup_org_charts_by_date",
+      "input_schema_sha256": "c542e9d0757a56bd9b061e18b0f905c9dbe2dca196c30b8c19f1afbbd3068376"
+    },
+    {
+      "id": "staff_preview_teams_by_date",
+      "input_schema_sha256": "4f57eba428176102dcfaae5da3d3e6d3bf031f4de9b3296907a6594e8ad12c8c"
+    },
+    {
+      "id": "staff_search_office_locations_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "staff_summarize_leave_requests_by_status",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "staff_summarize_managers_by_date",
+      "input_schema_sha256": "4f57eba428176102dcfaae5da3d3e6d3bf031f4de9b3296907a6594e8ad12c8c"
+    },
+    {
+      "id": "stats_browse_charts",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "stats_browse_metrics_archived",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "stats_export_cohorts_archived",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "stats_find_dashboards_archived",
+      "input_schema_sha256": "ce35a8109890d8a3e0d5ce34b745d88e8fa6181aab09e34f447e246a227a7a1a"
+    },
+    {
+      "id": "stats_find_funnels_by_status",
+      "input_schema_sha256": "ce35a8109890d8a3e0d5ce34b745d88e8fa6181aab09e34f447e246a227a7a1a"
+    },
+    {
+      "id": "stats_find_page_views_archived",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "stats_get_segments_recent",
+      "input_schema_sha256": "b5b86812198cfdd9668d0df9161d551cc1318d5ff47455506e3f18bdaf51c7e2"
+    },
+    {
+      "id": "stats_list_charts_archived",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "stats_list_page_views_archived",
+      "input_schema_sha256": "1a0f5f659d96f9836395c120303d885ef06b4725337b707da6a0d81ee16710c4"
+    },
+    {
+      "id": "stats_preview_segments_shared",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "stats_search_segments_archived",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "stats_summarize_funnels_by_status",
+      "input_schema_sha256": "ae786d9c77cbc10cac0a1b2732825e3e02e5a43ed8b489b8fbfa30c012ea5287"
+    },
+    {
+      "id": "stats_summarize_metrics",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "stock_browse_bins",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "stock_browse_bins_by_date",
+      "input_schema_sha256": "a9d01d6c3377573e7026137f89651aba693a62c00fcd081b340fe67ab78a0ef6"
+    },
+    {
+      "id": "stock_describe_stock_levels_archived",
+      "input_schema_sha256": "1a37af865399b7d37d305a9d7a33679685d1e8e04944a4d982da0e419329fd77"
+    },
+    {
+      "id": "stock_export_skus_recent",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "stock_export_stock_levels_shared",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "stock_export_warehouses_by_date",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "stock_fetch_stock_levels_shared",
+      "input_schema_sha256": "66fdb7d9f9cc7343625e1207e29bcda6ca7a23190fda02ffaad75286cd8b339d"
+    },
+    {
+      "id": "stock_fetch_suppliers_recent",
+      "input_schema_sha256": "1a37af865399b7d37d305a9d7a33679685d1e8e04944a4d982da0e419329fd77"
+    },
+    {
+      "id": "stock_fetch_suppliers_shared",
+      "input_schema_sha256": "66fdb7d9f9cc7343625e1207e29bcda6ca7a23190fda02ffaad75286cd8b339d"
+    },
+    {
+      "id": "stock_lookup_stock_levels",
+      "input_schema_sha256": "1a37af865399b7d37d305a9d7a33679685d1e8e04944a4d982da0e419329fd77"
+    },
+    {
+      "id": "stock_preview_bins_shared",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "stock_preview_stock_counts_by_status",
+      "input_schema_sha256": "32283409a31a9ab67d837c6d7855d9f9629a0e76beb234167328e43256e18b24"
+    },
+    {
+      "id": "stock_search_reorder_points_recent",
+      "input_schema_sha256": "e0297166dcde13f5d040a6acc727621c414ce62a809d4dd1814a0bb8e3e71676"
+    },
+    {
+      "id": "stock_search_warehouses",
+      "input_schema_sha256": "e0297166dcde13f5d040a6acc727621c414ce62a809d4dd1814a0bb8e3e71676"
+    },
+    {
+      "id": "stock_summarize_stock_levels_archived",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "supply_browse_reorder_points_by_status",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "supply_browse_stock_counts_recent",
+      "input_schema_sha256": "6fd6555711757ceddd93eafb19967f69900e3fd36ee78885f2d76196bf959867"
+    },
+    {
+      "id": "supply_browse_suppliers_archived",
+      "input_schema_sha256": "32283409a31a9ab67d837c6d7855d9f9629a0e76beb234167328e43256e18b24"
+    },
+    {
+      "id": "supply_fetch_bins",
+      "input_schema_sha256": "1a37af865399b7d37d305a9d7a33679685d1e8e04944a4d982da0e419329fd77"
+    },
+    {
+      "id": "supply_fetch_skus_by_status",
+      "input_schema_sha256": "1a37af865399b7d37d305a9d7a33679685d1e8e04944a4d982da0e419329fd77"
+    },
+    {
+      "id": "supply_find_bins_by_status",
+      "input_schema_sha256": "e0297166dcde13f5d040a6acc727621c414ce62a809d4dd1814a0bb8e3e71676"
+    },
+    {
+      "id": "supply_find_bins_shared",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "supply_find_suppliers",
+      "input_schema_sha256": "e0297166dcde13f5d040a6acc727621c414ce62a809d4dd1814a0bb8e3e71676"
+    },
+    {
+      "id": "supply_lookup_stock_movements_shared",
+      "input_schema_sha256": "1a37af865399b7d37d305a9d7a33679685d1e8e04944a4d982da0e419329fd77"
+    },
+    {
+      "id": "supply_search_bins",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "supply_search_skus_by_date",
+      "input_schema_sha256": "e0297166dcde13f5d040a6acc727621c414ce62a809d4dd1814a0bb8e3e71676"
+    },
+    {
+      "id": "supply_summarize_skus_archived",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "supply_summarize_stock_counts_shared",
+      "input_schema_sha256": "6fd6555711757ceddd93eafb19967f69900e3fd36ee78885f2d76196bf959867"
+    },
+    {
+      "id": "support_count_ticket_comments_recent",
+      "input_schema_sha256": "65ef8755873075ed6529a94c5403524f58fe719790f1c719f3d868f067de5197"
+    },
+    {
+      "id": "support_count_tickets_archived",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "support_describe_escalations_recent",
+      "input_schema_sha256": "c566d63c59250815902349a89ae62d24c3b5618858a478f900038a50a2d0a865"
+    },
+    {
+      "id": "support_describe_sla_breaches_by_date",
+      "input_schema_sha256": "c566d63c59250815902349a89ae62d24c3b5618858a478f900038a50a2d0a865"
+    },
+    {
+      "id": "support_export_queues_by_status",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "support_export_tickets",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "support_export_tickets_by_date",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "support_fetch_agents_shared",
+      "input_schema_sha256": "c566d63c59250815902349a89ae62d24c3b5618858a478f900038a50a2d0a865"
+    },
+    {
+      "id": "support_fetch_sla_breaches_recent",
+      "input_schema_sha256": "f72d7fb6b5bd28d25048af4089eb66ce44e62dad245d26c4e369d83f9f6248d1"
+    },
+    {
+      "id": "support_fetch_tickets_archived",
+      "input_schema_sha256": "f72d7fb6b5bd28d25048af4089eb66ce44e62dad245d26c4e369d83f9f6248d1"
+    },
+    {
+      "id": "support_get_satisfaction_ratings",
+      "input_schema_sha256": "c566d63c59250815902349a89ae62d24c3b5618858a478f900038a50a2d0a865"
+    },
+    {
+      "id": "support_lookup_escalations_by_date",
+      "input_schema_sha256": "f72d7fb6b5bd28d25048af4089eb66ce44e62dad245d26c4e369d83f9f6248d1"
+    },
+    {
+      "id": "support_lookup_tickets_archived",
+      "input_schema_sha256": "c566d63c59250815902349a89ae62d24c3b5618858a478f900038a50a2d0a865"
+    },
+    {
+      "id": "support_preview_escalations_by_status",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "support_search_satisfaction_ratings",
+      "input_schema_sha256": "50dad8acae0cebd6d8d835fd8fc68aece50e8964fc66fb1f9b52005b483584f5"
+    },
+    {
+      "id": "support_summarize_queues_by_status",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "survey_count_responses_recent",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "survey_count_survey_results_by_status",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "survey_count_surveys_by_status",
+      "input_schema_sha256": "88dead353a135545f0b08238e89666c21cb52bcf3c90787ee962eef449199257"
+    },
+    {
+      "id": "survey_export_surveys",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "survey_fetch_forms_by_date",
+      "input_schema_sha256": "91f2511040381fb040a7087ed08c4299b8080ade88b925e5d2b01442ebb03020"
+    },
+    {
+      "id": "survey_fetch_forms_shared",
+      "input_schema_sha256": "bef5f9b7113ef2d397632bdbc861f75de9192ae987cd94a35540c697efabdafd"
+    },
+    {
+      "id": "survey_fetch_responses_by_status",
+      "input_schema_sha256": "91f2511040381fb040a7087ed08c4299b8080ade88b925e5d2b01442ebb03020"
+    },
+    {
+      "id": "survey_preview_survey_results_by_status",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "survey_summarize_respondents_shared",
+      "input_schema_sha256": "dcf382b61320ac6f05778f23ff4098cdc2223abf4405ba6228465a043d528959"
+    },
+    {
+      "id": "survey_summarize_surveys_archived",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "tracker_describe_workflows_by_date",
+      "input_schema_sha256": "473a43aa5e24b4accfd9afe97ac207a7427c3bc37df254f40fc37db83d10bc3d"
+    },
+    {
+      "id": "tracker_export_bug_reports",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "tracker_fetch_boards_archived",
+      "input_schema_sha256": "473a43aa5e24b4accfd9afe97ac207a7427c3bc37df254f40fc37db83d10bc3d"
+    },
+    {
+      "id": "tracker_fetch_bug_reports",
+      "input_schema_sha256": "ed2cfa30c32fb7049d4a949f1f2dac0971277f4a29a61ed4f661fbe724fffc1e"
+    },
+    {
+      "id": "tracker_find_epics_shared",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "tracker_find_sprints_archived",
+      "input_schema_sha256": "675e17f13f28c39f6e0f839f4dbd51030a39bfccfed74315790bdd0d1aeff8f5"
+    },
+    {
+      "id": "tracker_list_bug_reports_recent",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "tracker_preview_releases_recent",
+      "input_schema_sha256": "e6177077d0661a12fe20307a09e8100c99349c560add362435de87b9883f2f5a"
+    },
+    {
+      "id": "tracker_summarize_workflows_archived",
+      "input_schema_sha256": "e6177077d0661a12fe20307a09e8100c99349c560add362435de87b9883f2f5a"
+    },
+    {
+      "id": "travel_count_expenses_by_date",
+      "input_schema_sha256": "9df57bdcb1b95b1265f1b5aa8a20aa089300c7d2af5cb9126d85e6445c2b023f"
+    },
+    {
+      "id": "travel_count_mileage_claims_by_status",
+      "input_schema_sha256": "9df57bdcb1b95b1265f1b5aa8a20aa089300c7d2af5cb9126d85e6445c2b023f"
+    },
+    {
+      "id": "travel_count_spend_policies_shared",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "travel_describe_card_transactions",
+      "input_schema_sha256": "7b1dce17911901858648cb0e4fc6c3f4f261982c085886810688298e0a00d6cb"
+    },
+    {
+      "id": "travel_export_expense_reports_by_date",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "travel_export_reimbursements_by_status",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "travel_export_reimbursements_recent",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "travel_fetch_card_transactions_recent",
+      "input_schema_sha256": "cc18c6b13736bc9940e57be03c47e5fb224204f23e067d23db4b89d6446cb99f"
+    },
+    {
+      "id": "travel_fetch_receipts_by_status",
+      "input_schema_sha256": "7b1dce17911901858648cb0e4fc6c3f4f261982c085886810688298e0a00d6cb"
+    },
+    {
+      "id": "travel_fetch_receipts_recent",
+      "input_schema_sha256": "7b1dce17911901858648cb0e4fc6c3f4f261982c085886810688298e0a00d6cb"
+    },
+    {
+      "id": "travel_find_expense_reports_by_date",
+      "input_schema_sha256": "aa0cbe8ab21bacc920996b3e44dd07e69b7e7bb01b36c4384a2ab25010b0e1c4"
+    },
+    {
+      "id": "travel_find_receipts",
+      "input_schema_sha256": "aa0cbe8ab21bacc920996b3e44dd07e69b7e7bb01b36c4384a2ab25010b0e1c4"
+    },
+    {
+      "id": "travel_list_per_diems_recent",
+      "input_schema_sha256": "3601b61f6f06054f1834236879a30b101ee170c73390baa6881f36ac0a017fc4"
+    },
+    {
+      "id": "travel_list_per_diems_shared",
+      "input_schema_sha256": "9c65011d965c8f0058fd0b68490235a8636d459c74a042315dbdb3bf9ce9b4e8"
+    },
+    {
+      "id": "travel_preview_mileage_claims_archived",
+      "input_schema_sha256": "cfbc365479be37bdae8993bb53019efac77d240b39f974f104b3f37e1423f83f"
+    },
+    {
+      "id": "travel_preview_receipts_by_status",
+      "input_schema_sha256": "a8915762b47756da558127aa66c65991e7019d7fff7ee2968e9df4b4b60d2e01"
+    },
+    {
+      "id": "travel_search_expenses_by_date",
+      "input_schema_sha256": "aa0cbe8ab21bacc920996b3e44dd07e69b7e7bb01b36c4384a2ab25010b0e1c4"
+    },
+    {
+      "id": "travel_search_mileage_claims",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "travel_summarize_spend_policies_recent",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "wh_browse_skus_by_date",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "wh_browse_stock_counts",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "wh_count_stock_levels",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "wh_count_stock_levels_recent",
+      "input_schema_sha256": "5b9405f80e70da157282f3741e3577571092903fe1abbc82b3aa591f663c464f"
+    },
+    {
+      "id": "wh_describe_reorder_points_by_status",
+      "input_schema_sha256": "66fdb7d9f9cc7343625e1207e29bcda6ca7a23190fda02ffaad75286cd8b339d"
+    },
+    {
+      "id": "wh_describe_stock_levels",
+      "input_schema_sha256": "1a37af865399b7d37d305a9d7a33679685d1e8e04944a4d982da0e419329fd77"
+    },
+    {
+      "id": "wh_describe_warehouses",
+      "input_schema_sha256": "66fdb7d9f9cc7343625e1207e29bcda6ca7a23190fda02ffaad75286cd8b339d"
+    },
+    {
+      "id": "wh_export_stock_movements_recent",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "wh_export_warehouses",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "wh_fetch_suppliers_shared",
+      "input_schema_sha256": "1a37af865399b7d37d305a9d7a33679685d1e8e04944a4d982da0e419329fd77"
+    },
+    {
+      "id": "wh_find_warehouses_by_status",
+      "input_schema_sha256": "e0297166dcde13f5d040a6acc727621c414ce62a809d4dd1814a0bb8e3e71676"
+    },
+    {
+      "id": "wh_list_skus",
+      "input_schema_sha256": "7a677127dd3c42763a26e886d330856c63a9b3c946352cd49bae5dff240c0659"
+    },
+    {
+      "id": "wh_lookup_stock_levels_archived",
+      "input_schema_sha256": "66fdb7d9f9cc7343625e1207e29bcda6ca7a23190fda02ffaad75286cd8b339d"
+    },
+    {
+      "id": "wh_lookup_suppliers_by_status",
+      "input_schema_sha256": "1a37af865399b7d37d305a9d7a33679685d1e8e04944a4d982da0e419329fd77"
+    },
+    {
+      "id": "wh_preview_skus_recent",
+      "input_schema_sha256": "89974b49cb4cd280b6acf603cb0f9b57e17b7baa2213d83c212a2b43bb9d01e5"
+    },
+    {
+      "id": "wh_preview_stock_levels_recent",
+      "input_schema_sha256": "32283409a31a9ab67d837c6d7855d9f9629a0e76beb234167328e43256e18b24"
+    },
+    {
+      "id": "wh_summarize_stock_movements",
+      "input_schema_sha256": "6fd6555711757ceddd93eafb19967f69900e3fd36ee78885f2d76196bf959867"
+    },
+    {
+      "id": "wiki_describe_article_drafts_by_date",
+      "input_schema_sha256": "27bee8a3604e626f18b219947aa73cef6cff3679724e95caff064d3f25c692eb"
+    },
+    {
+      "id": "wiki_describe_article_feedback_recent",
+      "input_schema_sha256": "5fee59075aa536b3d15aff2920c8bd871a63fd6e3e868c0907329d052addcdde"
+    },
+    {
+      "id": "wiki_describe_faqs_shared",
+      "input_schema_sha256": "27bee8a3604e626f18b219947aa73cef6cff3679724e95caff064d3f25c692eb"
+    },
+    {
+      "id": "wiki_docs_browse_templates_archived",
+      "input_schema_sha256": "c338e3f11357ea55f2609a40b0480b2c6cc52df2dbddb927b535326c3b31d873"
+    },
+    {
+      "id": "wiki_docs_describe_attachments_by_date",
+      "input_schema_sha256": "5afd33d2d4090a385d9638f1f3e529eac354cbc390c96da85a43a258fe465ae1"
+    },
+    {
+      "id": "wiki_docs_describe_folders_archived",
+      "input_schema_sha256": "5afd33d2d4090a385d9638f1f3e529eac354cbc390c96da85a43a258fe465ae1"
+    },
+    {
+      "id": "wiki_docs_describe_permissions_by_date",
+      "input_schema_sha256": "5afd33d2d4090a385d9638f1f3e529eac354cbc390c96da85a43a258fe465ae1"
+    },
+    {
+      "id": "wiki_docs_export_attachments_by_date",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "wiki_docs_export_folders_shared",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "wiki_docs_find_documents_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "wiki_docs_find_file_versions_by_status",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "wiki_docs_find_folders_by_date",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "wiki_docs_get_templates_shared",
+      "input_schema_sha256": "cd53e16b7fc3c16f07833b6f9078e8f2d27a51ce91ec82c262708ddbb9183c5c"
+    },
+    {
+      "id": "wiki_docs_list_documents_shared",
+      "input_schema_sha256": "c338e3f11357ea55f2609a40b0480b2c6cc52df2dbddb927b535326c3b31d873"
+    },
+    {
+      "id": "wiki_docs_lookup_file_versions_archived",
+      "input_schema_sha256": "5afd33d2d4090a385d9638f1f3e529eac354cbc390c96da85a43a258fe465ae1"
+    },
+    {
+      "id": "wiki_docs_lookup_templates_by_date",
+      "input_schema_sha256": "5afd33d2d4090a385d9638f1f3e529eac354cbc390c96da85a43a258fe465ae1"
+    },
+    {
+      "id": "wiki_docs_search_permissions_recent",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "wiki_docs_search_revisions_shared",
+      "input_schema_sha256": "81b3567bf68b2a9abdb2de792d6896b6909c089af3df86bfb352a4e99e5c4a0f"
+    },
+    {
+      "id": "wiki_docs_search_templates_by_date",
+      "input_schema_sha256": "52495693327c9750467d21d70dd55e969094d350418a9d67ae39a55dd3bba4b7"
+    },
+    {
+      "id": "wiki_export_articles_recent",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "wiki_export_faqs_archived",
+      "input_schema_sha256": "43949a0b64c493a05f078567ed690c5c721b06b9933a49cd081946985e6d3306"
+    },
+    {
+      "id": "wiki_fetch_articles_recent",
+      "input_schema_sha256": "5fee59075aa536b3d15aff2920c8bd871a63fd6e3e868c0907329d052addcdde"
+    },
+    {
+      "id": "wiki_find_categories_recent",
+      "input_schema_sha256": "2abd7430a9f6cf48c722ae593366881cd85148b2dd48fd82bf41a4ea808de63a"
+    },
+    {
+      "id": "wiki_find_runbooks_recent",
+      "input_schema_sha256": "2abd7430a9f6cf48c722ae593366881cd85148b2dd48fd82bf41a4ea808de63a"
+    },
+    {
+      "id": "wiki_get_glossary_terms_by_date",
+      "input_schema_sha256": "5fee59075aa536b3d15aff2920c8bd871a63fd6e3e868c0907329d052addcdde"
+    },
+    {
+      "id": "wiki_list_glossary_terms_archived",
+      "input_schema_sha256": "c93f10b10c6951e85f3e9c86bd961ac1951d28ba60406b781f26a4e7557908f7"
+    },
+    {
+      "id": "wiki_preview_faqs_by_status",
+      "input_schema_sha256": "b9a500cb3bf8cd3a43f94e2e20b422c7fd97857025b595ed511dbef95a58d70a"
+    },
+    {
+      "id": "wiki_summarize_article_drafts_by_date",
+      "input_schema_sha256": "a8ff598ffc437b9c7429cc31d29c4f213f18c3140972132c76dcb55063b30783"
+    }
+  ],
+  "tools_sha256": "e64d0be3765fcc57e6a43adb2043095ac7b0182d4ad4f3208533b598c24469d1",
+  "vector_storage": "in_process",
+  "vectors_file": "catalog/scaled-v2/1000.t052.prod-vectors.json",
+  "vectors_sha256": "274fdbe2048acaefeedb2ea01d521addbc2a64a49db1eed172605057e992eeed"
+}

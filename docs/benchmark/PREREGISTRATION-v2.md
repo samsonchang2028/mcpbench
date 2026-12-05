@@ -278,3 +278,35 @@ tokens and wall time; counts of H2 agreements and violations; predictions versus
 standard `python -m analysis run --protocol contracts/retrieval/v2/protocol.json --seed 20261126
 --resamples 10000` output is also produced. Comparison-invalid rows are reported with their cause;
 agent timeouts are additionally reported as failures in a sensitivity line.
+
+## Addendum B2 — T052 index and predictions (2026-12-04, after Addendum B, before any T052 attempt)
+
+Built with the Addendum B commands after a resource check (load 0.6, 17 GiB available; the
+embedder is a CPU MiniLM). The vectors file holds 1000 documents and 13 queries: all 1000 tool
+vectors and all 7 earlier query vectors are identical to T051's `1000.prod-vectors.json`, and
+the 6 added keys are exactly sha256 of the six v3 prompts. No tracked T051 file changed.
+
+| File | SHA-256 | bytes |
+|---|---|---|
+| `catalog/scaled-v2/1000.t052.prod-index.json` | `24ce7df0822d08d9f25e73f762b2a679b0adb5c367da8178b73a7d8c26b99ca9` | 4576846 |
+| `catalog/scaled-v2/1000.t052.prod-vectors.json` | `274fdbe2048acaefeedb2ea01d521addbc2a64a49db1eed172605057e992eeed` | 4220632 |
+
+<!-- t052-campaign-indexes
+{"catalog/scaled-v2/1000.t052.prod-index.json": "24ce7df0822d08d9f25e73f762b2a679b0adb5c367da8178b73a7d8c26b99ca9"}
+-->
+
+**Predictions** (`go run ./scripts/t052-exposure`; "exposed" = some sufficient set fully exposed):
+
+| Task | semantic_top_k k10 (exact) | hierarchical k10 (if routed to the direct set's domains) | full_context |
+|---|---|---|---|
+| `launch-project-by-name-alt-b` | exposed → pass | exposed → pass | pass |
+| `consult-timesheet-by-minutes-alt-d` | exposed → pass | exposed → pass | pass |
+| `longest-timesheet-project-id-alt` | exposed → pass | exposed → pass | pass |
+| `workshop-project-id-alt-j` | not exposed (no customer tool) → fail | not exposed → fail | pass |
+| `refresh-project-timesheet-ids-alt-b` | not exposed (no list_projects / get_project) → fail | not exposed → fail | pass |
+| `draft-workshop-consulting-invoice-alt-d` | not exposed (no list_customers / get_customer, no list_items) → fail | not exposed → fail | pass |
+
+Predicted totals: full context 6/6; semantic 3/6; hierarchical 3/6 if it routes to the needed
+domains (other routings can only change which tools are exposed, and are scored against the
+sets). The run tests H1 (full context 6/6) and H2 (outcome follows exposure); a pass without a
+sufficient set, or a fail with one, is reported with its tool path.
