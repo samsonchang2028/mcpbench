@@ -1,5 +1,16 @@
 # Current state — deterministic vertical slice accepted
 
+## T052 follow-up complete — 2026-12-05
+
+18/18 attempts valid ($0.27); every preregistered prediction (Addendum B2) matched. Full context
+6/6; semantic_top_k k10 and hierarchical k10 3/6 each: they pass the three direct one-tool tasks
+and fail all three implied-lookup tasks (budget_exhausted), because one prompt-time retrieval
+never exposes the lookup tool; the hierarchical router chose the right domains every time, and
+within-domain ranking still missed it. Together with corrected T051 this is the main finding:
+ranked retrieval fails exactly when a task needs a tool the prompt does not name. Exports and
+analysis under artifacts/{exports,analysis}/t052-v3-*. qbittorrent stopped for the run (owner
+restarts it); vm.swappiness still 1.
+
 ## Campaign v2 (T051) complete — 2026-12-04
 
 All 270 attempts ran (runner exit 0, every grant settled; 257 comparison-valid; attempt cost $1.07). Export

@@ -310,3 +310,28 @@ Predicted totals: full context 6/6; semantic 3/6; hierarchical 3/6 if it routes 
 domains (other routings can only change which tools are exposed, and are scored against the
 sets). The run tests H1 (full context 6/6) and H2 (outcome follows exposure); a pass without a
 sufficient set, or a fail with one, is reported with its tool path.
+
+## Addendum B3 — T052 results (2026-12-05, after the run; descriptive)
+
+All 18 attempts ran (runner exit 0, every grant settled, 18/18 comparison-valid, cost $0.27).
+Export `artifacts/exports/t052-v3-20261205-0911/`; standard analysis `artifacts/analysis/t052-v3-20261205-0911/` (seed 20261126,
+10 000 resamples). **All 18 Addendum B2 predictions matched.**
+
+| Task | full_context | semantic_top_k k10 | hierarchical k10 (domains chosen) |
+|---|---|---|---|
+| `launch-project-by-name-alt-b` | pass | pass | pass (projects) |
+| `consult-timesheet-by-minutes-alt-d` | pass | pass | pass (timesheets) |
+| `longest-timesheet-project-id-alt` | pass | pass | pass (timesheets) |
+| `workshop-project-id-alt-j` | pass | fail, budget_exhausted | fail, budget_exhausted (customers, projects) |
+| `refresh-project-timesheet-ids-alt-b` | pass | fail, budget_exhausted | fail, budget_exhausted (projects, timesheets) |
+| `draft-workshop-consulting-invoice-alt-d` | pass | fail, budget_exhausted | fail, budget_exhausted (customers, invoices, items) |
+
+H1 (full context 6/6): supported. H2 (ranked outcome follows exposure of a sufficient set): 12/12
+agreements, 0 violations; every pass used the direct route and every ranked failure lacked a
+sufficient set. H3: supported — ranked strategies matched full context on the three direct
+one-tool tasks and failed all three implied-lookup tasks. The hierarchical router chose the
+needed domains in all six attempts; the misses come from within-domain ranking on the prompt,
+which filled k = 10 with near-duplicates and same-domain tools ahead of the lookup tool. The
+draft invoice passed under full context, confirming the BUG-087 oracle fix live. Full context
+cost ~135–340 K prompt tokens per attempt versus 1.5–20 K for ranked strategies. Scope: six
+prompts on a two-row-per-table fixture, one repetition; descriptive only.
